@@ -15,6 +15,214 @@
     "dac_mv": null,
     "note": "not measured; needs an external reference (docs/scope.md open question 5)",
     "reference": null,
+    "scope_transfer": {
+      "DAC0=CH1,DAC1=CH2": {
+        "bench": "linux-x1",
+        "fit": {
+          "DAC0_A0": {
+            "adc_codes_per_mv": 1.2379851791812084,
+            "adc_offset_codes": 6.42963288144079,
+            "adc_worst_resid_codes": 1.409361345902198,
+            "advref_implied_mv": 3307.7940421777857,
+            "dac_span_hi_mv": 2761.225015050006,
+            "dac_span_lo_mv": 546.6254085687685,
+            "dac_uv_per_code": 540.8057647084829,
+            "dac_worst_resid_codes": 2.1475472117027867,
+            "loop_adc_per_dac_code": 0.6695097160668637
+          },
+          "DAC1_A1": {
+            "adc_codes_per_mv": 1.2410548807584436,
+            "adc_offset_codes": -15.372784510776297,
+            "adc_worst_resid_codes": 0.8209898057712053,
+            "advref_implied_mv": 3299.6123406705674,
+            "dac_span_hi_mv": 2775.59877948064,
+            "dac_span_lo_mv": 566.474413352878,
+            "dac_uv_per_code": 539.4687096771092,
+            "dac_worst_resid_codes": 1.2980765970845807,
+            "loop_adc_per_dac_code": 0.6695104111353364
+          }
+        },
+        "n_runs": 3,
+        "note": "as this scope sees it; not absolute volts",
+        "run_range": {
+          "DAC0_A0": {
+            "adc_offset_codes": [
+              6.42963288144079,
+              7.091869471048868
+            ],
+            "advref_implied_mv": [
+              3307.7639453933903,
+              3308.3485570703983
+            ],
+            "dac_span_hi_mv": [
+              2760.989455667306,
+              2761.225015050006
+            ],
+            "dac_span_lo_mv": [
+              546.169094216814,
+              546.6254085687685
+            ],
+            "loop_adc_per_dac_code": [
+              0.6695011514143501,
+              0.6695204201693568
+            ]
+          },
+          "DAC1_A1": {
+            "adc_offset_codes": [
+              -15.372784510776297,
+              -14.917961238998139
+            ],
+            "advref_implied_mv": [
+              3299.6123406705674,
+              3299.861185339836
+            ],
+            "dac_span_hi_mv": [
+              2775.309157091406,
+              2775.59877948064
+            ],
+            "dac_span_lo_mv": [
+              566.1438569999585,
+              566.474413352878
+            ],
+            "loop_adc_per_dac_code": [
+              0.6695086886607191,
+              0.6695189557036247
+            ]
+          }
+        },
+        "scope": [
+          "RIGOL TECHNOLOGIES",
+          "DHO804",
+          "DHO8A286M01780",
+          "00.01.05"
+        ],
+        "scope_bound_mv": {
+          "gain": 40.0,
+          "offset": 68.5,
+          "total": 108.5
+        },
+        "scope_settings": {
+          "CH1": {
+            "bandwidth_limit": "20M",
+            "offset_v": -1.65,
+            "probe": 1.0,
+            "volts_per_div": 0.5
+          },
+          "CH2": {
+            "bandwidth_limit": "20M",
+            "offset_v": -1.65,
+            "probe": 1.0,
+            "volts_per_div": 0.5
+          },
+          "timebase_s_per_div": 0.001
+        },
+        "source": "records/calibration/442032204e52344d3030393033313035.jsonl",
+        "taken_at": "2026-11-25T15:52:34-0500"
+      },
+      "DAC0=CH2,DAC1=CH1": {
+        "bench": "linux-x1",
+        "fit": {
+          "DAC0_A0": {
+            "adc_codes_per_mv": 1.2408662737552276,
+            "adc_offset_codes": -15.68111737128743,
+            "adc_worst_resid_codes": 0.9344182661697005,
+            "advref_implied_mv": 3300.113869327209,
+            "dac_span_hi_mv": 2772.5171352480083,
+            "dac_span_lo_mv": 563.0716124800118,
+            "dac_uv_per_code": 539.5471362070809,
+            "dac_worst_resid_codes": 1.3308440962840458,
+            "loop_adc_per_dac_code": 0.6695060166857367
+          },
+          "DAC1_A1": {
+            "adc_codes_per_mv": 1.2379712779281111,
+            "adc_offset_codes": 6.2609814545237565,
+            "adc_worst_resid_codes": 1.5162916768645118,
+            "advref_implied_mv": 3307.8311855937873,
+            "dac_span_hi_mv": 2764.8935325389207,
+            "dac_span_lo_mv": 550.3181283370724,
+            "dac_uv_per_code": 540.799854505946,
+            "dac_worst_resid_codes": 2.2222264661551403,
+            "loop_adc_per_dac_code": 0.6694950498997031
+          }
+        },
+        "n_runs": 3,
+        "note": "as this scope sees it; not absolute volts",
+        "run_range": {
+          "DAC0_A0": {
+            "adc_offset_codes": [
+              -15.68111737128743,
+              -15.017368052020377
+            ],
+            "advref_implied_mv": [
+              3299.990487806061,
+              3300.4845326875625
+            ],
+            "dac_span_hi_mv": [
+              2772.151424001093,
+              2772.5171352480083
+            ],
+            "dac_span_lo_mv": [
+              562.6593319914767,
+              563.0716124800118
+            ],
+            "loop_adc_per_dac_code": [
+              0.6695026163438088,
+              0.6695400869810476
+            ]
+          },
+          "DAC1_A1": {
+            "adc_offset_codes": [
+              6.205642021952799,
+              6.566970241941227
+            ],
+            "advref_implied_mv": [
+              3307.8311855937873,
+              3308.3075840205174
+            ],
+            "dac_span_hi_mv": [
+              2764.8935325389207,
+              2765.0935431011126
+            ],
+            "dac_span_lo_mv": [
+              550.1557850811358,
+              550.3181283370724
+            ],
+            "loop_adc_per_dac_code": [
+              0.6694950498997031,
+              0.6695546997268119
+            ]
+          }
+        },
+        "scope": [
+          "RIGOL TECHNOLOGIES",
+          "DHO804",
+          "DHO8A286M01780",
+          "00.01.05"
+        ],
+        "scope_bound_mv": {
+          "gain": 40.0,
+          "offset": 68.5,
+          "total": 108.5
+        },
+        "scope_settings": {
+          "CH1": {
+            "bandwidth_limit": "20M",
+            "offset_v": -1.65,
+            "probe": 1.0,
+            "volts_per_div": 0.5
+          },
+          "CH2": {
+            "bandwidth_limit": "20M",
+            "offset_v": -1.65,
+            "probe": 1.0,
+            "volts_per_div": 0.5
+          },
+          "timebase_s_per_div": 0.001
+        },
+        "source": "records/calibration/442032204e52344d3030393033313035.jsonl",
+        "taken_at": "2026-11-25T16:24:06-0500"
+      }
+    },
     "temperature_slope": null
   },
   "converter": [
@@ -67,15 +275,15 @@
   },
   "generated": {
     "bench": "linux-x1",
-    "generated_on": "7ccc732",
+    "generated_on": "12fd2b56",
     "tool": "tools/board_profile.py"
   },
   "history": [
     {
       "bench": "linux-x1",
       "first": "2026-11-07T09:00:24-0500",
-      "last": "2026-11-07T09:00:24-0500",
-      "rows": 1
+      "last": "2026-11-25T16:24:06-0500",
+      "rows": 7
     }
   ],
   "notes": [],

@@ -175,6 +175,41 @@ def test_two_ambiguous_rows_with_no_serial_in_common_are_still_refused():
         bp.build_profiles(rows, {})
 
 
+def _transfer(uid, serial, taken_at, advref, codes=(0, 4095), chans=(1, 2)):
+    fit = {k: 1.0 for k in bp.TRANSFER_SPREAD}
+    fit["advref_implied_mv"] = advref
+    return {"schema": "scope-transfer/1", "board_uid": uid,
+            "channels": [{"dac": i, "scope": s} for i, s in enumerate(chans)],
+            "taken_at": taken_at, "points": [{"code": c} for c in codes],
+            "scope": ["RIGOL", "DHO804"], "scope_settings": {"CH1": 1},
+            "scope_bound_mv": {"total": 1.0}, "fit": {"DAC0_A0": fit},
+            "conditions": {"bench": "linux-x1", "board_serial": serial}}
+
+
+def test_a_scope_transfer_reports_the_latest_run_and_the_range_of_repeats():
+    rows = [_transfer(UID_A, SER_A, "2026-11-25T10:00:00", 3305.0),
+            _transfer(UID_A, SER_A, "2026-11-25T11:00:00", 3301.0),
+            # other codes: a different setup, not a repeat
+            _transfer(UID_A, SER_A, "2026-11-25T09:00:00", 3000.0, (0, 1)),
+            # probes exchanged: its own entry, never pooled
+            _transfer(UID_A, SER_A, "2026-11-25T12:00:00", 3100.0,
+                      chans=(2, 1))]
+    p = bp.build_profiles(ROWS, {}, transfers={UID_A: rows})
+    both = p[UID_A]["calibration"]["scope_transfer"]
+    assert both["DAC0=CH2,DAC1=CH1"]["n_runs"] == 1
+    t = both["DAC0=CH1,DAC1=CH2"]
+    assert t["taken_at"] == "2026-11-25T11:00:00" and t["n_runs"] == 2
+    assert t["run_range"]["DAC0_A0"]["advref_implied_mv"] == [3301.0, 3305.0]
+    assert p[UID_A]["calibration"]["adc_transfer"] is None
+    assert "scope_transfer" not in p[UID_B]["calibration"]
+
+
+def test_a_scope_transfer_with_another_serial_is_refused():
+    row = _transfer(UID_A, SER_B, "2026-11-25T10:00:00", 3300.0)
+    with pytest.raises(ValueError, match="two serials"):
+        bp.build_profiles(ROWS, {}, transfers={UID_A: [row]})
+
+
 def test_calibration_is_copied_for_its_board_and_null_for_the_others():
     cal = {"_comment": ["x"], "dac_mv": {"span_lo": 578, "span_hi": 2771},
            "adc_transfer": {"advref_mv": 3270},

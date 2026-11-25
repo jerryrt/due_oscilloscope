@@ -22,6 +22,15 @@ The names carry the method because the method changed between them, and
 a spread taken across two methods is not a spread.
 `docs/measurement-suite.md` has the argument and the verdict.
 
+## Scope transfers
+
+`records/calibration/<board_uid>.jsonl`, one row per run of
+`tools/scope_transfer.py`: DAC code, the pin as the bench scope reads it and the
+same board's ADC code, with the scope's identity, settings and datasheet error
+bound. `tools/board_profile.py` puts the latest run and the range of the
+repeats into the board's profile. The figures are as that scope sees them, not
+absolute volts.
+
 ## ETS records
 
 Equivalent-time captures of a PRBS7 from a Due's DAC (`docs/ets-mode.md`). Every

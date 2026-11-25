@@ -7,7 +7,8 @@
 A board is a die, named by the SAM3X's unique identifier (`board_uid`,
 printed on the identity line as `uid=`), with the programming port's
 16U2 serial as the cross-check. Its figures live scattered across rows
-- records/rotation.jsonl, calibration.json - and a calibration path
+- records/rotation.jsonl, records/calibration/<board_uid>.jsonl,
+calibration.json - and a calibration path
 needs one place per board where a figure, the state it was taken in,
 and what has NOT been measured sit together. That place is
 records/boards/<board_uid>.json.
@@ -15,7 +16,11 @@ records/boards/<board_uid>.json.
 EVERY FIGURE TRACES TO A ROW. The generator writes only what it read:
 each converter entry names its source row by `taken_at`, and the
 calibration block is copied from calibration.json when that file names
-the board, else it is a block of nulls saying why. A literal typed into
+the board, else it is a block of nulls saying why. A board with
+scope-transfer rows (tools/scope_transfer.py) also carries
+`scope_transfer`, one entry per probe mapping ("DAC0=CH1,DAC1=CH2"):
+the latest row's fits, the instrument and its bound, and the range of each figure over every row taken with the same codes
+and scope settings. A literal typed into
 a profile is a guess wearing a decimal point, and `--check` refuses a
 profile that differs from what the record regenerates.
 
@@ -91,6 +96,60 @@ def _rows(path):
         return []
     with open(path, encoding="utf-8") as fh:
         return [json.loads(line) for line in fh if line.strip()]
+
+
+#: The fit figures whose run-to-run range a profile reports.
+TRANSFER_SPREAD = ("dac_span_lo_mv", "dac_span_hi_mv", "advref_implied_mv",
+                   "adc_offset_codes", "loop_adc_per_dac_code")
+
+
+def _transfers(directory):
+    """{board_uid: [scope-transfer rows]} from <directory>/*.jsonl."""
+    out = {}
+    for path in sorted(glob.glob(os.path.join(directory, "*.jsonl"))):
+        for row in _rows(path):
+            if row.get("schema") == "scope-transfer/1":
+                out.setdefault(row["board_uid"], []).append(row)
+    return out
+
+
+def _setup(row):
+    """What must match for two runs to be repeats of each other."""
+    return (tuple(p["code"] for p in row["points"]),
+            json.dumps(row["scope_settings"], sort_keys=True),
+            tuple(row["scope"]))
+
+
+def mapping(row):
+    """Which scope channel was on which DAC, as a label."""
+    return ",".join(f"DAC{c['dac']}=CH{c['scope']}" for c in row["channels"])
+
+
+def transfer_entries(rows):
+    """{mapping: entry}: runs with the probes exchanged are never pooled."""
+    by = {}
+    for r in rows:
+        by.setdefault(mapping(r), []).append(r)
+    return {label: transfer_entry(group) for label, group in by.items()}
+
+
+def transfer_entry(rows):
+    """The latest run, with the range over every run set up the same way."""
+    rows = sorted(rows, key=lambda r: r["taken_at"])
+    last = rows[-1]
+    same = [r for r in rows if _setup(r) == _setup(last)]
+    spread = {pair: {k: [min(r["fit"][pair][k] for r in same),
+                         max(r["fit"][pair][k] for r in same)]
+                     for k in TRANSFER_SPREAD}
+              for pair in last["fit"]}
+    return {"taken_at": last["taken_at"],
+            "bench": last["conditions"].get("bench"),
+            "scope": last["scope"],
+            "scope_settings": last["scope_settings"],
+            "scope_bound_mv": last["scope_bound_mv"],
+            "fit": last["fit"], "n_runs": len(same), "run_range": spread,
+            "source": f"records/calibration/{last['board_uid']}.jsonl",
+            "note": "as this scope sees it; not absolute volts"}
 
 
 def _calibration(path):
@@ -170,10 +229,11 @@ def _serial_candidates(value):
 
 
 def build_profiles(rotation_rows, calibration, flash_rows=(), generated=None,
-                   notes=None):
+                   notes=None, transfers=None):
     """{board_uid: profile} from the rows. Refuses one uid with two serials,
     and a note for a uid no row names."""
     notes = notes or {}
+    transfers = transfers or {}
     by_uid = {}
     serials = {}
     for r in rotation_rows:
@@ -192,6 +252,12 @@ def build_profiles(rotation_rows, calibration, flash_rows=(), generated=None,
         cands = _serial_candidates(r.get("board_serial"))
         if cands:
             serials.setdefault(uid, []).append(cands)
+    for uid, trows in transfers.items():
+        by_uid.setdefault(uid, [])
+        for r in trows:
+            cands = _serial_candidates(r["conditions"].get("board_serial"))
+            if cands:
+                serials.setdefault(uid, []).append(cands)
     cal_board = (calibration.get("board") or {})
     cal_uid = cal_board.get("board_uid")
     if cal_uid:
@@ -228,6 +294,9 @@ def build_profiles(rotation_rows, calibration, flash_rows=(), generated=None,
         rows = sorted(rows, key=lambda r: r["taken_at"])
         events = [(r["bench"], r["taken_at"], "records/rotation.jsonl")
                   for r in rows]
+        events += [(r["conditions"].get("bench"), r["taken_at"],
+                    "records/calibration")
+                   for r in transfers.get(uid, [])]
         events += [(r.get("bench"), r.get("taken_at"), "records/flash-log.jsonl")
                    for r in flash_rows
                    if r.get("board_uid") == uid and r.get("taken_at")]
@@ -274,6 +343,8 @@ def build_profiles(rotation_rows, calibration, flash_rows=(), generated=None,
             cal = {"dac_mv": None, "adc_transfer": None, "adc_gain": None,
                    "adc_offset": None, "reference": None,
                    "temperature_slope": None, "note": NOT_MEASURED}
+        if uid in transfers:
+            cal["scope_transfer"] = transfer_entries(transfers[uid])
         profiles[uid] = {
             "schema": SCHEMA,
             "board_uid": uid,
@@ -396,6 +467,9 @@ def main(argv=None):
     ap.add_argument("--rotation", default=ROTATION)
     ap.add_argument("--calibration", default=CALIBRATION)
     ap.add_argument("--boards-dir", default=BOARDS_DIR)
+    ap.add_argument("--transfer-dir", default=None,
+                    help="scope-transfer rows; default: calibration/ beside "
+                         "the rotation file")
     ap.add_argument("--flash-log", default=None, metavar="PATH",
                     help="fold a bench-local flash log into the history; "
                          "never for the committed profiles, which must "
@@ -409,7 +483,10 @@ def main(argv=None):
             _rows(args.rotation), _calibration(args.calibration),
             _rows(args.flash_log) if args.flash_log else (),
             generated=None if args.no_generated else generated_block(),
-            notes=_notes(args.boards_dir))
+            notes=_notes(args.boards_dir),
+            transfers=_transfers(args.transfer_dir or os.path.join(
+                os.path.dirname(os.path.abspath(args.rotation)),
+                "calibration")))
     except ValueError as exc:
         print(f"board_profile: {exc}", file=sys.stderr)
         return 2
