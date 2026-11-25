@@ -831,12 +831,190 @@ class RigolDS1000E(Oscilloscope):
 
 
 # ---------------------------------------------------------------------
+# Driver: Rigol DHO800. 12-bit, and a different dialect from the DS1000E.
+# ---------------------------------------------------------------------
+
+class RigolDHO800(Oscilloscope):
+    """Verified against a DHO804, firmware 00.01.05, 2026-11-25.
+
+    What differs from the DS1000E, each seen on that instrument:
+
+      * **An unknown query hangs the transport** until the read times
+        out (`:TRIG:EDGE:SWE?`, the DS1000E's spelling, did it). Sweep
+        is `:TRIG:SWE`.
+      * **The offset clamps silently** at +-1 V from 65 mV/div down, so a
+        DAC level cannot be framed at fine gain and the trace reads as a
+        flat rail. Setters return what is held; compare it.
+      * The waveform is unsigned 16-bit, scaled by the preamble, and RAW
+        mode reads the acquisition memory only while stopped.
+      * The DHO804 has no EXT TRIG input; trigger on a channel.
+    """
+
+    IDS = ((0x1AB1, 0x044D),)          # Rigol, DHO800 series
+
+    NO_READING = 9.9e37
+    RAW_POINTS = 10000
+    TRIGGERED = ("TD",)
+
+    #: The interface's measurement names to this model's mnemonics.
+    MEASUREMENTS = {
+        "VPP": "VPP", "VMAX": "VMAX", "VMIN": "VMIN", "VAMP": "VAMP",
+        "VTOP": "VTOP", "VBASE": "VBAS", "VAVERAGE": "VAVG",
+        "VRMS": "VRMS", "OVERSHOOT": "OVER", "PRESHOOT": "PRES",
+        "FREQUENCY": "FREQ", "FREQ": "FREQ", "RISETIME": "RTIM",
+        "FALLTIME": "FTIM", "PERIOD": "PER", "PWIDTH": "PWID",
+        "NWIDTH": "NWID", "PDUTYCYCLE": "PDUT", "NDUTYCYCLE": "NDUT",
+    }
+
+    fmt_number = staticmethod(RigolDS1000E.fmt_number)
+    _apply = RigolDS1000E._apply
+    identify = RigolDS1000E.identify
+    model = RigolDS1000E.model
+
+    def __init__(self, io):
+        self.io = io
+
+    def matches(self, idn):
+        return (idn[1] if len(idn) > 1 else "").startswith("DHO8")
+
+    def channel_scale(self, ch, volts_per_div=None):
+        if volts_per_div is not None:
+            return self._apply(f":CHAN{ch}:SCAL", f":CHAN{ch}:SCAL?",
+                               volts_per_div)
+        return float(self.io.ask(f":CHAN{ch}:SCAL?"))
+
+    def channel_offset(self, ch, volts=None):
+        if volts is not None:
+            return self._apply(f":CHAN{ch}:OFFS", f":CHAN{ch}:OFFS?",
+                               volts, tol=1e-3)
+        return float(self.io.ask(f":CHAN{ch}:OFFS?"))
+
+    def coupling(self, ch, mode=None):
+        if mode is not None:
+            self.io.write(f":CHAN{ch}:COUP {mode}", settle=0.1)
+        return self.io.ask(f":CHAN{ch}:COUP?")
+
+    def bandwidth_limit(self, ch, mode=None):
+        """"20M" or "OFF"."""
+        if mode is not None:
+            self.io.write(f":CHAN{ch}:BWL {mode}", settle=0.1)
+        return self.io.ask(f":CHAN{ch}:BWL?")
+
+    def probe(self, ch, ratio=None):
+        if ratio is not None:
+            return self._apply(f":CHAN{ch}:PROB", f":CHAN{ch}:PROB?", ratio)
+        return float(self.io.ask(f":CHAN{ch}:PROB?"))
+
+    def channel_enable(self, ch, on=None):
+        if on is not None:
+            self.io.write(f":CHAN{ch}:DISP {'ON' if on else 'OFF'}",
+                          settle=0.15)
+        return self.io.ask(f":CHAN{ch}:DISP?") in ("ON", "1")
+
+    def timebase(self, seconds_per_div=None):
+        if seconds_per_div is not None:
+            return self._apply(":TIM:SCAL", ":TIM:SCAL?", seconds_per_div,
+                               tol=1e-12)
+        return float(self.io.ask(":TIM:SCAL?"))
+
+    def timebase_offset(self, seconds=None):
+        if seconds is not None:
+            return self._apply(":TIM:OFFS", ":TIM:OFFS?", seconds, tol=1e-9)
+        return float(self.io.ask(":TIM:OFFS?"))
+
+    def trigger_edge(self, source=None, level=None, slope=None, sweep=None):
+        if source is not None:
+            if source.upper() == "EXT":
+                raise ValueError("the DHO804 has no EXT TRIG input")
+            self.io.write(":TRIG:MODE EDGE", settle=0.1)
+            self.io.write(f":TRIG:EDGE:SOUR {source}", settle=0.1)
+        if slope is not None:
+            self.io.write(f":TRIG:EDGE:SLOP {slope}", settle=0.1)
+        if sweep is not None:
+            self.io.write(f":TRIG:SWE {sweep}", settle=0.1)
+        if level is not None:
+            self._apply(":TRIG:EDGE:LEV", ":TRIG:EDGE:LEV?", level, tol=1e-2)
+        return {"mode": self.io.ask(":TRIG:MODE?"),
+                "source": self.io.ask(":TRIG:EDGE:SOUR?"),
+                "slope": self.io.ask(":TRIG:EDGE:SLOP?"),
+                "sweep": self.io.ask(":TRIG:SWE?"),
+                "level": float(self.io.ask(":TRIG:EDGE:LEV?")),
+                "status": self.io.ask(":TRIG:STAT?")}
+
+    def trigger_coupling(self, mode=None):
+        if mode is not None:
+            self.io.write(f":TRIG:COUP {mode}", settle=0.15)
+        return self.io.ask(":TRIG:COUP?")
+
+    def ext_trigger_autoset(self, *args, **kwargs):
+        raise ValueError("the DHO804 has no EXT TRIG input")
+
+    def triggered(self):
+        return self.io.ask(":TRIG:STAT?") in self.TRIGGERED
+
+    def averaging(self, count=None):
+        if count is None:
+            self.io.write(":ACQ:TYPE NORM", settle=0.1)
+            return None
+        self.io.write(":ACQ:TYPE AVER", settle=0.1)
+        self.io.write(f":ACQ:AVER {int(count)}", settle=0.1)
+        return int(float(self.io.ask(":ACQ:AVER?")))
+
+    def measure(self, what, ch=1):
+        if what not in self.MEASUREMENTS:
+            raise ValueError(
+                f"{what!r} is not a measurement this model answers; "
+                f"known: {', '.join(sorted(self.MEASUREMENTS))}")
+        v = float(self.io.ask(f":MEAS:ITEM? {self.MEASUREMENTS[what]},CHAN{ch}"))
+        return None if v >= self.NO_READING / 10 else v
+
+    def sample_rate(self, ch=1):
+        return float(self.io.ask(":ACQ:SRAT?"))
+
+    def waveform(self, ch=1, points="NORMAL"):
+        raw_mode = points != "NORMAL"
+        if raw_mode and self.io.ask(":TRIG:STAT?") != "STOP":
+            raise ValueError("RAW reads the memory only while stopped")
+        self.io.write(f":WAV:SOUR CHAN{ch}", settle=0.05)
+        self.io.write(f":WAV:MODE {'RAW' if raw_mode else 'NORM'}",
+                      settle=0.05)
+        self.io.write(":WAV:FORM WORD", settle=0.05)
+        if raw_mode:
+            self.io.write(":WAV:STAR 1", settle=0.05)
+            self.io.write(f":WAV:STOP {self.RAW_POINTS}", settle=0.05)
+        pre = self.io.ask(":WAV:PRE?").split(",")
+        yinc, yorigin, yref = float(pre[7]), float(pre[8]), float(pre[9])
+        body = parse_block(self.io.ask_raw(":WAV:DATA?", size=1 << 20,
+                                           settle=0.2))
+        n = len(body) // 2
+        return [(code - yorigin - yref) * yinc
+                for code in struct.unpack(f"<{n}H", body[:2 * n])]
+
+    def level(self, ch=1):
+        v = self.waveform(ch)
+        return (sum(v) / len(v)) if v else None
+
+    def screenshot(self):
+        return parse_block(self.io.ask_raw(":DISP:DATA? PNG", size=1 << 22,
+                                           settle=2.0, timeout=20000))
+
+    def run(self):
+        self.io.write(":RUN", settle=0.2)
+
+    def stop(self):
+        self.io.write(":STOP", settle=0.2)
+
+    def close(self):
+        self.io.close()
+
+
+# ---------------------------------------------------------------------
 # Discovery.
 # ---------------------------------------------------------------------
 
 #: Every driver this project knows. A new model is a class above and an
 #: entry here; nothing that calls open_scope() changes.
-DRIVERS = (RigolDS1000E,)
+DRIVERS = (RigolDS1000E, RigolDHO800)
 
 
 def open_scope(drivers=DRIVERS):

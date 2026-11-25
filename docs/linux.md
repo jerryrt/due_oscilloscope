@@ -453,6 +453,7 @@ the docs and was needed here:
    MODE="0660", GROUP="plugdev"` fixes the access (reload and trigger
    udev, or replug). The kernel's own `usbtmc` driver then holds the
    interface and the claim fails as `Resource busy`; `UsbTmc` detaches it.
+   The DHO804 (1ab1:044d) needs the same rule with its own product id.
 5. **The GUI needs a second interpreter.** PySide6 6.9.3 is
    `>=3.9,<3.14` and Ubuntu 26.04 ships only 3.14, which is not in the
    archive as a lower version; brew's `python@3.13` is what this bench

@@ -194,6 +194,47 @@ def test_a_setter_stops_polling_once_the_value_agrees():
     assert io.answers == []
 
 
+def test_dho800_claims_its_own_family_only():
+    inst = scope.RigolDHO800(FakeIo([]))
+    assert inst.matches(("RIGOL", "DHO804", "s", "f"))
+    assert not inst.matches(("RIGOL", "DS1102E", "s", "f"))
+
+
+def test_dho800_offset_returns_the_clamp_the_instrument_holds():
+    """Asked for -1.65 V at fine gain it holds -1 V and says nothing."""
+    io = FakeIo(["-1.000000E+00"] * 100)
+    assert scope.RigolDHO800(io).channel_offset(1, -1.65) == -1.0
+
+
+def test_dho800_refuses_an_external_trigger_it_does_not_have():
+    io = FakeIo([])
+    with pytest.raises(ValueError):
+        scope.RigolDHO800(io).trigger_edge(source="EXT")
+    assert io.written == []
+
+
+class FakeBlockIo(FakeIo):
+    def __init__(self, answers, block):
+        super().__init__(answers)
+        self.block = block
+
+    def ask_raw(self, cmd, **kw):
+        return self.block
+
+
+def test_dho800_scales_unsigned_words_by_the_preamble():
+    codes = struct.pack("<3H", 32768 - 24750, 32768 - 24750 + 10000, 32768)
+    block = b"#9" + f"{len(codes):09d}".encode() + codes
+    pre = "1,2,3,1,1e-6,0,0,1.0E-4,-24750,32768"
+    v = scope.RigolDHO800(FakeBlockIo([pre], block)).waveform(1)
+    assert v == pytest.approx([0.0, 1.0, 2.475])
+
+
+def test_dho800_raw_memory_is_refused_while_running():
+    with pytest.raises(ValueError):
+        scope.RigolDHO800(FakeIo(["AUTO"])).waveform(1, points="RAW")
+
+
 def test_a_measurement_that_could_not_be_made_is_none():
     """9.9e37 is a float and a plausible voltage; any comparison written
     to catch a wrong number passes it straight through."""
