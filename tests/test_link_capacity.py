@@ -267,3 +267,29 @@ def test_on_a_staircase_only_the_nearest_grid_keeps_the_slicer_honest():
         out[nearest] = lc.decode([g[lc.align(g, codes, 4):]], seq, levels, 4)
     assert out[False]["none"]["error_rms_steps"] > 5 * out[True]["none"]["error_rms_steps"]
     assert out[False]["linear"]["error_rms_steps"] < 0.01
+
+
+def _half_run(seed, shift):
+    """One board, one clock, two samples a symbol, one of them on the edge,
+    aligned with `shift` extra samples: the half-symbol align() resolves
+    either way when a run's phase leaves both halves about as good."""
+    seq, levels, codes, y, _ = _two_clocks(64, rc_dac=180, rc_adc=90, ppm=0.0,
+                                           bow_ticks=0.0, tau=8.0, noise=1.0,
+                                           n=600_000, start=5.0, seed=seed)
+    return seq, levels, y[lc.align(y, codes, 2) + shift:]
+
+
+def test_runs_aligned_on_different_halves_are_decoded_each_by_itself():
+    """Measured on linux-x1, DAC1 -> A1 with two channels: one run of five
+    sat a half symbol from the others, and one slicer offset fitted to the
+    five read BER 0.09 where every run alone read 0."""
+    seq, levels, a = _half_run(5, 0)
+    _, _, b = _half_run(9, 1)
+    pooled = lc.decode([a, b], seq, levels, 2)
+    each = lc.decode_runs([a, b], seq, levels, 2)
+    assert pooled["none"]["ber"] > 0.05
+    for m in lc.METHODS:
+        assert each[m]["bit_errors"] == 0
+        assert len(each[m]["runs"]) == 2
+    bits = sum(lc.decode([c], seq, levels, 2)["none"]["bits"] for c in (a, b))
+    assert each["none"]["bits"] == bits

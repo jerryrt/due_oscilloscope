@@ -195,6 +195,35 @@ def decode(captures, seq, levels, sps, rows=120_000):
     return out
 
 
+def decode_runs(captures, seq, levels, sps):
+    """decode() on each run alone, the counts summed over runs.
+
+    A run's sampling phase within the symbol is its own unless something
+    holds it: on one board with A0 alone it repeats run to run (`phase`
+    reads the main tap at 0.986 every start), but with two channels it
+    moves at every start, and across two boards nothing holds it at all.
+    One slicer offset and one equalizer fitted to runs at different
+    phases fit none of them, so each run is fitted and scored by itself.
+    `runs` in each method lists every run's own error rate.
+    """
+    out = {}
+    for c in captures:
+        for m, r in decode([c], seq, levels, sps).items():
+            o = out.setdefault(m, {"symbols": 0, "symbol_errors": 0, "bits": 0,
+                                   "bit_errors": 0, "sq": 0.0, "runs": [],
+                                   "hist": 0, "edges_codes": r["edges_codes"]})
+            for k in ("symbols", "symbol_errors", "bits", "bit_errors"):
+                o[k] += r[k]
+            o["sq"] += r["error_rms_steps"] ** 2 * r["symbols"]
+            o["hist"] = o["hist"] + r["hist"]
+            o["runs"].append({"ber": r["ber"],
+                              "error_rms_steps": r["error_rms_steps"]})
+    for o in out.values():
+        o["ber"] = o["bit_errors"] / o["bits"]
+        o["error_rms_steps"] = float(np.sqrt(o.pop("sq") / o["symbols"]))
+    return out
+
+
 def net_rate(raw_bps, ber):
     """Raw rate less the overhead an ideal code needs at this error rate."""
     if ber <= 0:
@@ -495,7 +524,8 @@ def cmd_point(a, board):
             v = aligned(board, codes, a.rc_dac, a.seconds, a.rc_adc, a.dac)
             if run:                       # run 0 is dropped by index
                 caps.append(v)
-        results, arrays = results_of(decode(caps, seq, levels, sps), pam, a.rc_dac)
+        results, arrays = results_of(decode_runs(caps, seq, levels, sps), pam,
+                                     a.rc_dac)
         arrays["levels"] = np.array(levels)
         if not a.no_eye and a.dac == 0:
             got = eye(capture(board, codes, a.rc_dac, RC_EYE, a.seconds),
@@ -512,7 +542,8 @@ def cmd_point(a, board):
             "what": "point", "link": f"DAC{a.dac}->A{a.dac}", "dac": a.dac,
             "pam": pam, "rc_dac": a.rc_dac, "rc_adc": a.rc_adc,
             "symbol_hz": baud, "sps": sps, "swing_mv": a.swing_mv,
-            "runs": a.runs, "seconds": a.seconds, "results": results}, arrays)
+            "runs": a.runs, "seconds": a.seconds, "decode": "per run",
+            "results": results}, arrays)
 
 
 def cmd_channel(a, board):
@@ -647,7 +678,7 @@ def cmd_cross(a):
                 g = on_source_grid(y, tau, a.rc_dac, sps, nearest=kind == "nearest")
                 grids[kind].append(g[align(g, codes, sps):])
             clock.append(rep)
-        by_grid = {k: decode(v, seq, levels, sps) for k, v in grids.items()}
+        by_grid = {k: decode_runs(v, seq, levels, sps) for k, v in grids.items()}
         # The slicer alone reads real samples; the equalizers read the grid
         # with a fixed place in the symbol. Both decodes are kept.
         res = {"none": by_grid["nearest"]["none"],
@@ -679,7 +710,7 @@ def cmd_cross(a):
             "tx_fields": txr["fields"], "pam": pam, "rc_dac": a.rc_dac,
             "rc_adc": a.rc_adc, "symbol_hz": baud, "sps": sps,
             "swing_mv": a.swing_mv, "runs": a.runs, "seconds": a.seconds,
-            "clock": clock, "results": results,
+            "clock": clock, "decode": "per run", "results": results,
             "grids": {"none": "nearest real sample", "linear": "sinc",
                       "nonlinear": "sinc"},
             "results_by_grid": grid_summary}, arrays)
