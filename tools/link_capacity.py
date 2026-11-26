@@ -23,8 +23,8 @@ separate crystals, a few ppm apart and wandering, so a symbol does not sit
 at a fixed sample index: at 1 Msym/s 3 ppm slips a whole symbol every
 0.3 s. `host/etsperiod.py` fits the pattern time of every sample from the
 samples themselves, the capture is interpolated (windowed sinc) onto the
-source's own symbol grid at the same points per symbol as one board, and
-from there the decode is the one-board decode, unchanged. The receiver's
+source's own symbol grid at four points per symbol, each point the real
+sample nearest it, and from there the decode is the one-board decode. The receiver's
 ADC RC is even (44 by default) so no conversion is snapped a tick late,
 and it need not divide the DAC RC because the grid is the source's.
 
@@ -360,6 +360,11 @@ def channel_estimate(captures, codes, fs, pre=32, post=96):
 #: Half the taps of the interpolator that puts a capture on the source's
 #: clock; a Hann-windowed sinc of 16 taps.
 HALF_TAPS = 8
+#: Points per source symbol of a cross decode, whatever the symbol rate.
+#: With two, a point sits a quarter symbol from the edge and the nearest
+#: real sample up to half a sample further: into the edge at 500 ksym/s.
+#: With four, one point is near the centre of every symbol.
+GRID_SPS = 4
 #: Seconds the transmitter plays before the receiver opens its board: the
 #: transmitter's own open and stream start, as tools/ets_cross.py.
 LEAD_S = 6.0
@@ -417,14 +422,17 @@ def on_source_grid(y, tau, rc_dac, sps, nearest=False):
     symbol, and any fixed delay of the wire, align() decides as it does
     on one board.
 
-    The windowed sinc is what an equalizer wants: a fixed place in every
-    symbol. It is not a sample, though: on a staircase it rings, and each
-    point carries a fixed share of the neighbouring symbols that only a
-    filter takes out again. `nearest` gives the real sample closest to
-    each point instead, up to half a sample off, which is what a slicer
-    with no equalizer would see; measured on linux-x1 at 250 ksym/s, PAM4,
-    the single-sample error was 0.111 of a level step on the sinc grid and
-    0.0034 on the nearest one, against 0.0025 equalized on either.
+    The windowed sinc puts a value at a fixed place in every symbol, but
+    it is not a sample: on a staircase it rings, and each point carries a
+    fixed share of the neighbouring symbols that only a filter takes out
+    again. `nearest` gives the real sample closest to each point instead,
+    up to half a sample off: no ringing, and the decode's choice of point
+    then picks a real sample near the centre of the symbol. Measured on
+    linux-x1 at 250 ksym/s, PAM4, the single-sample error was 0.111 of a
+    level step on the sinc grid and 0.0034 on the nearest one, against
+    0.0025 equalized on either; at 500 ksym/s and four points a symbol the
+    nearest grid decodes a synthetic PAM8 exactly where the sinc grid
+    leaves 0.044 rms equalized.
     """
     step = rc_dac / sps
     lo, hi = tau[HALF_TAPS], tau[len(tau) - HALF_TAPS - 2]
@@ -634,7 +642,7 @@ def _last_row(text):
 
 def cmd_cross(a):
     """One board plays, the other captures; decode on the source's clock."""
-    sps = max(1, a.rc_dac // RC_ADC)
+    sps = GRID_SPS
     me = os.path.abspath(__file__)
     for pam in a.pam:
         seq, levels, codes = _pattern(pam, a.swing_mv)
@@ -679,11 +687,9 @@ def cmd_cross(a):
                 grids[kind].append(g[align(g, codes, sps):])
             clock.append(rep)
         by_grid = {k: decode_runs(v, seq, levels, sps) for k, v in grids.items()}
-        # The slicer alone reads real samples; the equalizers read the grid
-        # with a fixed place in the symbol. Both decodes are kept.
-        res = {"none": by_grid["nearest"]["none"],
-               "linear": by_grid["sinc"]["linear"],
-               "nonlinear": by_grid["sinc"]["nonlinear"]}
+        # Every headline figure is from real samples; the sinc decode is
+        # kept beside it.
+        res = by_grid["nearest"]
         grid_summary = {k: {m: {f: r[f] for f in ("ber", "bit_errors", "bits",
                                                   "error_rms_steps")}
                             for m, r in d.items()} for k, d in by_grid.items()}
@@ -711,8 +717,9 @@ def cmd_cross(a):
             "rc_adc": a.rc_adc, "symbol_hz": baud, "sps": sps,
             "swing_mv": a.swing_mv, "runs": a.runs, "seconds": a.seconds,
             "clock": clock, "decode": "per run", "results": results,
-            "grids": {"none": "nearest real sample", "linear": "sinc",
-                      "nonlinear": "sinc"},
+            "grids": {"none": "nearest real sample",
+                      "linear": "nearest real sample",
+                      "nonlinear": "nearest real sample"},
             "results_by_grid": grid_summary}, arrays)
         if not a.keep_raw:
             shutil.rmtree(raw_dir)

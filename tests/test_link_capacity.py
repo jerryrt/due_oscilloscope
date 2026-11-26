@@ -185,19 +185,22 @@ def test_a_second_clock_decodes_on_the_sources_grid():
     assert r["linear"]["symbols"] > 150_000
 
 
-def test_the_tracked_clock_is_as_good_as_the_true_one():
-    """At 500 ksym/s a 1.02 Msps receiver has two samples a symbol at a
-    phase that drifts, and an edge this sharp aliases: there is an error
-    floor with the TRUE time base too. The tracker must not add to it."""
+def test_at_500k_two_points_a_symbol_leave_a_floor_and_four_do_not():
+    """At 500 ksym/s a 1.02 Msps receiver has about two samples a symbol at
+    a drifting phase. On a grid of two points a symbol there is an error
+    floor even on the TRUE time base; on four points, each the nearest
+    real sample, there is none. The floor was the grid's, not the
+    receiver's - an earlier commit said otherwise - and the tracked clock
+    does as well as the true one."""
     seq, levels, codes, y, t = _two_clocks(8, rc_dac=90)
     tau, _ = lc.track(y, lc.RC_RX, seq, 90, 8)
 
-    def ber(tb):
-        g = lc.on_source_grid(y, tb, 90, 2)
-        return lc.decode([g[lc.align(g, codes, 2):]], seq, levels, 2)["linear"]["ber"]
-    true, tracked = ber(t), ber(tau)
-    assert true > 0                          # the floor is real in this channel
-    assert tracked <= 1.5 * true
+    def run(tb, sps, nearest):
+        g = lc.on_source_grid(y, tb, 90, sps, nearest=nearest)
+        return lc.decode([g[lc.align(g, codes, sps):]], seq, levels, sps)["linear"]
+    assert run(t, 2, False)["ber"] > 1e-4
+    assert run(t, lc.GRID_SPS, True)["bit_errors"] == 0
+    assert run(tau, lc.GRID_SPS, True)["bit_errors"] == 0
 
 
 def test_the_nominal_clock_does_not_decode():
