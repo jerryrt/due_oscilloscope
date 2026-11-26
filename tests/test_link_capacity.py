@@ -189,9 +189,8 @@ def test_at_500k_two_points_a_symbol_leave_a_floor_and_four_do_not():
     """At 500 ksym/s a 1.02 Msps receiver has about two samples a symbol at
     a drifting phase. On a grid of two points a symbol there is an error
     floor even on the TRUE time base; on four points, each the nearest
-    real sample, there is none. The floor was the grid's, not the
-    receiver's - an earlier commit said otherwise - and the tracked clock
-    does as well as the true one."""
+    real sample, there is none: the floor is the grid's, not the
+    receiver's, and the tracked clock does as well as the true one."""
     seq, levels, codes, y, t = _two_clocks(8, rc_dac=90)
     tau, _ = lc.track(y, lc.RC_RX, seq, 90, 8)
 
