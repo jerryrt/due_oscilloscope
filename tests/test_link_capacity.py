@@ -247,3 +247,23 @@ def test_the_eye_on_a_measured_time_base_puts_the_edge_at_zero():
         moving = tk[(c > 1000) & (c < 3000)]
         if len(moving):
             assert moving.min() >= -8 and moving.max() <= 18
+
+
+def test_the_nearest_grid_is_real_samples():
+    y = np.arange(1000, dtype=float) * 3
+    tau = np.arange(1000) * 44.0
+    g = lc.on_source_grid(y, tau, 180, 4, nearest=True)
+    assert np.all(np.isin(g, y))             # every point is a sample
+    assert len(g) == len(lc.on_source_grid(y, tau, 180, 4))
+
+
+def test_on_a_staircase_only_the_nearest_grid_keeps_the_slicer_honest():
+    """The sinc rings on a staircase; a slicer reading it pays for that,
+    an equalizer does not. Real samples do not ring."""
+    seq, levels, codes, y, t = _two_clocks(4, rc_dac=180, tau=8.0, noise=0.5)
+    out = {}
+    for nearest in (False, True):
+        g = lc.on_source_grid(y, t, 180, 4, nearest=nearest)
+        out[nearest] = lc.decode([g[lc.align(g, codes, 4):]], seq, levels, 4)
+    assert out[False]["none"]["error_rms_steps"] > 5 * out[True]["none"]["error_rms_steps"]
+    assert out[False]["linear"]["error_rms_steps"] < 0.01

@@ -380,19 +380,30 @@ def interpolate(y, u, half=HALF_TAPS):
     return out
 
 
-def on_source_grid(y, tau, rc_dac, sps):
+def on_source_grid(y, tau, rc_dac, sps, nearest=False):
     """The capture at `sps` points per symbol of the source's clock.
 
     Point m is at pattern tick (k + (m + 1/2) / sps) * rc_dac, k the first
     whole symbol inside the capture, so element 0 starts a symbol; which
     symbol, and any fixed delay of the wire, align() decides as it does
     on one board.
+
+    The windowed sinc is what an equalizer wants: a fixed place in every
+    symbol. It is not a sample, though: on a staircase it rings, and each
+    point carries a fixed share of the neighbouring symbols that only a
+    filter takes out again. `nearest` gives the real sample closest to
+    each point instead, up to half a sample off, which is what a slicer
+    with no equalizer would see; measured on linux-x1 at 250 ksym/s, PAM4,
+    the single-sample error was 0.111 of a level step on the sinc grid and
+    0.0034 on the nearest one, against 0.0025 equalized on either.
     """
     step = rc_dac / sps
     lo, hi = tau[HALF_TAPS], tau[len(tau) - HALF_TAPS - 2]
     k0 = np.ceil(lo / rc_dac) * rc_dac
     m = np.arange(int((hi - k0) / step) - 1)
     u = np.interp(k0 + (m + 0.5) * step, tau, np.arange(len(tau), dtype=float))
+    if nearest:
+        return np.asarray(y, float)[np.rint(u).astype(np.int64)]
     return interpolate(y, u)
 
 
@@ -626,16 +637,26 @@ def cmd_cross(a):
         if bad:
             raise SystemExit(f"cross run not usable ({raw_dir} kept): " + "; ".join(bad))
         _VIA.add(txr["via"])
-        caps, clock = [], []
+        grids, clock = {"sinc": [], "nearest": []}, []
         for c in rxr["captures"]:
             if c["role"] != "decode" or c["run"] == 0:     # run 0 dropped by index
                 continue
             y = np.load(c["raw"])
             tau, rep = track(y, a.rc_adc, seq, a.rc_dac, pam)
-            g = on_source_grid(y, tau, a.rc_dac, sps)
-            caps.append(g[align(g, codes, sps):])
+            for kind in grids:
+                g = on_source_grid(y, tau, a.rc_dac, sps, nearest=kind == "nearest")
+                grids[kind].append(g[align(g, codes, sps):])
             clock.append(rep)
-        results, arrays = results_of(decode(caps, seq, levels, sps), pam, a.rc_dac)
+        by_grid = {k: decode(v, seq, levels, sps) for k, v in grids.items()}
+        # The slicer alone reads real samples; the equalizers read the grid
+        # with a fixed place in the symbol. Both decodes are kept.
+        res = {"none": by_grid["nearest"]["none"],
+               "linear": by_grid["sinc"]["linear"],
+               "nonlinear": by_grid["sinc"]["nonlinear"]}
+        grid_summary = {k: {m: {f: r[f] for f in ("ber", "bit_errors", "bits",
+                                                  "error_rms_steps")}
+                            for m, r in d.items()} for k, d in by_grid.items()}
+        results, arrays = results_of(res, pam, a.rc_dac)
         arrays["levels"] = np.array(levels)
         for c in rxr["captures"]:
             if c["role"] == "eye":
@@ -658,7 +679,10 @@ def cmd_cross(a):
             "tx_fields": txr["fields"], "pam": pam, "rc_dac": a.rc_dac,
             "rc_adc": a.rc_adc, "symbol_hz": baud, "sps": sps,
             "swing_mv": a.swing_mv, "runs": a.runs, "seconds": a.seconds,
-            "clock": clock, "results": results}, arrays)
+            "clock": clock, "results": results,
+            "grids": {"none": "nearest real sample", "linear": "sinc",
+                      "nonlinear": "sinc"},
+            "results_by_grid": grid_summary}, arrays)
         if not a.keep_raw:
             shutil.rmtree(raw_dir)
 
