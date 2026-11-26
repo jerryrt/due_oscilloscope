@@ -138,3 +138,112 @@ def test_distortion_is_told_apart_from_noise():
     assert e["noise_rms_codes"] == pytest.approx(1, rel=0.1)
     assert e["dist_rms_codes"] > 5
     assert e["capacity_total_bps"] < 0.8 * e["capacity_noise_bps"]
+
+
+# ---------------------------------------------------------------------
+# two boards: a source with a clock of its own
+# ---------------------------------------------------------------------
+
+def _two_clocks(pam, rc_dac=90, rc_adc=lc.RC_RX, ppm=3.1, bow_ticks=40.0,
+                tau=8.0, noise=1.5, n=1_200_000, start=1_234_567.0, seed=3):
+    """A capture of a source whose clock runs `ppm` slow and wanders.
+
+    The source's tick at receiver tick x is x / (1 + ppm 1e-6) plus a
+    smooth bow of `bow_ticks` peak, the way two crystals drift apart over
+    a capture. The DAC output settles exponentially with `tau` ticks.
+    Returns (seq, levels, codes, y, true source tick of every sample).
+    """
+    seq = lc.sequence(pam)
+    levels = etspattern.level_codes(pam, 1500)
+    codes = np.array(levels, float)[seq]
+    x = np.arange(n) * float(rc_adc)
+    u = x / x[-1]
+    t = x / (1 + ppm * 1e-6) + start + bow_ticks * 4 * u * (1 - u)
+    s = np.floor(t / rc_dac).astype(np.int64)
+    f = t - s * rc_dac
+    cur, prev = codes[s % lc.PERIOD], codes[(s - 1) % lc.PERIOD]
+    y = cur + (prev - cur) * np.exp(-f / tau)
+    y = y + np.random.default_rng(seed).normal(0, noise, n)
+    return seq, levels, codes, np.clip(np.rint(y), 0, 4095).astype(np.uint16), t
+
+
+def test_the_tracker_reads_the_second_clock():
+    seq, _, _, y, t = _two_clocks(8)
+    tau, rep = lc.track(y, lc.RC_RX, seq, 90, 8)
+    # source slow -> its period is longer in receiver ticks -> delta > 0
+    assert rep["delta_ppm"] == pytest.approx(3.1, abs=0.3)
+    err = (tau - t) - np.median(tau - t)
+    assert np.abs(err).max() < 2.0          # ticks, over the whole capture
+
+
+def test_a_second_clock_decodes_on_the_sources_grid():
+    seq, levels, codes, y, _ = _two_clocks(8, rc_dac=180)
+    tau, _ = lc.track(y, lc.RC_RX, seq, 180, 8)
+    g = lc.on_source_grid(y, tau, 180, 4)
+    r = lc.decode([g[lc.align(g, codes, 4):]], seq, levels, 4)
+    assert r["linear"]["bit_errors"] == 0
+    assert r["linear"]["symbols"] > 150_000
+
+
+def test_the_tracked_clock_is_as_good_as_the_true_one():
+    """At 500 ksym/s a 1.02 Msps receiver has two samples a symbol at a
+    phase that drifts, and an edge this sharp aliases: there is an error
+    floor with the TRUE time base too. The tracker must not add to it."""
+    seq, levels, codes, y, t = _two_clocks(8, rc_dac=90)
+    tau, _ = lc.track(y, lc.RC_RX, seq, 90, 8)
+
+    def ber(tb):
+        g = lc.on_source_grid(y, tb, 90, 2)
+        return lc.decode([g[lc.align(g, codes, 2):]], seq, levels, 2)["linear"]["ber"]
+    true, tracked = ber(t), ber(tau)
+    assert true > 0                          # the floor is real in this channel
+    assert tracked <= 1.5 * true
+
+
+def test_the_nominal_clock_does_not_decode():
+    """The nuisance the tracker exists for, shown to be large enough here:
+    the same capture on the receiver's own ticks, offset but not tracked."""
+    seq, levels, codes, y, _ = _two_clocks(8, rc_dac=180)
+    x = np.arange(len(y)) * float(lc.RC_RX)
+    g = lc.on_source_grid(y, x, 180, 4)
+    try:
+        r = lc.decode([g[lc.align(g, codes, 4):]], seq, levels, 4)
+    except ValueError:                       # pattern not found at all
+        return
+    assert r["linear"]["ber"] > 0.01          # tracked: exactly 0
+
+
+def test_the_interpolator_reproduces_a_band_limited_signal():
+    k = np.arange(4000)
+    y = 2048 + 900 * np.sin(2 * np.pi * 0.0123 * k) + 300 * np.cos(2 * np.pi * 0.21 * k)
+    u = np.linspace(20, 3970, 5000)
+    want = 2048 + 900 * np.sin(2 * np.pi * 0.0123 * u) + 300 * np.cos(2 * np.pi * 0.21 * u)
+    assert np.abs(lc.interpolate(y, u) - want).max() < 3.0
+
+
+def test_dac1_samples_carry_the_dac1_tag():
+    b = np.frombuffer(lc.wave_of([0, 4095, 2048], dac=1), "<u2")
+    assert list(b >> 12) == [1, 1, 1] and list(b & 0xFFF) == [0, 4095, 2048]
+    assert list(np.frombuffer(lc.wave_of([5]), "<u2")) == [5]
+
+
+def test_the_eye_on_a_measured_time_base_puts_the_edge_at_zero():
+    """A source on its own clock: the period in receiver ticks is not an
+    integer, every tick of the pattern fills, and the eye takes the
+    measured tick of each sample instead of the one-clock time base."""
+    rc = 90
+    codes = np.where(lc.sequence(2), 3000, 1000)
+    wave = np.repeat(codes, rc).astype(float)
+    ramp = np.linspace(0, 1, 12)
+    for s in np.flatnonzero(np.diff(codes)) + 1:     # a 12-tick edge
+        wave[s * rc:s * rc + 12] = codes[s - 1] + ramp * (codes[s] - codes[s - 1])
+    t = np.floor(np.arange(2_000_000) * 46 * (1 + 3e-6) + 4321).astype(np.int64)
+    t %= len(wave)
+    tick, code, trace = lc.eye(wave[t], codes, rc, rc_adc=46, when=t)
+    assert trace.max() + 1 == 4
+    for k in range(4):
+        tk, c = tick[trace == k], code[trace == k]
+        assert np.all(np.diff(tk) > 0) and tk[0] >= -45 and tk[-1] < 45
+        moving = tk[(c > 1000) & (c < 3000)]
+        if len(moving):
+            assert moving.min() >= -8 and moving.max() <= 18

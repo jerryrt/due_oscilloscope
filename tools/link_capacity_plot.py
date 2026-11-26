@@ -89,12 +89,20 @@ def draw_traces(p, ax, trs, shift_ns, alpha):
 def draw_point(z, row):
     img, p = sheet(1180)
     res = row["results"]
+    link = row.get("link", "DAC0 -> A0")
     text(p, 20, 28, f"PAM{row['pam']}  {row['symbol_hz'] / 1e3:.0f} k symbols/s  "
-         f"{row['swing_mv'] / 1000:g} V swing  DAC0 -> A0   probe: {row['probe']}",
+         f"{row['swing_mv'] / 1000:g} V swing  {link}   probe: {row['probe']}",
          size=15, bold=True)
-    text(p, 20, 50, f"{row['sps']} real-time samples per symbol at 1 MSa/s; "
-         f"{row['runs']} runs of {row['seconds']:g} s kept; raw rate "
-         f"{res['none']['raw_bps'] / 1e6:.2f} Mbit/s")
+    adc = 45e6 / row.get("rc_adc", 45) / 1e6
+    if row["what"] == "cross":
+        clock = [c for c in row.get("clock", []) if c.get("role") != "eye"]
+        ppm = ", ".join(f"{c['delta_ppm']:+.2f}" for c in clock)
+        how = (f"{adc:.3f} MSa/s on the receiver's clock, put on the source's at "
+               f"{row['sps']} points per symbol (source clock {ppm} ppm)")
+    else:
+        how = f"{row['sps']} real-time samples per symbol at {adc:.3f} MSa/s"
+    text(p, 20, 50, f"{how}; {row['runs']} runs of {row['seconds']:g} s kept; "
+         f"raw rate {res['none']['raw_bps'] / 1e6:.2f} Mbit/s")
     levels = z["levels"]
     top = 75
     if "eye_tick" in z.files:
@@ -202,7 +210,8 @@ def draw_phase(z, row):
 def draw(path):
     z = np.load(path)
     row = json.loads(str(z["row"]))
-    fn = {"point": draw_point, "channel": draw_channel, "phase": draw_phase}
+    fn = {"point": draw_point, "cross": draw_point, "channel": draw_channel,
+          "phase": draw_phase}
     out = path[:-4] + ".png"
     fn[row["what"]](z, row).save(out)
     return out
