@@ -303,3 +303,24 @@ def test_the_probe_ratio_is_readable(dso):
     set to 1x reads every voltage ten times small and nothing in the
     data says so, so a caller has to be able to assert it."""
     assert dso.probe(1) in (1.0, 10.0, 100.0, 1000.0)
+
+
+def test_a_reply_split_over_several_transfers_is_read_whole():
+    import array
+    import struct
+    body = bytes(range(256)) * 3
+    reply = bytes(4) + struct.pack("<I", len(body)) + bytes(4) + body
+    chunks = [reply[:100], reply[100:500], reply[500:]]
+
+    class In:
+        def read(self, size, timeout):
+            return array.array("B", chunks.pop(0))
+
+    class Out:
+        def write(self, data, timeout):
+            pass
+
+    io = scope.UsbTmc.__new__(scope.UsbTmc)
+    io._in, io._out, io._tag = In(), Out(), 0
+    assert io.read_raw() == body
+    assert not chunks

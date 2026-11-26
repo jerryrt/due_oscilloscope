@@ -226,6 +226,15 @@ class UsbTmc:
                         timeout=timeout)
         data = self._in.read(size + 64, timeout=timeout).tobytes()
         n = struct.unpack("<I", data[4:8])[0]
+        # One message can arrive in several bulk transfers: a DHO804
+        # screenshot comes 24576 bytes at a time. What is left behind
+        # answers the next query instead.
+        while len(data) < 12 + n:
+            more = self._in.read(size + 64, timeout=timeout).tobytes()
+            if not more:
+                raise ScopeUnavailable(
+                    f"reply stopped at {len(data) - 12} of {n} bytes")
+            data += more
         return data[12:12 + n]
 
     def ask_raw(self, cmd, size=1 << 16, timeout=DEFAULT_TIMEOUT_MS,
