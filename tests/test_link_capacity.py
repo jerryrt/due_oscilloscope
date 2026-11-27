@@ -192,7 +192,7 @@ def test_at_500k_two_points_a_symbol_leave_a_floor_and_four_do_not():
     floor even on the TRUE time base; on four points, each the nearest
     real sample, there is none: the floor is the grid's, not the
     receiver's, and the tracked clock does as well as the true one."""
-    seq, levels, codes, y, t = _two_clocks(8, rc_dac=90)
+    seq, levels, codes, y, t = _two_clocks(8, rc_dac=90, n=600_000)
     tau, _ = lc.track(y, lc.RC_RX, seq, 90, 8)
 
     def run(tb, sps, nearest):
