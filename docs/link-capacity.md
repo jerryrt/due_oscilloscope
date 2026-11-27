@@ -2,7 +2,7 @@
 
 How fast a Due can send data to an ADC, on one board and from one board
 to another. Most figures here play a random PAM sequence and decode the
-capture afterwards; the PAM4 section also runs a live link, decoded on
+capture afterwards; the PAM4 and PAM8 section also runs a live link, decoded on
 the host as the stream arrives. Either way the decode is on the host,
 not a firmware modem.
 
@@ -43,7 +43,7 @@ The ADC's single-channel ceiling is what sets this, not the wire: below
 the crossing the two-board figures are the one-board figures. The table
 is the grid decoder's, which reads one sample a symbol; a decoder that
 reads a sample inside an edge as the mix of two symbols it is goes
-further, to about one sample a symbol (the PAM4 section).
+further, to about one sample a symbol (the PAM4 and PAM8 section).
 
 ## How the two-board decode works
 
@@ -64,7 +64,7 @@ late. Tracking is checked against a clock known by construction in
 `tests/test_link_capacity.py`, including the arm where it must fail: the
 same capture on the receiver's nominal clock does not decode.
 
-## PAM4 by symbol rate, and the live receiver
+## PAM4 and PAM8 by symbol rate, and the live receiver
 
 PAM4 alone, dut1 DAC0 -> dut2 A0, from 500 ksym/s until the transmitter
 runs out of rate. Two decoders read it:
@@ -72,7 +72,7 @@ runs out of rate. Two decoders read it:
 - **offline** (`tools/link_capacity.py cross`): a 3 s capture per run,
   three runs; the grid equalizer, and a sequence detector on the real
   samples (`decode_mlse`) that fits the clock from the known sequence.
-- **live** (`tools/pam4_link.py link`, `host/pamlive.py`): PRBS15Q from
+- **live** (`tools/pam_link.py link`, `host/pamlive.py`): PRBS15Q from
   the transmitter, decoded as the stream arrives for 15 s, the bit error
   rate counted by a PRBS checker that synchronises itself.
 
@@ -103,7 +103,7 @@ matched 59 of 1030 blocks, because 44 shares a factor of 44 with DAC RC
 
 **The wire is not what fails; the eye looks better than the error rate
 because it is not what the decoder sees.** The live receiver's eye
-(`tools/pam4_link_plot.py`) is wide open at every rate up to 1.61 Msym/s,
+(`tools/pam_link_plot.py`) is wide open at every rate up to 1.61 Msym/s,
 the 250-300 ns edge against a 622 ns symbol. But it is equivalent time:
 hundreds of thousands of symbols folded onto one, so every place in the
 symbol is filled. In real time a symbol gets one sample or none, at a
@@ -168,6 +168,40 @@ both boards, a x1 scope probe on each DAC0, 15 s a rate,
 Counting a code's overhead (`net_rate`), the live link carries most at
 1.07 Msym/s, about 2.0 Mb/s, against 1.73 Mb/s error-free at 865 k.
 
+### PAM8, live
+
+The same link, receiver and checker with eight levels: PRBS-15 taken
+three bits a symbol, Gray-coded. linux-x1, 2026-11-26, the scope powered
+off, its probes not verified removed, 15 s a rate,
+`records/link/pam8-live-linux-x1.jsonl`.
+
+| DAC RC | DAC, ksym/s | ADC RC | ADC, ksa/s | samples a symbol | Mb/s | can miss | BER, live | bits checked | µs/sample (budget) | behind, max s |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 90 | 500 | 44 | 1023 | 2.05 | 1.50 | 0 | 0 | 2.19e7 | 0.26 (0.98) | 0.4 |
+| 75 | 600 | 44 | 1023 | 1.70 | 1.80 | 0 | 0 | 2.64e7 | 0.29 (0.98) | 0.5 |
+| 64 | 703 | 46 | 978 | 1.39 | 2.11 | 0 | 0 | 3.10e7 | 0.39 (1.02) | 0.5 |
+| 60 | 750 | 46 | 978 | 1.30 | 2.25 | 0 | 0 | 3.33e7 | 0.60 (1.02) | 0.8 |
+| 56 | 804 | 46 | 978 | 1.22 | **2.41** | 0 | **0** | 3.59e7 | 0.82 (1.02) | 1.0 |
+| 52 | 865 | 46 | 978 | 1.13 | 2.60 | 0.04 | 6.9e-5 | 3.86e7 | 0.81 (1.02) | 1.0 |
+| 48 | 938 | 46 | 978 | 1.04 | 2.81 | 0.13 | 1.9e-3 | 4.19e7 | 0.82 (1.02) | 1.0 |
+| 45 | 1000 | 44 | 1023 | 1.02 | 3.00 | 0.16 | 3.7e-3 | 4.44e7 | 0.84 (0.98) | 1.0 |
+| 42 | 1071 | 44 | 1023 | 0.95 | 3.21 | 0.23 | 2.1e-2 | 4.84e7 | 1.08 (0.98) | 2.3 |
+| 40 | 1125 | 46 | 978 | 0.87 | 3.38 | 0.30 | 5.7e-2 | 5.09e7 | 1.26 (1.02) | 4.2 |
+| 36 | 1250 | 46 | 978 | 0.78 | 3.75 | 0.39 | 9.2e-2 | 5.60e7 | 1.63 (1.02) | 9.7 |
+| 33 | 1364 | 46 | 978 | 0.72 | 4.09 | 0.46 | 1.2e-1 | 6.16e7 | 1.81 (1.02) | 12.3 |
+| 30 | 1500 | 44 | 1023 | 0.68 | 4.50 | 0.50 | 1.4e-1 | 6.70e7 | 1.97 (0.98) | 15.9 |
+| 28 | 1607 | 46 | 978 | 0.61 | 4.82 | 0.57 | 1.7e-1 | 2.87e7 | 1.98 (1.02) | 14.7 |
+
+Error-free to 804 ksym/s, **2.41 Mb/s**, one rate below PAM4: at 865 k
+the geometry leaves 4% of symbols without a settled sample, and with
+eight levels an edge sample resolves fewer of them. The eye is open at
+every rate, as for PAM4. The decoder keeps up to 1 Msym/s; above that
+it falls behind (the backlog grows to 16 s over a 15 s run), because
+fewer symbols decide themselves and more batches take the full trellis.
+Those rows decode every sample, but late; at 1.61 M the checker also
+lost the PRBS 26 times.
+
+
 ### How the live receiver works
 
 Every stage is a fixed amount of numpy work per block, so the cost per
@@ -178,7 +212,7 @@ sample does not grow with the run; the measured cost is in the table.
 | clock | blind. A sample's distance from its nearest level, summed with a phasor at the symbol rate, points at the edges (the eye-closure line). Acquisition reads its phase over sixteen sub-blocks of 2^18 samples and the slope is the clock ratio; after that every 2^16-sample block is corrected by its own phase error and the rate by half of it, a second-order loop. On the board it held 3.50-3.61 ppm at every rate, the offline tracker's figure |
 | training | once, from the PRBS. A Viterbi on a blind table (levels joined by a 12-tick ramp) decides the first 2^18 samples, refits the table to its own decisions twice, and the PRBS is found where its recurrence holds and its prediction agrees; a wrong seed agrees on half the bits, so the bar is 0.62. 200 k symbols of regenerated PRBS train the table |
 | equalizer | the table: a sample's mean and spread at each one-tick place in its symbol for every (x[s-1], x[s]). A symbol starts 14 ticks before the eye-closure centre, so nothing in it moves towards the next symbol and x[s+1] is not needed: 16 cells a bin. It keeps learning from its decisions with a forgetting factor |
-| detection | a 4-state Viterbi, blocks of 1024 decisions run side by side, a batch every 2^18 samples (the decoder's latency, 0.26 s) |
+| detection | a batch every 2^18 samples (the decoder's latency, 0.26 s). A sample that lies inside one level's decision region under every symbol before it, 6 of the table's spreads clear of every other level, fixes its symbol; that is a plain slice, and below about 865 k it decides nearly every symbol. Only the runs between such symbols - symbols whose samples all fell in an edge, where a sample mixes two symbols - are searched, exactly, as the Viterbi would; a batch whose runs are too long takes the full trellis (pam states, blocks of 1024 side by side). Tested to give the trellis's decisions symbol for symbol |
 | checking | `host/prbs.py`'s checker, told only the polynomial; symbols decided while training are not counted |
 
 The capture is read on its own thread and only read there; the decoder
@@ -223,4 +257,3 @@ two-board path needs DAC0 of each board on A0 of the other.
 | does steering the receiver's sampling moment to mid-symbol make 1 Msym/s error-free? | a host-driven phase trim of the receiver's ADC timer (firmware, every track): one sample a symbol, each in the settled part, leaves "can miss" at zero up to 1.02 Msym/s |
 | how far does a faster receiver or a shorter edge take the live link? | a second receiving board interleaved; or the ladder at a smaller swing, whose slew-limited edge is shorter: the rule DAC RC - edge >= ADC RC predicts the error-free limit |
 | how much of an edge sample's 6 ns scatter is the time base and how much the converters? | the same fold on one board, one clock |
-| the offline sequence detector at 938 k-1.125 M and 1.36 M | `cross --from-raw` on kept captures |
