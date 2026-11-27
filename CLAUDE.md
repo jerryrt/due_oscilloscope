@@ -886,7 +886,14 @@ ruling, 2026-11-10): heavy computation on the host, anything that loops
 over samples or bins, is written as numpy array operations, and when
 such a version reproduces the loop it replaces, the loop is deleted
 rather than kept as a fallback. A test that cannot import numpy fails;
-it does not skip. What replaces the loop as the oracle is ground truth
+it does not skip. **numba is admitted for one compiled path** (owner's ruling,
+2026-11-27): the live PAM receiver's search between anchors,
+`host/pamlive_jit.py`. numpy held it at about 0.9 us a sample against a
+1 us budget, and numba took it to 0.2-0.6. There the numpy version is
+kept, as the oracle a test holds the compiled one to (identical
+decisions) and as the path where numba is absent - the same shape as
+`host/dsp_cuda.py` against `host/dsp.py`. It is not licence to compile
+anything else without asking. What replaces the loop as the oracle is ground truth
 the test builds - known edge positions, known levels, the codes put into
 a stream. The old rule was always "a fact about the code, not a rule new
 code inherits".

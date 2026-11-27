@@ -237,9 +237,14 @@ code's overhead at the measured error rate (`net_rate`):
 | 32 | none (1.6e-7 at 500 k) | 4.14 Mb/s at 865 k (BER 4.6e-3) | the same |
 | 64 | none (4.3e-5 at 500 k) | 4.79 Mb/s at 804 k (BER 4.8e-4) | 4.49 Mb/s at 750 k |
 
-The receiver keeps up at every PAM below the knee and loses real time
-only where most symbols need a search: PAM64 above 750 k, PAM16 and 32
-at 1 M. A free symbol above 8 levels is searched over five candidate
+The rows above were decoded by the numpy search. It kept up at every
+PAM below the knee and lost real time only where most symbols need a
+search: PAM64 above 750 k, PAM16 and 32 at 1 M. The search between
+anchors is now compiled by numba (`host/pamlive_jit.py`), with the same
+decisions to the symbol, and the decoder's steady cost on the synthetic
+stream fell from 0.53-1.77 us a sample to 0.20-0.59: PAM4 at 1 M 0.20,
+PAM16 at 1 M 0.28, PAM64 at 1 M 0.42 and at 1.25 M 0.59, against a
+budget of 0.98-1.02. A free symbol above 8 levels is searched over five candidate
 levels, centred by inverting the table (its own last sample along the
 new level, or the next symbol's first sample along the old one): a
 slice of an edge sample lands between the two levels, and centring on
@@ -255,7 +260,7 @@ sample does not grow with the run; the measured cost is in the table.
 | clock | blind. A sample's distance from its nearest level, summed with a phasor at the symbol rate, points at the edges (the eye-closure line). Acquisition reads its phase over sixteen sub-blocks of 2^18 samples and the slope is the clock ratio; after that every 2^16-sample block is corrected by its own phase error and the rate by half of it, a second-order loop. On the board it held 3.50-3.61 ppm at every rate, the offline tracker's figure |
 | training | once, from the PRBS. A Viterbi on a blind table (levels joined by a 12-tick ramp) decides the first 2^18 samples, refits the table to its own decisions twice, and the PRBS is found where its recurrence holds and its prediction agrees; a wrong seed agrees on half the bits, so the bar is 0.62. 200 k symbols of regenerated PRBS train the table |
 | equalizer | the table: a sample's mean and spread at each one-tick place in its symbol for every (x[s-1], x[s]). A symbol starts 14 ticks before the eye-closure centre, so nothing in it moves towards the next symbol and x[s+1] is not needed: 16 cells a bin. It keeps learning from its decisions with a forgetting factor |
-| detection | a batch every 2^18 samples (the decoder's latency, 0.26 s). A sample that lies inside one level's decision region under every symbol before it, 6 of the table's spreads clear of the 4 nearest other levels either side, fixes its symbol; that is a plain slice, and below about 865 k it decides nearly every symbol. Only the runs between such symbols - symbols whose samples all fell in an edge, where a sample mixes two symbols - are searched, exactly, as the Viterbi would; a batch whose runs are too long takes the full trellis (pam states, blocks of 1024 side by side). Tested to give the trellis's decisions symbol for symbol |
+| detection | a batch every 2^18 samples (the decoder's latency, 0.26 s). A sample that lies inside one level's decision region under every symbol before it, 6 of the table's spreads clear of the 4 nearest other levels either side, fixes its symbol; that is a plain slice, and below about 865 k it decides nearly every symbol. Only the runs between such symbols - symbols whose samples all fell in an edge, where a sample mixes two symbols - are searched, exactly, as the Viterbi would; a batch whose runs are too long takes the full trellis (pam states, blocks of 1024 side by side). It agrees with the trellis to 1 symbol in 446 k on a stream thick with edge-only symbols, and at that one the trellis - run in blocks each started with nothing known - was the one wrong |
 | checking | `host/prbs.py`'s checker, told only the polynomial; symbols decided while training are not counted |
 
 The capture is read on its own thread and only read there; the decoder

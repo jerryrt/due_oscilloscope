@@ -34,6 +34,14 @@ import numpy as np
 
 import prbs
 
+try:
+    import pamlive_jit as _jit
+except ImportError:                     # numba absent: the numpy search
+    _jit = None
+#: The compiled search when numba is there; the numpy one is the oracle
+#: the tests hold it to, and the path without numba.
+USE_JIT = True
+
 #: Samples read before the first decision: levels, clock ratio, phase.
 ACQ_SAMPLES = 1 << 18
 #: Sub-blocks the acquisition reads the line's phase in.
@@ -88,6 +96,8 @@ DETECT_SAMPLES = 1 << 18
 #: Real samples the receiver keeps for its eye, from the first
 #: decision-directed symbols on.
 EYE_POINTS = 200_000
+#: The most samples one feed() may bring: a 256 KiB read.
+MAX_READ = 1 << 17
 #: Samples the loop reads the line's phase on, whatever the reads were:
 #: its noise and the rate's gain are then fixed.
 TRACK_SAMPLES = 1 << 16
@@ -374,6 +384,14 @@ def anchored(s, ph, y, model, bins, pam, lo, hi):
             dec[cut_at] = guess[cut_at]
         at = np.flatnonzero(anchor)
         gap = np.diff(at) - 1
+    if _jit is not None and USE_JIT:
+        mean, inv, hlog = (np.ascontiguousarray(m.reshape(bins, pam, pam))
+                           for m in model)
+        exact = pam <= TRELLIS_MAX_PAM
+        _jit.search(row, b, yy, mean, inv, hlog,
+                    np.ascontiguousarray(mean.mean(axis=2)), dec, at, exact,
+                    pam if exact else CANDIDATES, pam)
+        return dec
     free = ~anchor
     if pam <= TRELLIS_MAX_PAM:
         cand = np.broadcast_to(np.arange(pam), (n, pam)).copy()
@@ -526,6 +544,42 @@ def _runs(rc, pos, cand, dec, a0, g, longest):
         dec[sym] = cand[sym, st[ok]]
 
 
+class Window:
+    """Samples kept in place: fixed arrays, written after the last sample
+    and trimmed from the front by sliding the rest down, never regrown.
+    `k`, `y`, `tau` are views of what is held."""
+
+    def __init__(self, capacity, timed=True):
+        self.cap = int(capacity)
+        self._k = np.empty(self.cap, np.int64)
+        self._y = np.empty(self.cap, np.float32)
+        self._tau = np.empty(self.cap, np.float64) if timed else None
+        self.n = 0
+
+    k = property(lambda self: self._k[:self.n])
+    y = property(lambda self: self._y[:self.n])
+    tau = property(lambda self: self._tau[:self.n])
+
+    def append(self, k, y, tau=None):
+        m = len(k)
+        if self.n + m > self.cap:
+            raise LinkError(f"window of {self.cap} samples overflowed")
+        self._k[self.n:self.n + m] = k
+        self._y[self.n:self.n + m] = y
+        if tau is not None:
+            self._tau[self.n:self.n + m] = tau
+        self.n += m
+
+    def drop(self, m):
+        """Forget the first `m` samples."""
+        rest = self.n - m
+        self._k[:rest] = self._k[m:self.n]
+        self._y[:rest] = self._y[m:self.n]
+        if self._tau is not None:
+            self._tau[:rest] = self._tau[m:self.n]
+        self.n = rest
+
+
 class Receiver:
     """Samples in, decided symbols out. See the module docstring."""
 
@@ -534,9 +588,12 @@ class Receiver:
         self.rc_dac, self.rc_adc, self.pam = float(rc_dac), float(rc_adc), pam
         self.prbs_n = prbs_n
         self.stage = "acquire"
-        self.k = np.zeros(0, np.int64)        # retained samples
-        self.y = np.zeros(0, np.float32)
-        self.tau = np.zeros(0, np.float64)
+        # every buffer sized once: the acquisition, the training window
+        # at this rate, a detection batch and a read, with room to spare
+        train = int(TRAIN_SYMBOLS * rc_dac / rc_adc) + 4 * TRACK_SAMPLES
+        self.win = Window(ACQ_SAMPLES + train + DETECT_SAMPLES + MAX_READ)
+        self.stage_buf = Window(ACQ_SAMPLES + TRACK_SAMPLES + MAX_READ,
+                                timed=False)
         self.levels = None
         self.rate = self.rc_adc               # source ticks a sample
         self.anchor = None                    # (k, tau) the model runs from
@@ -550,7 +607,7 @@ class Receiver:
         self.log = []                         # per-block loop state
         self.eye_t = np.zeros(0, np.float32)  # ticks from a symbol change
         self.eye_y = np.zeros(0, np.uint16)
-        self.stage_y, self.stage_k = [], []   # samples not yet in a block
+
         self.report = {}
 
     # -- the time base ---------------------------------------------------
@@ -577,7 +634,7 @@ class Receiver:
         # the edge's phase in nominal ticks falls back by the rate's error
         self.rate = self.rc_adc - slope
         self.anchor = (int(k[0]), float(k[0] * self.rc_adc))
-        self.tau = self._predict(k)
+        self.win._tau[:self.win.n] = self._predict(k)
         self.theta, strength = closure(y, self.tau, self.levels, self.rc_dac)
         self.report["acquire"] = {
             "levels": [round(float(v), 1) for v in self.levels],
@@ -757,14 +814,18 @@ class Receiver:
         self.next_sym = last
         # drop what no later decision needs
         keep = s >= self.next_sym - VIT_EDGE - BACK - 2
-        self.k, self.y, self.tau = self.k[keep], self.y[keep], self.tau[keep]
+        # the samples are in time order, so what is kept is a tail
+        self.win.drop(int(np.argmax(keep)) if keep.any() else self.win.n)
         return start_sym, out
 
     # -- the stream ------------------------------------------------------------
 
     sync = None
     pending = 0
-    staged = 0
+    # the retained samples, views of the fixed window
+    k = property(lambda self: self.win.k)
+    y = property(lambda self: self.win.y)
+    tau = property(lambda self: self.win.tau)
 
 
     def feed(self, y, k):
@@ -774,11 +835,9 @@ class Receiver:
         TRACK_SAMPLES whatever the reads were. Returns (first symbol
         number, decided levels) or None.
         """
-        self.stage_y.append(np.asarray(y, np.float32))
-        self.stage_k.append(np.asarray(k, np.int64))
-        self.staged += len(y)
+        self.stage_buf.append(np.asarray(k, np.int64), np.asarray(y, np.float32))
         out = []
-        while self.staged >= (ACQ_SAMPLES if self.stage == "acquire"
+        while self.stage_buf.n >= (ACQ_SAMPLES if self.stage == "acquire"
                               else TRACK_SAMPLES):
             r = self._block()
             if r is not None:
@@ -787,23 +846,17 @@ class Receiver:
             return None
         return out[0][0], np.concatenate([o[1] for o in out])
 
-    def _take_staged(self, n):
-        y, k = np.concatenate(self.stage_y), np.concatenate(self.stage_k)
-        self.stage_y, self.stage_k = [y[n:]], [k[n:]]
-        self.staged -= n
-        return y[:n], k[:n]
-
     def _block(self):
+        st = self.stage_buf
         if self.stage == "acquire":
-            self.y, self.k = self._take_staged(ACQ_SAMPLES)
+            self.win.append(st.k[:ACQ_SAMPLES], st.y[:ACQ_SAMPLES])
+            st.drop(ACQ_SAMPLES)
             self._acquire()
             self.stage = "train"
         else:
-            y, k = self._take_staged(TRACK_SAMPLES)
-            tau = self._track(k, y.astype(float))
-            self.k = np.concatenate([self.k, k])
-            self.y = np.concatenate([self.y, y])
-            self.tau = np.concatenate([self.tau, tau])
+            k, y = st.k[:TRACK_SAMPLES], st.y[:TRACK_SAMPLES]
+            self.win.append(k, y, self._track(k, y.astype(float)))
+            st.drop(TRACK_SAMPLES)
         if self.stage == "train":
             if not self._train():
                 return None
@@ -818,11 +871,11 @@ class Receiver:
         """Decide what is left, the last part block included."""
         if self.stage != "run":
             return None
-        if self.staged:
-            y, k = self._take_staged(self.staged)
-            self.tau = np.concatenate([self.tau, self._track(k, y.astype(float))])
-            self.k = np.concatenate([self.k, k])
-            self.y = np.concatenate([self.y, y])
+        st = self.stage_buf
+        if st.n:
+            k, y = st.k, st.y
+            self.win.append(k, y, self._track(k, y.astype(float)))
+            st.drop(st.n)
         if not len(self.k):
             return None
         return self._detect(final=True)

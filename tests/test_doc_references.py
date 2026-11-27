@@ -184,7 +184,10 @@ _ANCHORS = {
 #: CLAUDE.md row is separate because that file is the one every session
 #: loads, and a scan of it going quiet should say so by name.
 _MIN_REFS = {"CLAUDE.md": 55, "*": 400}
-_MAX_REFS = {"CLAUDE.md": 140, "*": 1200}
+#: The ceiling for all documents was 1000 until ordinary writing passed
+#: it - the live link's records, tools and image revision among it; it
+#: is not a cap on documentation.
+_MAX_REFS = {"CLAUDE.md": 140, "*": 1300}
 _MIN_RESOLVED = {"CLAUDE.md": 45, "*": 350}
 
 

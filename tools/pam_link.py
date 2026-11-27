@@ -258,6 +258,8 @@ def run_rx(a, board):
                             levels=sess.rx.levels if sess.rx.levels is not None
                             else np.zeros(0))
     return {"role": "rx", "rc_adc": rc_adc, "error": err, "status": st,
+            "search": ("numba" if pamlive._jit is not None and pamlive.USE_JIT
+                       else "numpy"),
             "receiver": sess.rx.report, "trained_from": sess.rx.trained_from,
             "frames": frames.frames, "seq_gaps": frames.gaps,
             "frames_lost": frames.lost, "crc_bad": frames.crc_bad,
@@ -323,6 +325,7 @@ def cmd_link(a):
            "pam": a.pam, "prbs": a.prbs, "rc_dac": a.rc_dac, "rc_adc": rxr["rc_adc"],
            "symbol_hz": baud, "raw_bps": prbs.bits_per_symbol(a.pam) * baud, "swing_mv": a.swing_mv,
            "seconds": a.seconds, "decoder": "host/pamlive.py",
+           "search": rxr.get("search"),
            "result": {k: st[k] for k in ("symbols", "checked", "errors", "ber",
                                          "losses", "locked")},
            "error": rxr["error"], "not_usable": bad,
