@@ -183,6 +183,8 @@ def _line(t, st, behind_s):
 def run_rx(a, board):
     """Stream A0 for `a.seconds` and decode it as it arrives."""
     rc_adc = a.rc_adc or pick_rc_adc(a.rc_dac)
+    if pamlive._jit is not None and pamlive.USE_JIT:
+        pamlive._jit.warm()                 # compile before the stream, not in it
     board.require_clock()
     board.poll_console()
     fd = board.open_native()

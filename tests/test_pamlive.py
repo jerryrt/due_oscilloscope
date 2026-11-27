@@ -223,3 +223,13 @@ def test_the_compiled_search_decides_as_the_numpy_one(pam, rc):
     _, db = _shared(rc, blocks=8, pam=pam, slew=240)
     assert len(da) > 250_000
     assert np.array_equal(da, db)
+
+
+def test_the_compiled_search_lets_the_reader_run():
+    """The live receiver drains the port on its own thread. A compiled
+    function holds the interpreter lock for its whole run unless built
+    with nogil, and without it the receiving board overran its ADC ring
+    once a batch on linux-x1 (54-59 overrun frames in 15 s)."""
+    if pamlive._jit is None:
+        pytest.fail("numba is required (requirements-dsp.txt)")
+    assert pamlive._jit.search.targetoptions.get("nogil") is True

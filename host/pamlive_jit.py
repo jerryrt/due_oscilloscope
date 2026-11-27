@@ -12,6 +12,14 @@ The same work as `pamlive._candidates`, `pamlive._cand_costs` and
 costs summed in sample order, the first minimum taken on a tie.
 `tests/test_pamlive.py` holds the two to identical decisions, and the
 numpy path stays as the oracle and as the path where numba is absent.
+
+`nogil`: the live receiver reads the port on its own thread, and a
+compiled function holds the interpreter lock for its whole run unless
+told not to. Without it the reader stalled for every batch's search, the
+port backed up and the receiving board overran its ADC ring once a batch
+- 54-59 overrun frames in a 15 s run, PRBS lock lost dozens of times,
+measured on linux-x1. numpy releases the lock inside its large
+operations, which is why the slower numpy search never did this.
 """
 import numpy as np
 from numba import njit
@@ -19,7 +27,7 @@ from numba import njit
 BIG = np.float32(1e30)
 
 
-@njit(cache=True)
+@njit(cache=True, nogil=True)
 def search(row, b, y, mean, inv, hlog, before, dec, at, exact, kk, pam):
     """Decide every free symbol between consecutive anchors `at`, in place.
 
@@ -140,3 +148,17 @@ def search(row, b, y, mean, inv, hlog, before, dec, at, exact, kk, pam):
         for t in range(g, 0, -1):
             st = bp[t, st]
             dec[a0 + t] = cand[t, st]
+
+
+def warm():
+    """Compile `search` now, on a run of one symbol, so the first batch of
+    a live stream does not: compiling holds the interpreter lock as long
+    as the search would without `nogil`, and a cold cache took seconds."""
+    pam, bins = 4, 2
+    mean = np.zeros((bins, pam, pam), np.float32)
+    inv = np.ones((bins, pam, pam), np.float32)
+    search(np.array([0, 1, 2], np.int64), np.zeros(3, np.int64),
+           np.zeros(3, np.float32), mean, inv, mean,
+           np.zeros((bins, pam), np.float32), np.zeros(3, np.int64),
+           np.array([0, 2], np.int64), True, pam, pam)
+
