@@ -26,7 +26,7 @@ file is one row away.
 | Re-measuring the converters' analog performance at 90 MHz | `docs/analog-validation-plan.md` |
 | Comparable instruments, and the gap to the nearest one | `docs/related-work.md` - read before front-end hardware work |
 | Equivalent-time sampling and PRBS eye captures: the model, how to run it, the DAC/ADC RC pairing rule, the measurements | `docs/ets.md`, `docs/ets-mode.md` |
-| How many bits per second cross the DAC -> ADC wire, one board and two, the live PAM4/PAM8 link, and the two-board bench wiring check | `docs/link-capacity.md`, `tools/pam_link.py`, `tools/cross_wiring_probe.py` |
+| How many bits per second cross the DAC -> ADC wire, one board and two, the live PAM4-PAM64 link, and the two-board bench wiring check | `docs/link-capacity.md`, `tools/pam_link.py`, `tools/cross_wiring_probe.py` |
 | The analog front end, one document: requirements, the Due baseline, capture modes, tests, owner decisions | `docs/afe.md` |
 | Building the AFE: steps, simulation gates, bench tests, the owner's side of the loop | `docs/afe-plan.md` |
 | How to write one of these | `docs/writing.md` |

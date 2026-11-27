@@ -2,7 +2,7 @@
 
 How fast a Due can send data to an ADC, on one board and from one board
 to another. Most figures here play a random PAM sequence and decode the
-capture afterwards; the PAM4 and PAM8 section also runs a live link, decoded on
+capture afterwards; the PAM4 to PAM64 section also runs a live link, decoded on
 the host as the stream arrives. Either way the decode is on the host,
 not a firmware modem.
 
@@ -43,7 +43,7 @@ The ADC's single-channel ceiling is what sets this, not the wire: below
 the crossing the two-board figures are the one-board figures. The table
 is the grid decoder's, which reads one sample a symbol; a decoder that
 reads a sample inside an edge as the mix of two symbols it is goes
-further, to about one sample a symbol (the PAM4 and PAM8 section).
+further, to about one sample a symbol (the PAM4 to PAM64 section).
 
 ## How the two-board decode works
 
@@ -64,7 +64,7 @@ late. Tracking is checked against a clock known by construction in
 `tests/test_link_capacity.py`, including the arm where it must fail: the
 same capture on the receiver's nominal clock does not decode.
 
-## PAM4 and PAM8 by symbol rate, and the live receiver
+## PAM4 to PAM64 by symbol rate, and the live receiver
 
 PAM4 alone, dut1 DAC0 -> dut2 A0, from 500 ksym/s until the transmitter
 runs out of rate. Two decoders read it:
@@ -202,6 +202,49 @@ Those rows decode every sample, but late; at 1.61 M the checker also
 lost the PRBS 26 times.
 
 
+### PAM16 to PAM64, live, and every PAM against each other
+
+The same link to 1 Msym/s, PRBS-15 taken 4, 5 and 6 bits a symbol.
+linux-x1, 2026-11-26, the scope powered off, 15 s a rate,
+`records/link/pam{16,32,64}-live-linux-x1.jsonl`. Columns as in the
+tables above; µs/sample against the budget in brackets.
+
+| ksym/s | can miss | PAM16 BER | µs | PAM32 BER | µs | PAM64 BER | µs |
+|---|---|---|---|---|---|---|---|
+| 500 | 0 | 0 of 2.9e7 | 0.33 (0.98) | 1.6e-7 | 0.36 (0.98) | 4.3e-5 | 0.50 (0.98) |
+| 600 | 0 | 0 of 3.5e7 | 0.36 (0.98) | 3.6e-7 | 0.38 (0.98) | 5.9e-5 | 0.51 (0.98) |
+| 703 | 0 | 2.4e-8 (1 bit) | 0.49 (1.02) | 3.9e-7 | 0.51 (1.02) | 6.8e-5 | 0.70 (1.02) |
+| 750 | 0 | 0 of 4.4e7 | 0.67 (1.02) | 6.5e-7 | 0.73 (1.02) | 7.6e-5 | 0.88 (1.02) |
+| 804 | 0 | 1.2e-6 | 0.85 (1.02) | 5.4e-5 | 0.88 (1.02) | 4.8e-4 | 1.08 (1.02) |
+| 865 | 0.04 | 4.7e-4 | 0.90 (1.02) | 4.6e-3 | 1.00 (1.02) | 1.2e-2 | 1.22 (1.02) |
+| 938 | 0.13 | 9.5e-3 | 0.97 (1.02) | 2.5e-2 | 1.02 (1.02) | 3.9e-2 | 1.25 (1.02) |
+| 1000 | 0.16 | 1.6e-2 | 1.05 (0.98) | 3.5e-2 | 1.08 (0.98) | 4.9e-2 | 1.32 (0.98) |
+
+From 32 levels the floor is no longer the sampling but the levels
+themselves: PAM32 and PAM64 carry errors where every symbol has a
+settled sample, PAM64's adjacent levels being 29 codes apart. Both
+figures at 500 k reproduce the offline grid decode of this pair (PAM32
+0 and 1.2e-7, PAM64 3.4-4.1e-5).
+
+Every PAM, live, dut1 -> dut2. "Net" is the raw rate less an ideal
+code's overhead at the measured error rate (`net_rate`):
+
+| PAM | error-free, most | best net | best net in real time |
+|---|---|---|---|
+| 4 | 1.73 Mb/s at 865 k | 2.03 Mb/s at 1071 k (BER 6.1e-3) | the same |
+| 8 | 2.41 Mb/s at 804 k | 2.90 Mb/s at 1000 k (BER 3.7e-3) | the same |
+| 16 | 3.00 Mb/s at 750 k | 3.53 Mb/s at 1000 k (BER 1.6e-2) | 3.46 Mb/s at 938 k |
+| 32 | none (1.6e-7 at 500 k) | 4.14 Mb/s at 865 k (BER 4.6e-3) | the same |
+| 64 | none (4.3e-5 at 500 k) | 4.79 Mb/s at 804 k (BER 4.8e-4) | 4.49 Mb/s at 750 k |
+
+The receiver keeps up at every PAM below the knee and loses real time
+only where most symbols need a search: PAM64 above 750 k, PAM16 and 32
+at 1 M. A free symbol above 8 levels is searched over five candidate
+levels, centred by inverting the table (its own last sample along the
+new level, or the next symbol's first sample along the old one): a
+slice of an edge sample lands between the two levels, and centring on
+it decoded 8.5% of a PAM16 training window wrongly.
+
 ### How the live receiver works
 
 Every stage is a fixed amount of numpy work per block, so the cost per
@@ -212,7 +255,7 @@ sample does not grow with the run; the measured cost is in the table.
 | clock | blind. A sample's distance from its nearest level, summed with a phasor at the symbol rate, points at the edges (the eye-closure line). Acquisition reads its phase over sixteen sub-blocks of 2^18 samples and the slope is the clock ratio; after that every 2^16-sample block is corrected by its own phase error and the rate by half of it, a second-order loop. On the board it held 3.50-3.61 ppm at every rate, the offline tracker's figure |
 | training | once, from the PRBS. A Viterbi on a blind table (levels joined by a 12-tick ramp) decides the first 2^18 samples, refits the table to its own decisions twice, and the PRBS is found where its recurrence holds and its prediction agrees; a wrong seed agrees on half the bits, so the bar is 0.62. 200 k symbols of regenerated PRBS train the table |
 | equalizer | the table: a sample's mean and spread at each one-tick place in its symbol for every (x[s-1], x[s]). A symbol starts 14 ticks before the eye-closure centre, so nothing in it moves towards the next symbol and x[s+1] is not needed: 16 cells a bin. It keeps learning from its decisions with a forgetting factor |
-| detection | a batch every 2^18 samples (the decoder's latency, 0.26 s). A sample that lies inside one level's decision region under every symbol before it, 6 of the table's spreads clear of every other level, fixes its symbol; that is a plain slice, and below about 865 k it decides nearly every symbol. Only the runs between such symbols - symbols whose samples all fell in an edge, where a sample mixes two symbols - are searched, exactly, as the Viterbi would; a batch whose runs are too long takes the full trellis (pam states, blocks of 1024 side by side). Tested to give the trellis's decisions symbol for symbol |
+| detection | a batch every 2^18 samples (the decoder's latency, 0.26 s). A sample that lies inside one level's decision region under every symbol before it, 6 of the table's spreads clear of the 4 nearest other levels either side, fixes its symbol; that is a plain slice, and below about 865 k it decides nearly every symbol. Only the runs between such symbols - symbols whose samples all fell in an edge, where a sample mixes two symbols - are searched, exactly, as the Viterbi would; a batch whose runs are too long takes the full trellis (pam states, blocks of 1024 side by side). Tested to give the trellis's decisions symbol for symbol |
 | checking | `host/prbs.py`'s checker, told only the polynomial; symbols decided while training are not counted |
 
 The capture is read on its own thread and only read there; the decoder
