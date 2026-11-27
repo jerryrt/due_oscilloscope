@@ -13,6 +13,7 @@ not a firmware modem.
 | two boards | 600 ksym/s | PAM16, 2.4 Mb/s (higher N not run) | | |
 | two boards | 662 ksym/s and up | none above PAM4 | | a symbol's only samples land in its edge |
 | two boards, PAM4, sequence detector or live receiver | 865 ksym/s | PAM4, **1.73 Mb/s**, live, 0 in 2.6e7 bits | 2.14 Mb/s at BER 6e-3 live (about 2.0 Mb/s net) | the receiver's sample rate: about one sample a symbol |
+| two boards, the streaming receiver, 1.25 to 2 samples a symbol | 789 ksym/s | PAM16, **3.16 Mb/s**, live, 0 in 4.7e7 bits | PAM64, 4.74 Mb/s at BER 8e-5 | the rule itself: the receiver's sample rate over 1.25 |
 
 linux-x1, Track B, one image on both boards; one-board rows 2026-11-25 on
 dut1, two-board rows 2026-11-26. `records/link/link-capacity-linux-x1.jsonl`
@@ -65,6 +66,12 @@ late. Tracking is checked against a clock known by construction in
 same capture on the receiver's nominal clock does not decode.
 
 ## PAM4 to PAM64 by symbol rate, and the live receiver
+
+The live figures in this section were taken with the sequence-search
+receiver (`host/pamlive.py` up to commit 55bf277b), which decoded at
+any number of samples a symbol. The receiver now runs only from 1.25 to
+2 samples a symbol and decides each symbol on its own; it is the next
+section.
 
 PAM4 alone, dut1 DAC0 -> dut2 A0, from 500 ksym/s until the transmitter
 runs out of rate. Two decoders read it:
@@ -237,45 +244,103 @@ code's overhead at the measured error rate (`net_rate`):
 | 32 | none (1.6e-7 at 500 k) | 4.14 Mb/s at 865 k (BER 4.6e-3) | the same |
 | 64 | none (4.3e-5 at 500 k) | 4.79 Mb/s at 804 k (BER 4.8e-4) | 4.49 Mb/s at 750 k |
 
-The rows above were decoded by the numpy search. It kept up at every
-PAM below the knee and lost real time only where most symbols need a
-search: PAM64 above 750 k, PAM16 and 32 at 1 M. The search between
-anchors is now compiled by numba (`host/pamlive_jit.py`), with the same
-decisions to the symbol, and the decoder's steady cost on the synthetic
-stream fell from 0.53-1.77 us a sample to 0.20-0.59: PAM4 at 1 M 0.20,
-PAM16 at 1 M 0.28, PAM64 at 1 M 0.42 and at 1.25 M 0.59, against a
-budget of 0.98-1.02. On the boards the rates that had fallen behind now keep up,
-with the same error rates: PAM16 at 1 M 0.35 us a sample (BER 1.6e-2),
-PAM64 at 804 k, 865 k and 1 M 0.51-0.55 (4.8e-4, 1.2e-2, 5.0e-2), never
-more than 0.9 s behind. The compiled search releases the interpreter
-lock (`nogil`) and is compiled before the stream opens: holding the lock,
-it stalled the thread that reads the port once a batch and the receiving
-board overran its ADC ring 54-59 times in 15 s
-(`records/link/pam-live-VOID-linux-x1.jsonl`). A free symbol above 8 levels is searched over five candidate
-levels, centred by inverting the table (its own last sample along the
-new level, or the next symbol's first sample along the old one): a
-slice of an edge sample lands between the two levels, and centring on
-it decoded 8.5% of a PAM16 training window wrongly.
+The rows above were decoded by a sequence-search receiver: an anchored
+Viterbi over the symbols whose samples all fell in an edge, in batches
+of 2^18 samples (0.26 s of delay). In numpy it kept up at every PAM
+below the knee and lost real time only where most symbols needed a
+search: PAM64 above 750 k, PAM16 and 32 at 1 M. Compiled by numba, with
+the same decisions to the symbol, its steady cost on the synthetic
+stream fell from 0.53-1.77 us a sample to 0.20-0.59, against a budget
+of 0.98-1.02, and on the boards the rates that had fallen behind kept
+up with the same error rates: PAM16 at 1 M 0.35 us a sample (BER
+1.6e-2), PAM64 at 804 k, 865 k and 1 M 0.51-0.55 (4.8e-4, 1.2e-2,
+5.0e-2), never more than 0.9 s behind. A compiled routine called from
+the decoding thread has to release the interpreter lock: holding it,
+the search stalled the thread that reads the port once a batch and the
+receiving board overran its ADC ring 54-59 times in 15 s
+(`records/link/pam-live-VOID-linux-x1.jsonl`).
 
-### How the live receiver works
+The streaming receiver below replaced it. It needs no search, so it
+keeps up in numpy and decides each symbol within a read rather than a
+batch.
 
-Every stage is a fixed amount of numpy work per block, so the cost per
-sample does not grow with the run; the measured cost is in the table.
+## The streaming receiver: 1.25 to 2 samples a symbol
+
+Every symbol at 1.25 receiver samples or more has at least one sample on
+its settled level (the rule above: DAC RC - 8 >= ADC RC holds with room
+at ADC RC 44 from DAC RC 55). There a symbol needs no sequence search:
+it is decided from its own samples and the symbol before it, so the
+cost per sample is fixed and every symbol is decided in the read that
+brings its last sample. `host/pamlive.py` refuses a pair outside
+`pamlive.SPS_MIN` to `SPS_MAX`, and `tools/pam_link.py` picks the ADC RC
+inside it.
+
+PRBS-15, dut1 DAC0 -> dut2 A0, ADC RC 44 (1023 ksa/s) throughout.
+linux-x1, 2026-11-27, image a8e20973 on both boards, the scope powered
+off with its probes not verified removed, 15 s a run, one discarded run
+before the ladder, `records/link/pam-stream-linux-x1.jsonl`.
+
+| DAC RC | ksym/s | samples a symbol | PAM4 | PAM8 | PAM16 | PAM32 | PAM64 |
+|---|---|---|---|---|---|---|---|
+| 55 | 818 | 1.25 | 0 of 2.4e7 | 2.9e-5 | 2.4e-4 | 1.5e-3 | 2.2e-3 |
+| 57 | 789 | 1.30 | 0 of 2.3e7 | 0 of 3.5e7 | **0 of 4.7e7** | 7.2e-7 | 8.2e-5 |
+| 67 | 672 | 1.52 | 0 of 2.0e7 | 0 of 3.0e7 | 2.5e-8 (1 bit) | 6.7e-7 | 7.0e-5 |
+| 87 | 517 | 1.98 | 0 of 1.5e7 | 0 of 2.3e7 | 0 of 3.0e7 | 3.5e-6 | 4.6e-5 |
+
+At 789 k that is PAM8 2.37 Mb/s and PAM16 **3.16 Mb/s** error-free, and
+PAM64 4.74 Mb/s at 8.2e-5. PAM32 and PAM64 sit at the level noise floor
+the sequence-search receiver also found (PAM64 4.3e-5 at 500 k there,
+4.6e-5 at 517 k here).
+
+DAC RC 55 is the one rate that fails above PAM4, and the clock is why:
+it shares 11 with ADC RC 44, so the samples visit only five places in a
+symbol, and the loop's end-of-run clock read 1.9 to 5.4 ppm there
+against 3.0 to 3.2 at every other rate. RC 46 is not inside the range
+at DAC RC 55, so no pair is offered that avoids it.
+
+Once deciding, the decoder costs 0.42-0.45 us a sample at PAM4 and
+0.61-0.66 at PAM64, against a 0.98 us budget.
+
+### Where the delay goes
+
+A sample's delay from the transmitting program to its symbol's decision
+on the receiving host, measured by `pam_link.py`'s `Timing` from each
+frame's device stamp, the host's arrival time and the decision. Medians
+across the ladder; the transmit ring is the device's own occupancy
+readout.
+
+| stage | delay | what sets it |
+|---|---|---|
+| transmit: the board's playback ring | 15.6 ms at 818 k to 24.7 ms at 517 k | about 25 of 32 buffers of 512 samples held, so the DAC never runs dry (`PLAY_PRIME_BUFS`); the host feed is clock-paced and holds nothing beyond it |
+| the wire | nanoseconds | |
+| receive: the board fills a frame | 1.0 ms mean, 2.0 ms for a frame's first sample | a frame is 2032 samples and ships when full |
+| USB, beyond the fastest frame | 0.07-0.15 ms | the fastest frame's own transfer is not measured this way |
+| the host's read queue | 0.02-0.06 ms | |
+| decoding the read | 0.9 ms at PAM4 to 1.4 ms at PAM64 | numpy over the frame |
+| **receive, a mean sample** | **2.1-2.6 ms** (p99 2.5-4.1) | |
+| a symbol split across two frames | 2.0 ms more | it waits for the next frame |
+
+So the link's delay is mostly buffering that the USB path needs, the
+transmit ring above all; the decoder is about a millisecond of it. An
+FPGA receiver beside the ADC has neither buffer and decodes each symbol
+in a pipeline of a few clocks.
+
+### How the streaming receiver works
 
 | stage | how |
 |---|---|
-| clock | blind. A sample's distance from its nearest level, summed with a phasor at the symbol rate, points at the edges (the eye-closure line). Acquisition reads its phase over sixteen sub-blocks of 2^18 samples and the slope is the clock ratio; after that every 2^16-sample block is corrected by its own phase error and the rate by half of it, a second-order loop. On the board it held 3.50-3.61 ppm at every rate, the offline tracker's figure |
-| training | once, from the PRBS. A Viterbi on a blind table (levels joined by a 12-tick ramp) decides the first 2^18 samples, refits the table to its own decisions twice, and the PRBS is found where its recurrence holds and its prediction agrees; a wrong seed agrees on half the bits, so the bar is 0.62. 200 k symbols of regenerated PRBS train the table |
-| equalizer | the table: a sample's mean and spread at each one-tick place in its symbol for every (x[s-1], x[s]). A symbol starts 14 ticks before the eye-closure centre, so nothing in it moves towards the next symbol and x[s+1] is not needed: 16 cells a bin. It keeps learning from its decisions with a forgetting factor |
-| detection | a batch every 2^18 samples (the decoder's latency, 0.26 s). A sample that lies inside one level's decision region under every symbol before it, 6 of the table's spreads clear of the 4 nearest other levels either side, fixes its symbol; that is a plain slice, and below about 865 k it decides nearly every symbol. Only the runs between such symbols - symbols whose samples all fell in an edge, where a sample mixes two symbols - are searched, exactly, as the Viterbi would; a batch whose runs are too long takes the full trellis (pam states, blocks of 1024 side by side). It agrees with the trellis to 1 symbol in 446 k on a stream thick with edge-only symbols, and at that one the trellis - run in blocks each started with nothing known - was the one wrong |
+| clock | blind. A sample's distance from its nearest level, summed with a phasor at the symbol rate, points at the edges (the eye-closure line). Acquisition reads its phase over sixteen sub-blocks of 2^18 samples and the slope is the clock ratio. After that each sample's time is predicted as it arrives, and every `pamlive.BLOCK` samples a second-order loop takes half the line's phase error into the phase and a twentieth into the rate, for the samples that follow. It held 3.0-3.2 ppm at every rate but DAC RC 55 |
+| training | once, from the PRBS. The first 2^18 samples are decided on a blind table (levels joined by a 12-tick ramp), refitted twice to their own decisions; the PRBS is found where its recurrence holds and its prediction agrees (a wrong seed agrees on half the bits, so the bar is 0.62). 200 k symbols of regenerated PRBS train the table |
+| equalizer | the table: a sample's mean and spread at each one-tick place in its symbol for every (x[s-1], x[s]). A symbol starts 2 ticks before the eye-closure centre. It learns from every read's decisions, forgetting 2% of its history every 2^18 samples, and the detector's copy is refreshed a few bins a read |
+| detection | decision feedback. A symbol's level is the one that best explains all its samples under the table, x[s-1] taken from the decisions: a first pass with each predecessor sliced from its best-placed sample, a second with the first pass's decisions. Above PAM8 only the five levels nearest that slice are weighed |
 | checking | `host/prbs.py`'s checker, told only the polynomial; symbols decided while training are not counted |
 
 The capture is read on its own thread and only read there; the decoder
 runs behind a queue, and `behind` in each status line is how far behind
-the stream it is. A frame sequence gap is passed on as missing samples.
-The receiver's ADC RC is 44 or 46, whichever shares less with the DAC
-RC, because the clock recovery needs the samples to visit every place in
-the symbol.
+the stream it is. Training decides its whole window at once, about
+0.5 s of reads queue behind it, and the decoder catches up within the
+next 0.4-0.6 s. A frame sequence gap is passed on as missing samples;
+a symbol with no sample repeats the one before it.
 
 ## Noise on each path
 
@@ -309,6 +374,8 @@ two-board path needs DAC0 of each board on A0 of the other.
 | is the DAC0/DAC1 noise gap the probe? | the same ladder with the probes off, then swapped between the DACs |
 | how close can a phase-aware decoder get to 1 Msym/s? | the tracker gives each sample's place in its symbol; an equalizer indexed by it, or two interleaved receivers |
 | does PAM64-128 hold at 600 k? | the two missing rows |
+| how short can the link's delay go over USB? | the transmit ring's runway in time rather than buffers, against the host feed's write gaps; a shorter frame (a wire-format change); the decode compiled |
+| a receiver RC for DAC RC 55? | an even ADC RC coprime with 55 inside 1.25-2 samples a symbol, or the loop told how few places its samples visit |
 | does steering the receiver's sampling moment to mid-symbol make 1 Msym/s error-free? | a host-driven phase trim of the receiver's ADC timer (firmware, every track): one sample a symbol, each in the settled part, leaves "can miss" at zero up to 1.02 Msym/s |
 | how far does a faster receiver or a shorter edge take the live link? | a second receiving board interleaved; or the ladder at a smaller swing, whose slew-limited edge is shorter: the rule DAC RC - edge >= ADC RC predicts the error-free limit |
 | how much of an edge sample's 6 ns scatter is the time base and how much the converters? | the same fold on one board, one clock |
