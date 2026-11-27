@@ -17,6 +17,11 @@
 # (tests/test_dsp_equivalence.py, tests/test_label_equivalence.py) run in the
 # gate once it is here.
 #
+# numba and llvmlite came with requirements-dsp.txt on 2026-11-27, resolved
+# in the base image as below; the other pins were kept as they were rather
+# than taking that resolution's newer pytest, packaging, pluggy and
+# iniconfig, so the revision adds numba and nothing else.
+#
 # Transitive dependencies are listed too, because --require-hashes
 # refuses a requirement it cannot name. So this is the whole closure,
 # not just the four direct lines.
@@ -39,6 +44,10 @@
 
 numpy==2.3.5 \
     --hash=sha256:0d8163f43acde9a73c2a33605353a4f1bc4798745a8b1d73183b28e5b435ae28
+numba==0.68.1 \
+    --hash=sha256:8b33fee239194b9b6cb9b176f3c2563b94e5882fd846748ad0cf960daeee5406
+llvmlite==0.50.0 \
+    --hash=sha256:d501e5103076b9a14be885d2574dc2f6793171aa54a853d1244e011d476f1399
 importlib_resources==7.1.0 \
     --hash=sha256:1bd7b48b4088eddb2cd16382150bb515af0bd2c70128194392725f82ad2c96a1
 iniconfig==2.3.0 \

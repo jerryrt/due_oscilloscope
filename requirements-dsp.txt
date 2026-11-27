@@ -10,3 +10,10 @@
 # version. CUDA is not listed: host/dsp.py uses it only where pycuda imports
 # and a device answers (requirements-cuda.txt), and nothing here installs that.
 numpy==2.3.5
+
+# numba compiles the live PAM receiver's search between anchors
+# (host/pamlive_jit.py); the owner admitted it on 2026-11-27 as the one
+# compiled path, with the numpy search kept as its oracle in the tests and
+# as the path where numba is absent. 0.68.1 has wheels for Python 3.10 to
+# 3.14 and brings llvmlite, so it needs no compiler on any bench.
+numba==0.68.1
