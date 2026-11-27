@@ -101,8 +101,13 @@ def draw_point(z, row):
                f"{row['sps']} points per symbol (source clock {ppm} ppm)")
     else:
         how = f"{row['sps']} real-time samples per symbol at {adc:.3f} MSa/s"
+    mlse = ""
+    if "mlse" in res:
+        r = res["mlse"]
+        mlse = ("; sequence detector " + (f"BER {r['ber']:.2e}" if r["bit_errors"]
+                else f"no errors in {r['bits']:.2e} bits"))
     text(p, 20, 50, f"{how}; {row['runs']} runs of {row['seconds']:g} s kept; "
-         f"raw rate {res['none']['raw_bps'] / 1e6:.2f} Mbit/s")
+         f"raw rate {res['none']['raw_bps'] / 1e6:.2f} Mbit/s{mlse}")
     levels = z["levels"]
     top = 75
     if "eye_tick" in z.files:

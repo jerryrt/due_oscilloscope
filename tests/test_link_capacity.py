@@ -1,5 +1,6 @@
 """tools/link_capacity.py against a channel the test builds: known
 smearing, known noise, known bends. No board."""
+import functools
 import math
 import os
 import sys
@@ -295,3 +296,71 @@ def test_runs_aligned_on_different_halves_are_decoded_each_by_itself():
         assert len(each[m]["runs"]) == 2
     bits = sum(lc.decode([c], seq, levels, 2)["none"]["bits"] for c in (a, b))
     assert each["none"]["bits"] == bits
+
+
+def test_the_viterbi_returns_the_symbols_its_costs_point_at():
+    pam, n = 4, 5000
+    x = np.random.default_rng(5).integers(0, pam, n + 3)
+    comb = ((x[:-3] * pam + x[1:-2]) * pam + x[2:-1]) * pam + x[3:]
+    cost = np.ones((n, pam ** 4), np.float32)
+    cost[np.arange(n), comb] = 0.0
+    # cost row k is symbol k + 2's; decisions are x[k + 3]
+    assert np.array_equal(lc.viterbi(cost, pam)[:-1], x[3:][:n - 1])
+
+
+def test_the_channel_table_never_sees_a_scored_symbol():
+    seq, levels, codes, y, t = _two_clocks(4, rc_dac=60, n=200_000)
+    s, ph = lc.where_in_symbol(t, 0.0, 60)
+    keep = (s % lc.PERIOD) < lc.TRAIN
+    a = lc.fit_channel(y, s, ph, seq, 4, keep=keep)
+    junk = np.where(keep, y, 4095 - y.astype(int))
+    b = lc.fit_channel(junk, s, ph, seq, 4, keep=keep)
+    assert np.array_equal(a["mean"], b["mean"])
+    assert np.array_equal(a["var"], b["var"])
+
+
+MLSE_N = 400_000
+
+
+@functools.lru_cache(maxsize=None)
+def _mlse_clean(rc):
+    """The undisturbed decode, shared by the tests that need it."""
+    return _mlse_at(rc)
+
+
+def _mlse_at(rc, t_extra=None):
+    seq, levels, codes, y, t = _two_clocks(4, rc_dac=rc, tau=12.0, n=MLSE_N)
+    tau, _ = lc.track(y, lc.RC_RX, seq, rc, 4)
+    g = lc.on_source_grid(y, tau, rc, 4, nearest=True)
+    off = lc.align(g, codes, 4)
+    grid = lc.decode([g[off:]], seq, levels, 4)["linear"]
+    t0 = lc.grid_origin(tau, rc) + off * rc / 4
+    if t_extra is not None:
+        tau = tau - t_extra
+    return grid, lc.decode_mlse(y, tau, t0, seq, levels, rc)
+
+
+def test_sequence_detection_reads_a_rate_the_grid_cannot():
+    """At 1 Msym/s a 1.02 Msps receiver has about one sample a symbol,
+    and where it lands in an edge no single grid point is clean; the
+    detector reads that sample by its place in the edge and the symbols
+    around it."""
+    grid, m = _mlse_clean(45)
+    assert grid["ber"] > 1e-2
+    assert m["ber"] < 1e-3
+    assert m["symbols"] > 250_000
+
+
+def test_the_timing_refinement_finds_a_jump_the_tracker_missed():
+    """A two-tick jump in the middle of the time base: without the
+    refinement the table is fitted to half the capture two ticks off and
+    smears every edge sample; with it the table fits within a quarter of
+    an undisturbed capture's, the rest being the one block that straddles
+    the jump."""
+    jump = np.where(np.arange(MLSE_N) > MLSE_N // 2, 2.0, 0.0)
+    _, m = _mlse_at(45, t_extra=jump)
+    _, clean = _mlse_clean(45)
+    assert 1.5 <= m["cdr"]["shift_ptp_ticks"] <= 2.5
+    assert m["fit_rms_codes"] < 0.8 * m["first_pass"]["fit_rms_codes"]
+    assert m["fit_rms_codes"] < 1.25 * clean["fit_rms_codes"]
+    assert m["ber"] <= m["first_pass"]["ber"]

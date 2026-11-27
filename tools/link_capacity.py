@@ -28,6 +28,17 @@ sample nearest it, and from there the decode is the one-board decode. The receiv
 ADC RC is even (44 by default) so no conversion is snapped a tick late,
 and it need not divide the DAC RC because the grid is the source's.
 
+Beside the grid decode, `cross` runs a sequence detector on the real
+samples themselves (`decode_mlse`). The tracker gives each sample its
+place inside its symbol, and a table fitted on training symbols says what
+a sample at that place reads for every (x[s-2], x[s-1], x[s], x[s+1]):
+the edge's real shape, nothing assumed about it. A Viterbi then picks the
+symbol sequence that best explains all the samples, so a sample that
+lands in an edge is read as the mix of two symbols it is, not discarded.
+The timing is then refined against the decisions, block by block, and
+the detection redone. `--no-mlse` skips it; `--from-raw` decodes kept
+captures again without the boards.
+
 The equalizer trains on the first quarter of the sequence and is scored
 on the other three quarters, so a test symbol is never a training symbol.
 
@@ -414,6 +425,11 @@ def interpolate(y, u, half=HALF_TAPS):
     return out
 
 
+def grid_origin(tau, rc_dac):
+    """Pattern tick of on_source_grid()'s element 0: a whole symbol."""
+    return float(np.ceil(tau[HALF_TAPS] / rc_dac) * rc_dac)
+
+
 def on_source_grid(y, tau, rc_dac, sps, nearest=False):
     """The capture at `sps` points per symbol of the source's clock.
 
@@ -435,8 +451,8 @@ def on_source_grid(y, tau, rc_dac, sps, nearest=False):
     leaves 0.044 rms equalized.
     """
     step = rc_dac / sps
-    lo, hi = tau[HALF_TAPS], tau[len(tau) - HALF_TAPS - 2]
-    k0 = np.ceil(lo / rc_dac) * rc_dac
+    k0 = grid_origin(tau, rc_dac)
+    hi = tau[len(tau) - HALF_TAPS - 2]
     m = np.arange(int((hi - k0) / step) - 1)
     u = np.interp(k0 + (m + 0.5) * step, tau, np.arange(len(tau), dtype=float))
     if nearest:
@@ -449,13 +465,270 @@ def results_of(res, pam, rc_dac):
     baud = TC_HZ / rc_dac
     arrays, results = {}, {}
     for m, r in res.items():
-        arrays["hist_" + m] = r.pop("hist")
-        arrays["edges"] = r.pop("edges_codes")
+        if "hist" in r:
+            arrays["hist_" + m] = r.pop("hist")
+            arrays["edges"] = r.pop("edges_codes")
         raw = baud * np.log2(pam)
         r["raw_bps"] = float(raw)
         r["net_bps"] = float(net_rate(raw, r["ber"]))
         results[m] = r
     return results, arrays
+
+
+
+# ---------------------------------------------------------------------
+# sequence detection on the real samples
+# ---------------------------------------------------------------------
+
+#: Symbols before and after a sample's own that its value depends on, in
+#: the channel table of `mlse`: x[s-2], x[s-1], x[s] and x[s+1].
+BACK, AHEAD = 2, 1
+#: Where in its symbol a sample is, in bins of this many ticks. An edge
+#: slews about 150 codes a tick, so a bin much wider smears it: at
+#: 500 ksym/s bins of 5.6 ticks left 120-190 codes rms in the edge bins
+#: against 1.9 in the settled ones.
+BIN_TICKS = 1
+#: Viterbi block: decisions kept, and the symbols either side it runs over.
+VIT_CORE, VIT_EDGE = 1024, 32
+#: Timing refinement: samples per block, and the shifts tried, in ticks.
+CDR_BLOCK = 40_000
+CDR_SHIFTS = np.arange(-3.0, 3.01, 0.25)
+
+
+def where_in_symbol(tau, t0, rc_dac):
+    """(symbol number, place in it from 0 to 1) of every sample."""
+    u = (np.asarray(tau, float) - t0) / rc_dac
+    s = np.floor(u).astype(np.int64)
+    return s, u - s
+
+
+def _combos(sym, s, pam):
+    """Index of (x[s-2], x[s-1], x[s], x[s+1]) for each sample's symbol s."""
+    c = np.zeros(len(s), np.int64)
+    for j in range(-BACK, AHEAD + 1):
+        c = c * pam + sym[(s + j) % PERIOD]
+    return c
+
+
+def phase_bins(rc_dac):
+    """Bins of a symbol's place in the channel table."""
+    return max(16, rc_dac // BIN_TICKS)
+
+
+def _bin(ph, nb):
+    return np.minimum((ph * nb).astype(np.int64), nb - 1)
+
+
+def fit_channel(y, s, ph, seq, pam, keep=None, bins=16):
+    """The channel as a table: mean and spread of a sample's value for
+    every (place-in-symbol bin, symbols around it), from `keep` samples.
+
+    Cells with few samples lean on a linear model of the same bin. The
+    table is what a sample reads when those symbols were sent, so the
+    edge's shape, its slew limit and any level dependence are in it and
+    nothing about them is assumed.
+    """
+    y = np.asarray(y, float)
+    keep = np.ones(len(y), bool) if keep is None else keep
+    ncomb = pam ** (BACK + AHEAD + 1)
+    b = _bin(ph, bins)
+    comb = _combos(seq, s, pam)
+    cell = b * ncomb + comb
+    yk, ck, bk = y[keep], cell[keep], b[keep]
+    n = np.bincount(ck, minlength=bins * ncomb).astype(float)
+    sm = np.bincount(ck, yk, minlength=len(n))
+    sq = np.bincount(ck, yk * yk, minlength=len(n))
+    # a linear model per bin, for the cells the data leaves thin
+    digits = np.array([(np.arange(ncomb) // pam ** (BACK + AHEAD - i)) % pam
+                       for i in range(BACK + AHEAD + 1)]).T
+    lin = np.empty((bins, ncomb))
+    var_bin = np.empty(bins)
+    for i in range(bins):
+        at = bk == i
+        dig = digits[ck[at] % ncomb]
+        a = np.hstack([np.ones((at.sum(), 1)), dig])
+        w = np.linalg.lstsq(a, yk[at], rcond=None)[0]
+        lin[i] = np.hstack([np.ones((ncomb, 1)), digits]) @ w
+        var_bin[i] = max(np.mean((a @ w - yk[at]) ** 2), 1.0)
+    prior = 4.0
+    lin, nn = lin.ravel(), n
+    mean = (sm + prior * lin) / (nn + prior)
+    within = np.where(nn > 1, (sq - sm * sm / np.maximum(nn, 1)), 0.0)
+    vb = np.repeat(var_bin, ncomb)
+    # a thin cell borrows its bin's spread, which is wide in an edge
+    var = (within + prior * vb) / (np.maximum(nn - 1, 0) + prior)
+    resid = yk - mean[ck]
+    return {"mean": mean.reshape(bins, ncomb),
+            "fit_rms_codes": float(np.sqrt(np.mean(resid ** 2))),
+            "var": np.maximum(var, 0.25).reshape(bins, ncomb),
+            "cells_thin": int((nn < 8).sum())}
+
+
+def _branch_costs(y, s, ph, table, lo, hi):
+    """cost[s - lo, combo]: -log likelihood of symbol s's own samples."""
+    mean = table["mean"]
+    inv = (0.5 / table["var"]).astype(np.float32)
+    half_log = (0.5 * np.log(table["var"])).astype(np.float32)
+    mean = mean.astype(np.float32)
+    out = np.zeros((hi - lo, mean.shape[1]), np.float32)
+    a, z = np.searchsorted(s, [lo, hi])
+    for c0 in range(a, z, 100_000):
+        c1 = min(c0 + 100_000, z)
+        b = _bin(ph[c0:c1], mean.shape[0])
+        d = y[c0:c1, None].astype(np.float32) - mean[b]
+        cost = d * d * inv[b] + half_log[b]
+        row = s[c0:c1] - lo
+        # samples of one symbol are adjacent: add them in by rank, each
+        # rank's rows distinct
+        first = np.r_[True, row[1:] != row[:-1]]
+        start = np.maximum.accumulate(np.where(first, np.arange(len(row)), 0))
+        rank = np.arange(len(row)) - start
+        for k in range(int(rank.max()) + 1):
+            at = rank == k
+            out[row[at]] += cost[at]
+    return out
+
+
+def viterbi(cost, pam):
+    """Most likely symbols given cost[k, combo], one row per symbol k.
+
+    cost[k] belongs to the samples of symbol k and is indexed by
+    (x[k-2], x[k-1], x[k], x[k+1]); returns x[k+1] for every k. Runs in
+    blocks of VIT_CORE decisions, each started and finished VIT_EDGE
+    symbols outside them with nothing known, all blocks at once.
+    """
+    nst = pam ** (BACK + AHEAD)
+    n = len(cost)
+    nb = -(-n // VIT_CORE)
+    span = VIT_CORE + 2 * VIT_EDGE
+    pad = np.zeros((nb * VIT_CORE + 2 * VIT_EDGE, cost.shape[1]), np.float32)
+    pad[VIT_EDGE:VIT_EDGE + n] = cost
+    idx = (np.arange(nb)[:, None] * VIT_CORE + np.arange(span)[None, :])
+    new = np.arange(nst)
+    pred = np.arange(pam)[:, None] * (nst // pam) + new[None, :] // pam
+    comb = np.arange(pam)[:, None] * nst + new[None, :]
+    metric = np.zeros((nb, nst), np.float32)
+    bp = np.empty((nb, span, nst), np.uint8)
+    for t in range(span):
+        c = pad[idx[:, t]]                              # (nb, ncomb)
+        cand = metric[:, pred] + c[:, comb]             # (nb, pam, nst)
+        k = np.argmin(cand, axis=1)
+        bp[:, t] = k
+        metric = np.take_along_axis(cand, k[:, None], 1)[:, 0]
+        metric -= metric.min(axis=1, keepdims=True)
+    st = np.argmin(metric, axis=1)
+    dec = np.empty((nb, span), np.int64)
+    for t in range(span - 1, -1, -1):
+        dec[:, t] = st % pam
+        st = bp[np.arange(nb), t, st].astype(np.int64) * (nst // pam) + st // pam
+    return dec[:, VIT_EDGE:VIT_EDGE + VIT_CORE].ravel()[:n]
+
+
+def detect(y, s, ph, table, pam, chunk=VIT_CORE * 96):
+    """{symbol number: decided level} over the symbols the samples cover."""
+    lo, hi = int(s[0]), int(s[-1]) + 1
+    out = np.empty(hi - lo + 1, np.int64)
+    for a in range(lo, hi, chunk):
+        b = min(a + chunk, hi)
+        c0, c1 = max(a - VIT_EDGE, lo), min(b + VIT_EDGE, hi)
+        cost = _branch_costs(y, s, ph, table, c0, c1)
+        d = viterbi(cost, pam)                  # x[k+1] for k in c0..c1-1
+        out[a + 1 - lo:b + 1 - lo] = d[a - c0:b - c0]
+    out[0] = out[1]
+    return lo, out
+
+
+def refine_timing(y, tau, t0, rc_dac, table, lo, dec, pam):
+    """Timing shift per block of samples, decision directed, in ticks.
+
+    With the symbols decided, each block of CDR_BLOCK samples is read
+    against the table at every shift in CDR_SHIFTS and keeps the one that
+    explains it best. A running median over five blocks keeps a step and
+    drops a stray block; the overall median is taken out, because a
+    constant delay is the table's.
+    """
+    nblk = len(y) // CDR_BLOCK
+    best = np.zeros(max(nblk, 1))
+    mid = np.zeros(max(nblk, 1))
+    ncomb = table["mean"].shape[1]
+    for i in range(nblk):
+        sl = slice(i * CDR_BLOCK, (i + 1) * CDR_BLOCK)
+        err = []
+        for d in CDR_SHIFTS:
+            s, ph = where_in_symbol(tau[sl] + d, t0, rc_dac)
+            j = s - lo
+            ok = (j >= BACK) & (j + AHEAD < len(dec))
+            c = np.zeros(ok.sum(), np.int64)
+            for o in range(-BACK, AHEAD + 1):
+                c = c * pam + dec[j[ok] + o]
+            b = _bin(ph[ok], table["mean"].shape[0])
+            err.append(np.mean((y[sl][ok] - table["mean"].reshape(-1)[
+                b * ncomb + c]) ** 2))
+        best[i] = CDR_SHIFTS[int(np.argmin(err))]
+        mid[i] = (i + 0.5) * CDR_BLOCK
+    if nblk < 2:
+        return np.zeros(len(y)), {"shift_ptp_ticks": 0.0, "blocks": nblk}
+    # a running median of five: it keeps a step and drops a stray block
+    sm = np.median(np.lib.stride_tricks.sliding_window_view(
+        np.pad(best, 2, mode="edge"), 5), axis=1)
+    sm -= np.median(sm)
+    shift = np.interp(np.arange(len(y)), mid, sm)
+    return shift, {"shift_ptp_ticks": float(np.ptp(sm)),
+                   "shift_rms_ticks": float(sm.std()), "blocks": nblk,
+                   "at_edge_of_search": int(np.sum(np.abs(best) >= CDR_SHIFTS[-1]))}
+
+
+def decode_mlse(y, tau, t0, seq, levels, rc_dac, cdr=True):
+    """Sequence detection of one run on its real samples.
+
+    `tau` is every sample's tick in the source's pattern (`track`) and
+    `t0` the tick where symbol 0 starts. The channel table is fitted on
+    training symbols only, and the Viterbi decides every symbol with
+    nothing known; only test symbols are scored. With `cdr` the timing
+    is then refined against the decisions and the table and the
+    detection redone once.
+    """
+    pam = len(levels)
+    y = np.asarray(y, float)
+    tau = np.asarray(tau, float)
+    pc = popcounts(pam)
+    report = {}
+    for rnd in range(2 if cdr else 1):
+        s, ph = where_in_symbol(tau, t0, rc_dac)
+        table = fit_channel(y, s, ph, seq, pam, keep=(s % PERIOD) < TRAIN,
+                            bins=phase_bins(rc_dac))
+        lo, dec = detect(y, s, ph, table, pam)
+        if rnd == 0 and cdr:
+            shift, rep = refine_timing(y, tau, t0, rc_dac, table, lo, dec, pam)
+            report["cdr"] = rep
+            report["first_pass"] = {**_score(lo, dec, seq, pam, pc),
+                                    "fit_rms_codes": table["fit_rms_codes"]}
+            tau = tau + shift
+    report.update(_score(lo, dec, seq, pam, pc))
+    report["cells_thin"] = table["cells_thin"]
+    report["fit_rms_codes"] = table["fit_rms_codes"]
+    return report
+
+
+def _sum_runs(reports):
+    """decode_mlse() of several runs: counts summed, each run listed."""
+    out = {k: sum(r[k] for r in reports)
+           for k in ("symbols", "symbol_errors", "bits", "bit_errors")}
+    out["ber"] = out["bit_errors"] / out["bits"]
+    out["runs"] = reports
+    return out
+
+
+def _score(lo, dec, seq, pam, pc):
+    sym = lo + np.arange(len(dec))
+    test = ((sym % PERIOD) >= TRAIN)
+    test[:VIT_EDGE + BACK] = test[-VIT_EDGE - AHEAD - 1:] = False
+    sent, got = seq[sym[test] % PERIOD], dec[test]
+    n = int(test.sum())
+    bits = n * int(np.log2(pam))
+    be = int(pc[sent, got].sum())
+    return {"symbols": n, "symbol_errors": int((sent != got).sum()),
+            "bits": bits, "bit_errors": be, "ber": be / bits if bits else 1.0}
 
 
 # ---------------------------------------------------------------------
@@ -640,52 +913,71 @@ def _last_row(text):
     return rows[-1] if rows else None
 
 
+def _play_and_capture(a, pam, raw_dir, me):
+    """Run `tx` and `rx` on their boards; (tx row, rx row), also kept in
+    raw_dir/pair.json so the captures can be decoded again with --from-raw."""
+    n_caps = a.runs + 1 + (0 if a.no_eye else 1)
+    rx_s = n_caps * (a.seconds + RX_OVERHEAD_S) + RX_OVERHEAD_S
+    tx_s = LEAD_S + rx_s + TX_MARGIN_S
+    common = ["--out", a.out, "--probe", a.probe, "--pam", str(pam),
+              "--rc-dac", str(a.rc_dac), "--swing-mv", str(a.swing_mv)]
+    tx = subprocess.Popen(
+        [sys.executable, me, "tx", *common, "--seconds", str(tx_s)],
+        env=dict(os.environ, DUE_DUT=a.tx_dut), stdout=subprocess.PIPE,
+        text=True)
+    time.sleep(LEAD_S)
+    rx = subprocess.run(
+        [sys.executable, me, "rx", *common, "--seconds", str(a.seconds),
+         "--runs", str(a.runs), "--rc-adc", str(a.rc_adc),
+         "--raw-dir", raw_dir] + (["--no-eye"] if a.no_eye else []),
+        env=dict(os.environ, DUE_DUT=a.rx_dut), stdout=subprocess.PIPE,
+        text=True, timeout=rx_s + HUNG_S)
+    tx_out, _ = tx.communicate(timeout=tx_s + HUNG_S)
+    txr, rxr = _last_row(tx_out), _last_row(rx.stdout)
+    bad = []
+    if txr is None or rxr is None:
+        bad.append(f"no row from {'tx' if txr is None else 'rx'}")
+    else:
+        if txr["underruns"] or txr["refused"]:
+            bad.append(f"tx underruns {txr['underruns']}, refused {txr['refused']}")
+        bad += [f"rx run {c['run']}: {', '.join(c['bad'])}"
+                for c in rxr["captures"] if c["bad"]]
+    if bad:
+        raise SystemExit(f"cross run not usable ({raw_dir} kept): " + "; ".join(bad))
+    with open(os.path.join(raw_dir, "pair.json"), "w", encoding="utf-8",
+              newline="\n") as f:
+        json.dump([txr, rxr], f, default=str)
+    return txr, rxr
+
+
 def cmd_cross(a):
     """One board plays, the other captures; decode on the source's clock."""
     sps = GRID_SPS
     me = os.path.abspath(__file__)
     for pam in a.pam:
         seq, levels, codes = _pattern(pam, a.swing_mv)
-        raw_dir = tempfile.mkdtemp(prefix="link-cross-", dir=a.raw_root)
-        n_caps = a.runs + 1 + (0 if a.no_eye else 1)
-        rx_s = n_caps * (a.seconds + RX_OVERHEAD_S) + RX_OVERHEAD_S
-        tx_s = LEAD_S + rx_s + TX_MARGIN_S
-        common = ["--out", a.out, "--probe", a.probe, "--pam", str(pam),
-                  "--rc-dac", str(a.rc_dac), "--swing-mv", str(a.swing_mv)]
-        tx = subprocess.Popen(
-            [sys.executable, me, "tx", *common, "--seconds", str(tx_s)],
-            env=dict(os.environ, DUE_DUT=a.tx_dut), stdout=subprocess.PIPE,
-            text=True)
-        time.sleep(LEAD_S)
-        rx = subprocess.run(
-            [sys.executable, me, "rx", *common, "--seconds", str(a.seconds),
-             "--runs", str(a.runs), "--rc-adc", str(a.rc_adc),
-             "--raw-dir", raw_dir] + (["--no-eye"] if a.no_eye else []),
-            env=dict(os.environ, DUE_DUT=a.rx_dut), stdout=subprocess.PIPE,
-            text=True, timeout=rx_s + HUNG_S)
-        tx_out, _ = tx.communicate(timeout=tx_s + HUNG_S)
-        txr, rxr = _last_row(tx_out), _last_row(rx.stdout)
-        bad = []
-        if txr is None or rxr is None:
-            bad.append(f"no row from {'tx' if txr is None else 'rx'}")
+        if a.from_raw:
+            raw_dir = a.from_raw
+            with open(os.path.join(raw_dir, "pair.json"), encoding="utf-8") as f:
+                txr, rxr = json.load(f)
         else:
-            if txr["underruns"] or txr["refused"]:
-                bad.append(f"tx underruns {txr['underruns']}, refused {txr['refused']}")
-            bad += [f"rx run {c['run']}: {', '.join(c['bad'])}"
-                    for c in rxr["captures"] if c["bad"]]
-        if bad:
-            raise SystemExit(f"cross run not usable ({raw_dir} kept): " + "; ".join(bad))
+            raw_dir = tempfile.mkdtemp(prefix="link-cross-", dir=a.raw_root)
+            txr, rxr = _play_and_capture(a, pam, raw_dir, me)
         _VIA.add(txr["via"])
-        grids, clock = {"sinc": [], "nearest": []}, []
+        grids, clock, mlse = {"sinc": [], "nearest": []}, [], []
         for c in rxr["captures"]:
             if c["role"] != "decode" or c["run"] == 0:     # run 0 dropped by index
                 continue
-            y = np.load(c["raw"])
+            y = np.load(os.path.join(raw_dir, os.path.basename(c["raw"])))
             tau, rep = track(y, a.rc_adc, seq, a.rc_dac, pam)
             for kind in grids:
                 g = on_source_grid(y, tau, a.rc_dac, sps, nearest=kind == "nearest")
-                grids[kind].append(g[align(g, codes, sps):])
+                off = align(g, codes, sps)
+                grids[kind].append(g[off:])
             clock.append(rep)
+            if not a.no_mlse:
+                t0 = grid_origin(tau, a.rc_dac) + off * a.rc_dac / sps
+                mlse.append(decode_mlse(y, tau, t0, seq, levels, a.rc_dac))
         by_grid = {k: decode_runs(v, seq, levels, sps) for k, v in grids.items()}
         # Every headline figure is from real samples; the sinc decode is
         # kept beside it.
@@ -693,11 +985,13 @@ def cmd_cross(a):
         grid_summary = {k: {m: {f: r[f] for f in ("ber", "bit_errors", "bits",
                                                   "error_rms_steps")}
                             for m, r in d.items()} for k, d in by_grid.items()}
+        if mlse:
+            res["mlse"] = _sum_runs(mlse)
         results, arrays = results_of(res, pam, a.rc_dac)
         arrays["levels"] = np.array(levels)
         for c in rxr["captures"]:
             if c["role"] == "eye":
-                y = np.load(c["raw"])
+                y = np.load(os.path.join(raw_dir, os.path.basename(c["raw"])))
                 tau, rep = track(y, c["rc_adc"], seq, a.rc_dac, pam)
                 got = eye(y, codes, a.rc_dac, when=np.rint(tau).astype(np.int64))
                 for key, arr in zip(("eye_tick", "eye_code", "eye_trace"), got):
@@ -719,9 +1013,10 @@ def cmd_cross(a):
             "clock": clock, "decode": "per run", "results": results,
             "grids": {"none": "nearest real sample",
                       "linear": "nearest real sample",
-                      "nonlinear": "nearest real sample"},
+                      "nonlinear": "nearest real sample",
+                      "mlse": "every real sample, by its place in its symbol"},
             "results_by_grid": grid_summary}, arrays)
-        if not a.keep_raw:
+        if not (a.keep_raw or a.from_raw):
             shutil.rmtree(raw_dir)
 
 
@@ -750,6 +1045,10 @@ def main(argv=None):
     ap.add_argument("--raw-root", default=None,
                     help="`cross`: parent of the raw capture directory")
     ap.add_argument("--keep-raw", action="store_true")
+    ap.add_argument("--no-mlse", action="store_true",
+                    help="`cross`: skip the sequence detector")
+    ap.add_argument("--from-raw", help="`cross`: decode a kept raw directory "
+                    "again instead of running the boards (one --pam)")
     a = ap.parse_args(argv)
     if a.rc_adc is None:
         a.rc_adc = RC_RX if a.what in ("cross", "rx") else RC_ADC
