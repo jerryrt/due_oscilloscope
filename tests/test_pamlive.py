@@ -174,3 +174,24 @@ def test_the_anchored_search_is_the_full_trellis():
     db = np.concatenate([r[1] for r in b])
     assert len(da) > 500_000
     assert np.array_equal(da, db)
+
+
+def test_pam64_decodes_with_candidate_levels_only():
+    """PAM64: a full row is 4096 combinations a sample, so a symbol whose
+    samples all lie in edges is searched over CANDIDATES levels centred by
+    inverting the table, never all 64. It must decode as cleanly as the
+    exact search at 16 levels does, here at 703 ksym/s."""
+    s = _run(64, pam=64, slew=240)
+    assert s.chk.losses == 0
+    assert s.chk.checked > 4_000_000
+    assert s.chk.ber < 1e-5
+
+
+def test_candidates_are_centred_by_the_table_not_the_slicer():
+    """At 804 ksym/s about one symbol in ten has only edge samples. With
+    their candidates centred on a slice of their last sample - between
+    the old level and the new - PAM16 decoded 8.5% of its training window
+    wrongly; centred by the table it matches the full search."""
+    s = _run(56, pam=16, slew=240)
+    assert s.rx.report["train_ser"] < 1e-3
+    assert s.chk.ber < 1e-4

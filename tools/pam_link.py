@@ -389,7 +389,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("what", choices=("link", "tx", "rx", "sim"))
     ap.add_argument("--out")
-    ap.add_argument("--pam", type=int, default=4, choices=(2, 4, 8))
+    ap.add_argument("--pam", type=int, default=4, choices=(2, 4, 8, 16, 32, 64))
     ap.add_argument("--rc-dac", type=int, default=45)
     ap.add_argument("--rc-adc", type=int, default=None,
                     help="receiver RC; default the even one sharing least")

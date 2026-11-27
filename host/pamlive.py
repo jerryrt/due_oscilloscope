@@ -63,6 +63,20 @@ NORM_EVERY = 8
 #: A sample fixes its symbol when it sits this many of its own spreads
 #: inside that level's decision region under every symbol before it.
 ANCHOR_SIGMAS = 6.0
+#: Other levels, either side by value, a sample must be clear of to fix
+#: its symbol; a level the edge has barely begun towards sits within a
+#: few levels of the old one.
+NEIGHBOURS = 4
+#: Above this many levels a full trellis does not fit (PAM16 is 256
+#: states a symbol, PAM64 4096): a run too long is split instead.
+TRELLIS_MAX_PAM = 8
+#: Samples costed at once in the full trellis, and cells of run search
+#: held at once: memory bounds.
+CHUNK_ROWS = 4096
+RUN_CELLS = 1 << 22
+#: Candidate levels a free symbol is searched over above TRELLIS_MAX_PAM:
+#: the nearest to its own last sample's slice, either side.
+CANDIDATES = 5
 #: The longest run between anchors searched as a run; a batch with a
 #: longer one takes the full blocked Viterbi instead.
 MAX_RUN = 64
@@ -108,8 +122,9 @@ def kmeans_levels(y, pam, rounds=30):
     for _ in range(rounds):
         cut = (c[1:] + c[:-1]) / 2
         idx = np.searchsorted(cut, y)
-        new = np.array([y[idx == i].mean() if np.any(idx == i) else c[i]
-                        for i in range(pam)])
+        cnt = np.bincount(idx, minlength=pam)
+        tot = np.bincount(idx, y, minlength=pam)
+        new = np.where(cnt > 0, tot / np.maximum(cnt, 1), c)
         if np.allclose(new, c, atol=1e-3):
             break
         c = new
@@ -245,26 +260,24 @@ def decide(s, ph, y, model, bins, ncomb, pam, lo, hi):
     return anchored(s, ph, y, model, bins, pam, lo, hi)
 
 
-def _costs(s, ph, y, model, bins, ncomb, lo, hi, rows=None):
-    """cost[k - lo, combo]: -log likelihood of symbol k's own samples;
-    only the rows marked in `rows`, when given, are filled."""
+def _costs(s, ph, y, model, bins, ncomb, lo, hi):
+    """cost[k - lo, combo]: -log likelihood of symbol k's own samples, for
+    the full trellis (TRELLIS_MAX_PAM levels at most)."""
     mean, inv, hlog = (m.reshape(bins, ncomb) for m in model)
-    cost = np.zeros((hi - lo, ncomb), np.float32)
     row = s - lo
-    if rows is not None:
-        keep = rows[row]
-        row, ph, y = row[keep], ph[keep], y[keep]
-    if not len(row):
-        return cost
-    b = np.minimum((ph * bins).astype(np.int64), bins - 1)
-    dd = y.astype(np.float32)[:, None] - mean[b]
-    cost_s = dd * dd * inv[b] + hlog[b]
-    first = np.r_[True, row[1:] != row[:-1]]
-    start = np.maximum.accumulate(np.where(first, np.arange(len(row)), 0))
-    rank = np.arange(len(row)) - start
-    for r in range(int(rank.max()) + 1):
-        at = rank == r
-        cost[row[at]] += cost_s[at]
+    cost = np.zeros((hi - lo, ncomb), np.float32)
+    for a in range(0, len(row), CHUNK_ROWS):
+        sl = slice(a, a + CHUNK_ROWS)
+        b = np.minimum((ph[sl] * bins).astype(np.int64), bins - 1)
+        dd = y[sl].astype(np.float32)[:, None] - mean[b]
+        cost_s = dd * dd * inv[b] + hlog[b]
+        r = row[sl]
+        first = np.r_[True, r[1:] != r[:-1]]
+        start = np.maximum.accumulate(np.where(first, np.arange(len(r)), 0))
+        rank = np.arange(len(r)) - start
+        for k in range(int(rank.max()) + 1 if len(r) else 0):
+            at = rank == k
+            cost[r[at]] += cost_s[at]
     return cost
 
 
@@ -272,28 +285,40 @@ def _bands(model, bins, pam):
     """Per bin: thresholds between the levels (the table averaged over the
     symbol before), and for each level the band of values that, under
     every symbol before, lies within ANCHOR_SIGMAS of that level's spread
-    of its mean and further than ANCHOR_SIGMAS of each other level's own
-    spread from that one's: (cuts[b, pam-1], low[b, pam], high[b, pam]).
-    An empty band is low > high.
+    of its mean and further than ANCHOR_SIGMAS of each of the NEIGHBOURS
+    nearest other levels' own spreads from that level's mean, on either
+    side: (cuts[b, pam-1], low[b, pam], high[b, pam]). An empty band is
+    low > high.
 
-    Each other level is judged by its own spread: early in a symbol a
+    The neighbours are by value, not by level: early in a symbol every
+    level reads what the symbol before left and the means do not rise
+    with the level. Each is judged by its own spread: early in a symbol a
     level the edge has barely begun towards spreads by the edge's timing,
-    and a sample that is close to the old level's mean is not far enough
-    from the new one's to rule it out."""
+    and a sample near the old level's mean is not far enough from it to
+    rule it out. A single largest spread for the whole row is not used:
+    at 64 levels most of a bin's 4096 cells are thinly trained and carry
+    a prior wide enough to close every band, and a board stream then
+    anchored too few symbols to decode in real time."""
     mean, inv, _ = (m.reshape(bins, pam, pam) for m in model)   # [b, x0, x1]
     sd = np.sqrt(0.5 / inv)
     avg = mean.mean(axis=1)
     cuts = np.sort((avg[:, 1:] + avg[:, :-1]) / 2, axis=1)
     k = ANCHOR_SIGMAS
-    m1 = mean[:, :, :, None]                                     # the level
-    m2 = mean[:, :, None, :]                                     # any other
-    s2 = sd[:, :, None, :]
-    other = ~np.eye(pam, dtype=bool)[None, None]
+    order = np.argsort(mean, axis=2, kind="stable")
+    ms = np.take_along_axis(mean, order, axis=2)                  # by value
+    ss = np.take_along_axis(sd, order, axis=2)
     inf = np.float32(np.inf)
-    # clear of every other level by k of that level's own spread
-    below = np.where(other & (m2 <= m1), m2 + k * s2, -inf).max(axis=3)
-    above = np.where(other & (m2 > m1), m2 - k * s2, inf).min(axis=3)
-    # and within k of the level's own
+    below_s = np.full(ms.shape, -inf, np.float32)
+    above_s = np.full(ms.shape, inf, np.float32)
+    for d in range(1, min(pam - 1, NEIGHBOURS) + 1):
+        np.maximum(below_s[:, :, d:], ms[:, :, :-d] + k * ss[:, :, :-d],
+                   out=below_s[:, :, d:])
+        np.minimum(above_s[:, :, :-d], ms[:, :, d:] - k * ss[:, :, d:],
+                   out=above_s[:, :, :-d])
+    below = np.empty_like(below_s)
+    above = np.empty_like(above_s)
+    np.put_along_axis(below, order, below_s, axis=2)
+    np.put_along_axis(above, order, above_s, axis=2)
     low = np.maximum(below, mean - k * sd).max(axis=1)           # over x0
     high = np.minimum(above, mean + k * sd).min(axis=1)
     return cuts, low, high
@@ -315,80 +340,190 @@ def anchored(s, ph, y, model, bins, pam, lo, hi):
     cuts, low, high = _bands(model, bins, pam)
     b = np.minimum((ph * bins).astype(np.int64), bins - 1)
     yy = y.astype(np.float32)
-    level = np.zeros(len(yy), np.int64)
-    for i in range(pam - 1):
-        level += yy > cuts[b, i]
+    # the level by arithmetic: the levels are near enough uniform in a bin
+    # to round to, and the band check below refuses any it gets wrong
+    top = cuts[:, -1] + (cuts[:, -1] - cuts[:, 0]) / max(pam - 2, 1) / 2
+    bot = cuts[:, 0] - (cuts[:, -1] - cuts[:, 0]) / max(pam - 2, 1) / 2
+    stp = np.maximum((top - bot) / (pam - 1), 1e-3)
+    level = np.clip(np.rint((yy - bot[b]) / stp[b]), 0, pam - 1).astype(np.int64)
     clear = (yy >= low[b, level]) & (yy <= high[b, level])
     row = s - lo
-    row, level = row[clear], level[clear]
     dec = np.zeros(n, np.int64)
     anchor = np.zeros(n, bool)
-    dec[row] = level
-    anchor[row] = True
+    dec[row[clear]] = level[clear]
+    anchor[row[clear]] = True
     # a symbol whose clear samples disagree is not an anchor
     clash = np.zeros(n, bool)
-    clash[row[level != dec[row]]] = True
+    clash[row[clear][level[clear] != dec[row[clear]]]] = True
     anchor &= ~clash
     anchor[0] = anchor[-1] = True                        # in the discarded edges
     at = np.flatnonzero(anchor)
     gap = np.diff(at) - 1
     if gap.max(initial=0) > MAX_RUN:
-        # anchors too sparse to pay: the full trellis, bounded cost
-        return viterbi(_costs(s, ph, y, model, bins, pam * pam, lo, hi), pam)
-    need = np.zeros(n, bool)
+        if pam <= TRELLIS_MAX_PAM:
+            # anchors too sparse to pay: the full trellis, bounded cost
+            return viterbi(_costs(s, ph, y, model, bins, pam * pam, lo, hi), pam)
+        # too many levels for a trellis: split each long run at every
+        # MAX_RUN-th symbol on that symbol's own last sample
+        last = np.r_[row[1:] != row[:-1], True]
+        guess = np.zeros(n, np.int64)
+        guess[row[last]] = level[last]
+        for a0, g in zip(at[:-1][gap > MAX_RUN], gap[gap > MAX_RUN]):
+            cut_at = np.arange(a0 + MAX_RUN, a0 + g + 1, MAX_RUN)
+            anchor[cut_at] = True
+            dec[cut_at] = guess[cut_at]
+        at = np.flatnonzero(anchor)
+        gap = np.diff(at) - 1
     free = ~anchor
-    need[free] = True
-    need[1:][free[:-1]] = True                           # the row after a free one
-    cost = _costs(s, ph, y, model, bins, pam * pam, lo, hi, rows=need)
-    c = cost.reshape(n, pam, pam)
+    if pam <= TRELLIS_MAX_PAM:
+        cand = np.broadcast_to(np.arange(pam), (n, pam)).copy()
+    else:
+        cand = _candidates(row, b, yy, model, bins, pam, anchor, dec, at, gap)
+    cand[anchor] = dec[anchor, None]
+    kk = cand.shape[1]
+    need = free.copy()
+    need[1:] |= free[:-1]                                # the row after a free one
+    rc, pos = _cand_costs(s, ph, y, model, bins, pam, lo, need, cand)
     for lo_len, hi_len in ((1, 1), (2, 2), (3, 4), (5, 8), (9, 16), (17, 32),
                            (33, MAX_RUN)):
         pick = (gap >= lo_len) & (gap <= hi_len)
-        if pick.any():
-            _runs(c, dec, at[:-1][pick], gap[pick], int(gap[pick].max()), pam)
+        if not pick.any():
+            continue
+        a0s, gs = at[:-1][pick], gap[pick]
+        longest = int(gs.max())
+        per = max(1, RUN_CELLS // ((longest + 1) * kk * kk))
+        for i in range(0, len(a0s), per):
+            _runs(rc, pos, cand, dec, a0s[i:i + per], gs[i:i + per], longest)
     return dec
 
 
-def _runs(c, dec, a0, g, longest, pam):
+def _candidates(row, b, y, model, bins, pam, anchor, dec, at, gap):
+    """Candidate levels of every free symbol, CANDIDATES about a centre.
+
+    A free symbol's samples all lie in edges, so slicing one against the
+    settled thresholds lands between the old level and the new. The centre
+    is read off the table instead, from whichever of two samples moves
+    more with the unknown level: the symbol's own last sample, inverted
+    along the new level given the level before; or the next symbol's
+    first sample, which reads this symbol's level before its own edge has
+    moved, inverted along the level before. Runs are walked in order, so
+    a free symbol's level before is the centre just found."""
+    n = len(anchor)
+    mean = model[0].reshape(bins, pam, pam)                      # [b, x0, x1]
+    before = mean.mean(axis=2)                                   # [b, x0]
+    lastk = np.r_[row[1:] != row[:-1], True]
+    firstk = np.r_[True, row[1:] != row[:-1]]
+    own_b = np.full(n, -1, np.int64)
+    own_y = np.zeros(n, np.float32)
+    own_b[row[lastk]] = b[lastk]
+    own_y[row[lastk]] = y[lastk]
+    nxt_b = np.full(n, -1, np.int64)
+    nxt_y = np.zeros(n, np.float32)
+    nxt_b[row[firstk] - 1] = b[firstk]                           # of symbol k+1
+    nxt_y[row[firstk] - 1] = y[firstk]
+    centre = dec.copy()
+    lv = np.arange(pam)
+    for p in range(1, int(gap.max(initial=0)) + 1):
+        sym = at[:-1][gap >= p] + p                              # p-th free of each run
+        x0 = centre[sym - 1]
+        ob, nb = own_b[sym], nxt_b[sym]
+        # own sample: |y - mean[b, x0, x1]| over x1; its spread over x1
+        oc = np.argmin(np.abs(own_y[sym, None] - mean[np.maximum(ob, 0), x0]), axis=1)
+        os_ = np.ptp(mean[np.maximum(ob, 0), x0], axis=1) * (ob >= 0)
+        ncand = np.argmin(np.abs(nxt_y[sym, None] - before[np.maximum(nb, 0)]), axis=1)
+        ns_ = np.ptp(before[np.maximum(nb, 0)], axis=1) * (nb >= 0)
+        centre[sym] = np.where(os_ >= ns_, oc, ncand)
+        centre[sym[(ob < 0) & (nb < 0)]] = x0[(ob < 0) & (nb < 0)]
+    r = CANDIDATES // 2
+    return np.clip(centre[:, None] + np.arange(-r, r + 1), 0, pam - 1)
+
+
+def _cand_costs(s, ph, y, model, bins, pam, lo, need, cand):
+    """cost[packed row, i, j]: -log likelihood of symbol k's samples under
+    (x[k-1], x[k]) = (cand[k-1, i], cand[k, j]), for the rows in `need`;
+    and each row's packed index or -1."""
+    mean, inv, hlog = (m.reshape(bins, pam * pam) for m in model)
+    kk = cand.shape[1]
+    pos = np.cumsum(need) - 1
+    pos[~need] = -1
+    row = s - lo
+    keep = need[row] & (row > 0)
+    row, ph, y = row[keep], ph[keep], y[keep].astype(np.float32)
+    cost = np.zeros((int(pos.max(initial=-1)) + 1, kk, kk), np.float32)
+    if not len(row):
+        return cost, pos
+    b = np.minimum((ph * bins).astype(np.int64), bins - 1)
+    # an anchor's candidates are one level: a row with one fixed side needs
+    # kk combinations, not kk^2
+    fixed0 = (cand[row - 1] == cand[row - 1][:, :1]).all(axis=1)
+    fixed1 = (cand[row] == cand[row][:, :1]).all(axis=1)
+    cost_s = np.empty((len(row), kk, kk), np.float32)
+    mf, vf, hf = mean.ravel(), inv.ravel(), hlog.ravel()
+    for sel, ii, jj in ((fixed0 & ~fixed1, slice(0, 1), slice(None)),
+                        (~fixed0 & fixed1, slice(None), slice(0, 1)),
+                        (fixed0 & fixed1, slice(0, 1), slice(0, 1)),
+                        (~fixed0 & ~fixed1, slice(None), slice(None))):
+        if not sel.any():
+            continue
+        c0 = cand[row[sel] - 1][:, ii]
+        c1 = cand[row[sel]][:, jj]
+        flat = b[sel][:, None, None] * (pam * pam) + c0[:, :, None] * pam + c1[:, None, :]
+        d = y[sel][:, None, None] - mf[flat]
+        cost_s[sel] = d * d * vf[flat] + hf[flat]                # broadcasts
+    prow = pos[row]
+    first = np.r_[True, prow[1:] != prow[:-1]]
+    start = np.maximum.accumulate(np.where(first, np.arange(len(prow)), 0))
+    rank = np.arange(len(prow)) - start
+    for k in range(int(rank.max()) + 1):
+        at = rank == k
+        cost[prow[at]] += cost_s[at]
+    return cost, pos
+
+
+def _runs(rc, pos, cand, dec, a0, g, longest):
     """Exact search of the free runs that follow anchors `a0`, `g` long,
-    right-aligned in `longest` + 1 steps; steps before a run's start hold
-    its first anchor's level."""
+    over each symbol's candidates, right-aligned in `longest` + 1 steps;
+    steps before a run's start hold its first anchor's level. A state is
+    an index into the symbol's candidates; an anchor's are all one level,
+    so its index 0 stands for it."""
     big = np.float32(1e30)
+    kk = cand.shape[1]
     m, steps = len(a0), longest + 1
     first = steps - (g + 1)                              # each run's first step
-    sc = np.full((m, steps, pam, pam), big, np.float32)
-    eye = np.arange(pam)
+    sc = np.full((m, steps, kk, kk), big, np.float32)
+    eye = np.arange(kk)
     sc[:, :, eye, eye] = 0.0                             # hold the level
     seg = np.repeat(np.arange(m), g + 1)
     off = np.arange(len(seg)) - np.repeat(np.cumsum(g + 1) - (g + 1), g + 1)
-    sc[seg, first[seg] + off] = c[a0[seg] + 1 + off]
-    end = dec[a0 + g + 1]                                # the next anchor
-    keep = sc[np.arange(m), steps - 1, :, end].copy()
+    sc[seg, first[seg] + off] = rc[pos[a0[seg] + 1 + off]]
+    # into the next anchor: only its index 0
+    last = sc[:, steps - 1, :, 0].copy()
     sc[:, steps - 1] = big
-    sc[np.arange(m), steps - 1, :, end] = keep
-    metric = np.full((m, pam), big, np.float32)
-    metric[np.arange(m), dec[a0]] = 0.0
-    bp = np.empty((steps, m, pam), np.int8)
-    best = np.empty((m, pam), np.float32)
-    cand = np.empty((m, pam), np.float32)
-    lt = np.empty((m, pam), bool)
+    sc[:, steps - 1, :, 0] = last
+    metric = np.full((m, kk), big, np.float32)
+    metric[:, 0] = 0.0
+    bp = np.empty((steps, m, kk), np.uint8)
+    best = np.empty((m, kk), np.float32)
+    cnd = np.empty((m, kk), np.float32)
+    lt = np.empty((m, kk), bool)
     for t in range(steps):
         # the minimum over the symbol before, as elementwise steps
         np.add(metric[:, :1], sc[:, t, 0], out=best)
         bp[t] = 0
-        for x0 in range(1, pam):
-            np.add(metric[:, x0:x0 + 1], sc[:, t, x0], out=cand)
-            np.less(cand, best, out=lt)
-            np.copyto(best, cand, where=lt)
+        for x0 in range(1, kk):
+            np.add(metric[:, x0:x0 + 1], sc[:, t, x0], out=cnd)
+            np.less(cnd, best, out=lt)
+            np.copyto(best, cnd, where=lt)
             np.copyto(bp[t], x0, where=lt)
         metric, best = best, metric
-    st = end.copy()
+    st = np.zeros(m, np.int64)
     rows = np.arange(m)
     for t in range(steps - 1, 0, -1):
         st = bp[t, rows, st].astype(np.int64)
         k = t - 1 - first                                # free symbol index
         ok = (k >= 0) & (k < g)
-        dec[a0[ok] + 1 + k[ok]] = st[ok]
+        sym = a0[ok] + 1 + k[ok]
+        dec[sym] = cand[sym, st[ok]]
 
 
 class Receiver:
