@@ -1,13 +1,14 @@
-"""PRBS bit sequences, their PAM4 form, and a checker that locks to one.
+"""PRBS bit sequences, their PAM form, and a checker that locks to one.
 
 A PRBS-n is the output of an n-bit linear feedback shift register: every
 n-bit word but zero once per period of 2^n - 1 bits. The recurrence is
 b[k] = XOR of b[k - t] over the taps t of its polynomial.
 
-PAM4 takes the bits two at a time, first bit the more significant, and
-Gray-maps the pair to a level (00, 01, 11, 10 for levels 0 to 3), as
-IEEE 802.3's PRBS13Q does. A one-level slip then costs one bit. The bit
-period is odd, so the symbol period is 2^n - 1 symbols (two bit periods).
+PAM-N takes the bits log2(N) at a time, first bit the most significant,
+and Gray-maps the word to a level (for PAM4 00, 01, 11, 10 for levels 0
+to 3, as IEEE 802.3's PRBS13Q does). A one-level slip then costs one
+bit. When log2(N) and the bit period are coprime the symbol period is
+2^n - 1 symbols (log2(N) bit periods): PRBS-15 serves PAM4 and PAM8.
 
 `Checker` is a bit-error-rate tester: it is told the polynomial and
 nothing else. It seeds its own register from n received bits that agree
@@ -58,21 +59,53 @@ def bits(n, count=None, seed=None):
     return extend(s, taps, period if count is None else count)
 
 
-#: Level of each Gray pair (b0 b1): 00 -> 0, 01 -> 1, 11 -> 2, 10 -> 3.
-GRAY_TO_LEVEL = np.array([0, 1, 3, 2])
-LEVEL_TO_PAIR = np.array([[0, 0], [0, 1], [1, 1], [1, 0]], np.uint8)
+def bits_per_symbol(pam):
+    k = int(pam).bit_length() - 1
+    if pam < 2 or 1 << k != pam:
+        raise ValueError(f"PAM{pam}: the levels must be a power of two")
+    return k
+
+
+def gray(pam):
+    """(bit word of each level, level of each bit word): level i is the
+    word i ^ (i >> 1), so neighbouring levels differ in one bit."""
+    v = np.arange(pam)
+    word = v ^ (v >> 1)
+    level = np.empty(pam, np.int64)
+    level[word] = v
+    return word, level
+
+
+def symbols(n, pam):
+    """One period of PRBS-n as PAM levels, 0 to pam - 1: the bits taken
+    log2(pam) at a time, the first the most significant, Gray-mapped.
+    2^n - 1 symbols, which needs the bit period and log2(pam) coprime."""
+    k = bits_per_symbol(pam)
+    period = (1 << n) - 1
+    if np.gcd(k, period) != 1:
+        raise ValueError(f"PRBS-{n} has a period that {k} bits a symbol divide")
+    b = bits(n, k * period).reshape(period, k).astype(np.int64)
+    words = b @ (1 << np.arange(k - 1, -1, -1))
+    return gray(pam)[1][words]
 
 
 def pam4(n):
     """One period of PRBS-nQ: 2^n - 1 levels, 0 to 3."""
-    period = (1 << n) - 1
-    b = bits(n, 2 * period)
-    return GRAY_TO_LEVEL[b[0::2] * 2 + b[1::2]]
+    return symbols(n, 4)
 
 
-def to_bits(levels):
-    """The Gray bit pairs of PAM4 levels, flattened."""
-    return LEVEL_TO_PAIR[np.asarray(levels)].ravel()
+def to_bits(levels, pam=4):
+    """The Gray bits of PAM levels, the first the most significant, flattened."""
+    k = bits_per_symbol(pam)
+    w = gray(pam)[0][np.asarray(levels)]
+    return ((w[:, None] >> np.arange(k - 1, -1, -1)) & 1).astype(np.uint8).ravel()
+
+
+def from_bits(b, pam=4):
+    """PAM levels of Gray bits, log2(pam) to a symbol."""
+    k = bits_per_symbol(pam)
+    b = np.asarray(b, np.int64)[:len(b) // k * k].reshape(-1, k)
+    return gray(pam)[1][b @ (1 << np.arange(k - 1, -1, -1))]
 
 
 def recurrence_misses(b, taps):

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""A live PAM4 link between two Dues: PRBS out of one, decoded as it
+"""A live PAM link between two Dues: PRBS out of one, decoded as it
 arrives on the other.
 
-    pam4_link.py link --out DIR --rc-dac 45 --seconds 20 --tx-dut dut1 --rx-dut dut2
-    pam4_link.py sim  --rc-dac 45 --seconds 3              no boards
+    pam_link.py link --out DIR --pam 4 --rc-dac 45 --seconds 20 --tx-dut dut1 --rx-dut dut2
+    pam_link.py sim  --pam 8 --rc-dac 45 --seconds 3       no boards
 
-The transmitter plays PRBS-nQ (host/prbs.py) on DAC0, looped from one
-period; the receiver streams A0 and hands each piece to
+The transmitter plays PRBS-n as PAM levels (host/prbs.py) on DAC0,
+looped from one period; the receiver streams A0 and hands each piece to
 `host/pamlive.py`'s Receiver as it arrives, which recovers the clock,
 trains on the PRBS once and from then on decides blind. The decided bits
 go to a PRBS checker that synchronises itself, so the bit error rate is
@@ -49,7 +49,8 @@ import provenance  # noqa: E402
 import rt  # noqa: E402
 import transport  # noqa: E402
 
-SCHEMA = "pam4-link/1"
+#: Rows written before PAM8 carry "pam4-link/1"; the layout is the same.
+SCHEMA = "pam-link/1"
 TC_HZ = 45_000_000
 #: Seconds the transmitter plays before the receiver starts.
 LEAD_S = 6.0
@@ -63,10 +64,10 @@ def pick_rc_adc(rc_dac):
     return min((44, 46), key=lambda r: (math.gcd(r, rc_dac), r))
 
 
-def wave(prbs_n, swing_mv):
-    """One period of PRBS-nQ as DAC0 playback bytes."""
-    lv = np.array(etspattern.level_codes(4, swing_mv), np.uint16)
-    return (lv[prbs.pam4(prbs_n)] & 0x0FFF).astype("<u2").tobytes()
+def wave(prbs_n, swing_mv, pam):
+    """One period of PRBS-n as PAM levels, DAC0 playback bytes."""
+    lv = np.array(etspattern.level_codes(pam, swing_mv), np.uint16)
+    return (lv[prbs.symbols(prbs_n, pam)] & 0x0FFF).astype("<u2").tobytes()
 
 
 class Frames:
@@ -130,8 +131,9 @@ class Frames:
 class Session:
     """Receiver plus checker, with the bookkeeping of one live run."""
 
-    def __init__(self, rc_dac, rc_adc, prbs_n):
-        self.rx = pamlive.Receiver(rc_dac, rc_adc, prbs_n)
+    def __init__(self, rc_dac, rc_adc, prbs_n, pam=4):
+        self.pam = pam
+        self.rx = pamlive.Receiver(rc_dac, rc_adc, prbs_n, pam)
         self.chk = prbs.Checker(prbs_n)
         self.symbols = 0
         self.busy_s = 0.0
@@ -143,6 +145,7 @@ class Session:
         self._take(r)
         self.busy_s += time.perf_counter() - t
         self.samples += len(y)
+        return r
 
     def finish(self):
         self._take(self.rx.finish())
@@ -154,7 +157,7 @@ class Session:
         s0, lev = r
         keep = np.arange(s0, s0 + len(lev)) >= self.rx.trained_from
         self.symbols += int(keep.sum())
-        self.chk.feed(prbs.to_bits(lev[keep]))
+        self.chk.feed(prbs.to_bits(lev[keep], self.pam))
 
     def status(self):
         rx, c = self.rx, self.chk
@@ -188,7 +191,7 @@ def run_rx(a, board):
     except OSError:
         pass
     measure.drain_until_quiet(fd, quiet=pacing.SILENCE, cap=pacing.QUICK,
-                              name="pam4_rx_start")
+                              name="pam_rx_start")
     q = queue.Queue()
     stop = threading.Event()
     notes = {}
@@ -210,7 +213,7 @@ def run_rx(a, board):
     th.start()
     board.cmd("=%d,1a" % measure.hz_for(rc_adc))
     frames = Frames()
-    sess = Session(a.rc_dac, rc_adc, a.prbs)
+    sess = Session(a.rc_dac, rc_adc, a.prbs, a.pam)
     t0 = time.perf_counter()
     next_line = t0 + 1.0
     behind = behind_max = 0.0
@@ -243,7 +246,7 @@ def run_rx(a, board):
         th.join(timeout=2)
         board.cmd("0")
         measure.drain_until_quiet(fd, quiet=pacing.SILENCE, cap=pacing.LISTEN,
-                                  name="pam4_rx_stop")
+                                  name="pam_rx_stop")
         board.close_native(fd)
     if err is None:
         sess.finish()
@@ -268,7 +271,7 @@ def run_rx(a, board):
 def run_tx(a, board):
     res = measure.run_loop(board, dac_sps=measure.hz_for(a.rc_dac),
                            adc_hz=measure.hz_for(45), channels=1,
-                           seconds=a.seconds, wave=wave(a.prbs, a.swing_mv))
+                           seconds=a.seconds, wave=wave(a.prbs, a.swing_mv, a.pam))
     ident = measure.parse_identity(board.ask("v", secs=1.5)) or {}
     return {"role": "tx", "underruns": res.play.underruns,
             "refused": bool(res.refused), "via": res.play.via,
@@ -285,7 +288,7 @@ def _last_row(text):
 
 def cmd_link(a):
     me = os.path.abspath(__file__)
-    common = ["--rc-dac", str(a.rc_dac), "--prbs", str(a.prbs),
+    common = ["--rc-dac", str(a.rc_dac), "--prbs", str(a.prbs), "--pam", str(a.pam),
               "--swing-mv", str(a.swing_mv)]
     if a.rc_adc:
         common += ["--rc-adc", str(a.rc_adc)]
@@ -295,7 +298,7 @@ def cmd_link(a):
                           stdout=subprocess.PIPE, text=True)
     time.sleep(LEAD_S)
     baud = TC_HZ / a.rc_dac
-    name = f"live_{a.tx_dut}-{a.rx_dut}_pam4_{baud / 1e3:.0f}k_prbs{a.prbs}"
+    name = f"live_{a.tx_dut}-{a.rx_dut}_pam{a.pam}_{baud / 1e3:.0f}k_prbs{a.prbs}"
     os.makedirs(a.out, exist_ok=True)
     eye_path = os.path.join(a.out, name + "_eye.npz")
     rx = subprocess.run([sys.executable, me, "rx", *common, "--seconds",
@@ -317,8 +320,8 @@ def cmd_link(a):
     row = {"schema": SCHEMA, "what": "live", "name": name,
            "eye": os.path.basename(eye_path) if os.path.exists(eye_path) else None, "link": f"{a.tx_dut} DAC0 -> {a.rx_dut} A0",
            "tx_dut": a.tx_dut, "rx_dut": a.rx_dut, "probe": a.probe,
-           "pam": 4, "prbs": a.prbs, "rc_dac": a.rc_dac, "rc_adc": rxr["rc_adc"],
-           "symbol_hz": baud, "raw_bps": 2 * baud, "swing_mv": a.swing_mv,
+           "pam": a.pam, "prbs": a.prbs, "rc_dac": a.rc_dac, "rc_adc": rxr["rc_adc"],
+           "symbol_hz": baud, "raw_bps": prbs.bits_per_symbol(a.pam) * baud, "swing_mv": a.swing_mv,
            "seconds": a.seconds, "decoder": "host/pamlive.py",
            "result": {k: st[k] for k in ("symbols", "checked", "errors", "ber",
                                          "losses", "locked")},
@@ -344,28 +347,34 @@ def cmd_link(a):
 
 
 def synthetic(rc_dac, rc_adc, seconds, prbs_n, ppm=-3.6, bow=40.0, tau=12.0,
-              noise=1.9, seed=1):
-    """A second board's PRBS-nQ as A0 would read it: its clock `ppm` off
+              noise=1.9, seed=1, pam=4, slew=None):
+    """A second board's PRBS-n as PAM levels, as A0 would read it: its clock `ppm` off
     and bowing by `bow` ticks over the run, an edge settling with `tau`
-    ticks, Gaussian noise in codes."""
+    ticks, Gaussian noise in codes. With `slew` (codes a tick) the edge
+    is instead a ramp at that rate, the board's shape: about 160 codes a
+    tick on a full-scale rise, settled in under ten ticks."""
     n = int(seconds * TC_HZ / rc_adc)
-    sym = prbs.pam4(prbs_n)
-    lv = np.array(etspattern.level_codes(4, 1500), float)[sym]
+    sym = prbs.symbols(prbs_n, pam)
+    lv = np.array(etspattern.level_codes(pam, 1500), float)[sym]
     x = np.arange(n) * float(rc_adc)
     u = x / x[-1]
     t = x / (1 + ppm * 1e-6) + 777_777.3 + bow * 4 * u * (1 - u)
     s = np.floor(t / rc_dac).astype(np.int64)
     f = t - s * rc_dac
     cur, prev = lv[s % len(sym)], lv[(s - 1) % len(sym)]
-    y = cur + (prev - cur) * np.exp(-f / tau)
+    if slew:
+        y = prev + (cur - prev) * np.clip(f * slew / np.maximum(np.abs(cur - prev), 1), 0, 1)
+    else:
+        y = cur + (prev - cur) * np.exp(-f / tau)
     y = y + np.random.default_rng(seed).normal(0, noise, n)
     return np.clip(np.rint(y), 0, 4095).astype(np.uint16)
 
 
 def cmd_sim(a):
     rc_adc = a.rc_adc or pick_rc_adc(a.rc_dac)
-    y = synthetic(a.rc_dac, rc_adc, a.seconds, a.prbs, ppm=a.ppm)
-    sess = Session(a.rc_dac, rc_adc, a.prbs)
+    y = synthetic(a.rc_dac, rc_adc, a.seconds, a.prbs, ppm=a.ppm, pam=a.pam,
+                  slew=a.slew)
+    sess = Session(a.rc_dac, rc_adc, a.prbs, a.pam)
     step = measure.FRAME_SAMPLES * 32
     for i in range(0, len(y), step):
         sess.feed(y[i:i + step], np.arange(i, min(i + step, len(y))))
@@ -380,6 +389,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("what", choices=("link", "tx", "rx", "sim"))
     ap.add_argument("--out")
+    ap.add_argument("--pam", type=int, default=4, choices=(2, 4, 8))
     ap.add_argument("--rc-dac", type=int, default=45)
     ap.add_argument("--rc-adc", type=int, default=None,
                     help="receiver RC; default the even one sharing least")
@@ -391,6 +401,8 @@ def main(argv=None):
     ap.add_argument("--probe", default="unstated")
     ap.add_argument("--ppm", type=float, default=-3.6, help="`sim`: clock offset")
     ap.add_argument("--eye", help="`rx`: where to save the receiver's eye (.npz)")
+    ap.add_argument("--slew", type=float, default=None,
+                    help="`sim`: a ramp edge at this many codes a tick")
     a = ap.parse_args(argv)
     if a.prbs > 23:
         ap.error("PRBS-31 is too long to loop from one period")

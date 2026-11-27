@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""The eye of every rate of a live PAM4 ladder, on one sheet.
+"""The eye of every rate of a live PAM ladder, on one sheet.
 
-    QT_QPA_PLATFORM=offscreen .venv-gui/bin/python tools/pam4_link_plot.py DIR
+    QT_QPA_PLATFORM=offscreen .venv-gui/bin/python tools/pam_link_plot.py DIR [PAM]
 
 Reads DIR/rows.jsonl and the `_eye.npz` each row names, and writes
-DIR/eyes.png. Each panel is the receiver's own view: every kept real
+DIR/eyes_pam<N>.png, PAM given or the first row's. Each panel is the receiver's own view: every kept real
 sample at its place in a two-symbol window on the recovered clock, as a
 density (log), with the bit error rate the checker counted.
 """
@@ -40,14 +40,16 @@ def text(p, x, y, s, size=10, bold=False, color="#111111"):
 
 def main(d):
     rows = [json.loads(x) for x in open(os.path.join(d, "rows.jsonl"), encoding="utf-8")]
-    rows = [r for r in rows if r.get("eye") and not r["not_usable"]]
+    pam = int(sys.argv[2]) if len(sys.argv) > 2 else None
+    rows = [r for r in rows if r.get("eye") and not r["not_usable"]
+            and (pam is None or r["pam"] == pam)]
     rows.sort(key=lambda r: r["symbol_hz"])
     nrow = -(-len(rows) // COLS)
     img = QImage(COLS * PW + 20, nrow * PH + 70, QImage.Format_RGB32)
     img.fill(QColor("white"))
     p = QPainter(img)
     r0 = rows[0]
-    text(p, 20, 28, f"Live PAM4, {r0['link']}, PRBS{r0['prbs']}Q: the eye the "
+    text(p, 20, 28, f"Live PAM{r0['pam']}, {r0['link']}, PRBS{r0['prbs']}: the eye the "
          "receiver decodes from, per symbol rate", 14, True)
     text(p, 20, 50, "Every kept real sample at its place on the recovered clock "
          "(two symbols, 0 = symbol change), density on a log scale; nothing "
@@ -76,12 +78,12 @@ def main(d):
         res = r["result"]
         ber = ("0" if res["errors"] == 0 else f"{res['ber']:.1e}")
         col = "#1e8449" if res["errors"] == 0 else ("#b9770e" if res["ber"] < 1e-2 else "#c0392b")
-        text(p, x0 + 45, y0 + 18, f"{r['symbol_hz'] / 1e3:.0f} ksym/s  {2 * r['symbol_hz'] / 1e6:.2f} Mb/s"
+        text(p, x0 + 45, y0 + 18, f"{r['symbol_hz'] / 1e3:.0f} ksym/s  {r['raw_bps'] / 1e6:.2f} Mb/s"
              f"  ({ns:.0f} ns)", 10, True)
         text(p, x0 + 45, rect.bottom() + 30, f"BER {ber} of {res['checked']:.2e} bits, "
              f"ADC RC {r['rc_adc']}", 9, True, col)
     p.end()
-    out = os.path.join(d, "eyes.png")
+    out = os.path.join(d, f"eyes_pam{r0['pam']}.png")
     img.save(out)
     print(out)
 

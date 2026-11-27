@@ -9,7 +9,7 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 for sub in ("host", "tools"):
     sys.path.insert(0, os.path.join(ROOT, sub))
-import pam4_link  # noqa: E402
+import pam_link  # noqa: E402
 import pamlive  # noqa: E402
 import prbs  # noqa: E402
 
@@ -62,16 +62,19 @@ def test_the_checker_resynchronises_after_a_slip():
     assert c.checked > 380_000
 
 
-def _run(rc_dac, blocks=24, n=15, rx_n=None, ppm=-3.6):
+def _run(rc_dac, blocks=24, n=15, rx_n=None, ppm=-3.6, pam=4, slew=None,
+         keep=None):
     """A synthetic stream of `blocks` loop blocks (2^16 samples each),
-    decoded in reads smaller than a block."""
-    rc_adc = pam4_link.pick_rc_adc(rc_dac)
-    span = blocks * pamlive.TRACK_SAMPLES * rc_adc / pam4_link.TC_HZ
-    y = pam4_link.synthetic(rc_dac, rc_adc, span, n, ppm=ppm)
-    sess = pam4_link.Session(rc_dac, rc_adc, rx_n or n)
+    decoded in reads smaller than a block; `keep` collects the decisions."""
+    rc_adc = pam_link.pick_rc_adc(rc_dac)
+    span = blocks * pamlive.TRACK_SAMPLES * rc_adc / pam_link.TC_HZ
+    y = pam_link.synthetic(rc_dac, rc_adc, span, n, ppm=ppm, pam=pam, slew=slew)
+    sess = pam_link.Session(rc_dac, rc_adc, rx_n or n, pam)
     step = 2032 * 8                        # reads smaller than a loop block
     for i in range(0, len(y), step):
-        sess.feed(y[i:i + step], np.arange(i, min(i + step, len(y))))
+        r = sess.feed(y[i:i + step], np.arange(i, min(i + step, len(y))))
+        if keep is not None and r is not None:
+            keep.append(r)
     sess.finish()
     return sess
 
@@ -135,3 +138,39 @@ def test_the_bootstrap_refits_lift_the_first_decisions():
     1.1 Msym/s."""
     s = _run(33)
     assert s.rx.report["sync"]["agree"] >= 0.85
+
+
+def test_pam8_symbols_are_gray_triples_of_the_bits():
+    lev = prbs.symbols(15, 8)
+    assert len(lev) == (1 << 15) - 1
+    assert np.array_equal(prbs.to_bits(lev, 8), prbs.bits(15, 3 * len(lev)))
+    assert np.array_equal(prbs.from_bits(prbs.to_bits(lev, 8), 8), lev)
+    w, _ = prbs.gray(8)
+    assert all(bin(w[i] ^ w[i + 1]).count("1") == 1 for i in range(7))
+
+
+def test_the_receiver_decodes_pam8_on_a_drifting_clock():
+    """750 ksym/s PAM8 on a 0.98 Msps receiver, the same blind clock and
+    training as PAM4, eight levels learned from the stream."""
+    s = _run(60, pam=8)
+    assert s.chk.losses == 0
+    assert s.chk.checked > 3_000_000
+    assert s.chk.errors == 0
+
+
+def test_the_anchored_search_is_the_full_trellis():
+    """Fixing the symbols a sample decides by itself and searching only
+    between them must give the full Viterbi's decisions, symbol for
+    symbol, on a stream where many symbols have only edge samples."""
+    a, b = [], []
+    _run(45, blocks=16, pam=8, slew=160, keep=a)
+    full = pamlive.MAX_RUN
+    try:
+        pamlive.MAX_RUN = -1               # every batch takes the trellis
+        _run(45, blocks=16, pam=8, slew=160, keep=b)
+    finally:
+        pamlive.MAX_RUN = full
+    da = np.concatenate([r[1] for r in a])
+    db = np.concatenate([r[1] for r in b])
+    assert len(da) > 500_000
+    assert np.array_equal(da, db)
