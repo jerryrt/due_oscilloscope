@@ -1,10 +1,10 @@
 # Link capacity: bits per second across a DAC -> ADC wire
 
 How fast a Due can send data to an ADC, on one board and from one board
-to another, measured by playing a random PAM sequence and decoding the
-capture afterwards. It is not a live link: the decode runs on the host,
-and the figures say what the analog path carries, not what a firmware
-modem would achieve.
+to another. Most figures here play a random PAM sequence and decode the
+capture afterwards; the PAM4 section also runs a live link, decoded on
+the host as the stream arrives. Either way the decode is on the host,
+not a firmware modem.
 
 | path | symbol rate | best error-free | best with errors | limited by |
 |---|---|---|---|---|
@@ -12,6 +12,7 @@ modem would achieve.
 | two boards, DAC0 -> other A0 | 500 ksym/s | PAM32, **2.5 Mb/s** (one bit error in 8 M the other way) | PAM64, 3 Mb/s at BER 3-4e-5 | the receiver's sample rate |
 | two boards | 600 ksym/s | PAM16, 2.4 Mb/s (higher N not run) | | |
 | two boards | 662 ksym/s and up | none above PAM4 | | a symbol's only samples land in its edge |
+| two boards, PAM4, sequence detector or live receiver | 865 ksym/s | PAM4, **1.73 Mb/s**, live, 0 in 2.6e7 bits | 2.14 Mb/s at BER 6e-3 live (about 2.0 Mb/s net) | the receiver's sample rate: about one sample a symbol |
 
 linux-x1, Track B, one image on both boards; one-board rows 2026-11-25 on
 dut1, two-board rows 2026-11-26. `records/link/link-capacity-linux-x1.jsonl`
@@ -39,7 +40,10 @@ the nearest sample is up to 489 ns from the symbol's centre:
 | 1 M | ~200 ns | 489 ns | BER 0.1 |
 
 The ADC's single-channel ceiling is what sets this, not the wire: below
-the crossing the two-board figures are the one-board figures.
+the crossing the two-board figures are the one-board figures. The table
+is the grid decoder's, which reads one sample a symbol; a decoder that
+reads a sample inside an edge as the mix of two symbols it is goes
+further, to about one sample a symbol (the PAM4 section).
 
 ## How the two-board decode works
 
@@ -59,6 +63,99 @@ The receiver runs an even ADC RC (44) so no conversion is snapped a tick
 late. Tracking is checked against a clock known by construction in
 `tests/test_link_capacity.py`, including the arm where it must fail: the
 same capture on the receiver's nominal clock does not decode.
+
+## PAM4 by symbol rate, and the live receiver
+
+PAM4 alone, dut1 DAC0 -> dut2 A0, from 500 ksym/s until the transmitter
+runs out of rate. Two decoders read it:
+
+- **offline** (`tools/link_capacity.py cross`): a 3 s capture per run,
+  three runs; the grid equalizer, and a sequence detector on the real
+  samples (`decode_mlse`) that fits the clock from the known sequence.
+- **live** (`tools/pam4_link.py link`, `host/pamlive.py`): PRBS15Q from
+  the transmitter, decoded as the stream arrives for 15 s, the bit error
+  rate counted by a PRBS checker that synchronises itself.
+
+| ksym/s | Mb/s | offline grid, linear | offline sequence detector | live | live µs/sample (budget) |
+|---|---|---|---|---|---|
+| 500 | 1.00 | 0 | 0 | 0 of 1.5e7 | 0.63 (0.98) |
+| 600 | 1.20 | 0 | 0 | 0 of 1.8e7 | 0.68 (0.98) |
+| 703 | 1.41 | 1.3e-3 | 0 | 0 of 2.1e7 | 0.72 (1.02) |
+| 750 | 1.50 | 3.4e-3 | 0 | 0 of 2.2e7 | 0.75 (1.02) |
+| 804 | 1.61 | 4.8e-3 | 0 | 0 of 2.4e7 | 0.77 (1.02) |
+| 865 | 1.73 | 1.1e-2 | 0 | **0 of 2.6e7** | 0.79 (1.02) |
+| 900 | 1.80 | 2.3e-2 | 2.5e-7 | - | - |
+| 938 | 1.88 | 3.0e-2 | - | 5.2e-4 | 0.81 (1.02) |
+| 1000 | 2.00 | 6.2e-2 | - | 1.1e-3 | 0.81 (0.98) |
+| 1071 | 2.14 | 7.5e-2 | - | 6.1e-3 | 0.86 (0.98) |
+| 1125 | 2.25 | 8.1e-2 | - | 2.1e-2 | 0.88 (1.02) |
+| 1250 | 2.50 | 1.2e-1 | 3.9e-2 | 4.3e-2 | 0.92 (1.02) |
+| 1364 | 2.73 | 1.6e-1 | - | 6.1e-2 | 0.97 (1.02) |
+| 1406 | 2.81 | | | 6.8e-2 | 0.98 (1.02) |
+| 1500 | 3.00 | | | 7.1e-2 | 0.99 (0.98) |
+| 1607 | 3.21 | | | 1.0e-1 | 1.04 (1.02) |
+
+At 1.73 Msym/s the firmware refuses the playback rate, so the ladder ends
+there with the link still locked. A blank is a decode not run. The
+sequence detector's 1.36 M capture took ADC RC 46: at RC 44 the tracker
+matched 59 of 1030 blocks, because 44 shares a factor of 44 with DAC RC
+33 times the 65536-symbol period.
+
+**The wire is not what fails; the eye looks better than the error rate
+because it is not what the decoder sees.** The live receiver's eye
+(`tools/pam4_link_plot.py`) is wide open at every rate up to 1.61 Msym/s,
+the 250-300 ns edge against a 622 ns symbol. But it is equivalent time:
+hundreds of thousands of symbols folded onto one, so every place in the
+symbol is filled. In real time a symbol gets one sample or none, at a
+place that drifts, and it is read cleanly only if that sample lands in
+its settled part.
+
+Measured on the kept cross captures, the clock from the tracker and the
+decisions from the sequence detector, each symbol classed by the best
+share of its own level any one of its samples carries:
+
+| ksym/s | samples a symbol | symbols with a settled sample: share, SER | symbols with only edge samples or none: share, SER | errors in the second class |
+|---|---|---|---|---|
+| 1000 | 1.02 | 0.87, 7e-5 | 0.13, 2.1e-2 | 98% |
+| 1250 | 0.82 | 0.64, 1.7e-4 | 0.36, 0.10-0.29 | 99.8% |
+
+The settled part is the symbol less about 8 ticks (180 ns) of edge, and
+the share of symbols that miss it is what that geometry predicts: at
+1 M, (44 - 38) / 44 = 0.14 against 0.13 measured. An edge sample is
+worth little because its value hangs on its exact time: on a full-scale
+rise the code climbs 160 codes a tick and the samples scatter 46 codes
+rms about the channel table, about 6 ns rms, which the eye cannot show
+on a 250 ns edge. How much of the 6 ns is the time base's fit and how
+much the converters' own jitter is not measured.
+
+So the link is error-free while every symbol is sure of a settled
+sample: the symbol less its edge at least one sample period, DAC RC - 8
+>= ADC RC. With ADC RC 44 or 46 that is DAC RC 52-54, 833-865 ksym/s,
+and the live ladder is error-free to 865 k and not at 938 k. A faster
+receiver, or a shorter edge (it is slew limited, so a smaller swing has
+one), moves the limit.
+Counting a code's overhead (`net_rate`), the live link carries most at
+1.07 Msym/s, about 2.0 Mb/s, against 1.73 Mb/s error-free at 865 k.
+
+### How the live receiver works
+
+Every stage is a fixed amount of numpy work per block, so the cost per
+sample does not grow with the run; the measured cost is in the table.
+
+| stage | how |
+|---|---|
+| clock | blind. A sample's distance from its nearest level, summed with a phasor at the symbol rate, points at the edges (the eye-closure line). Acquisition reads its phase over sixteen sub-blocks of 2^18 samples and the slope is the clock ratio; after that every 2^16-sample block is corrected by its own phase error and the rate by half of it, a second-order loop. On the board it held 3.50-3.61 ppm at every rate, the offline tracker's figure |
+| training | once, from the PRBS. A Viterbi on a blind table (levels joined by a 12-tick ramp) decides the first 2^18 samples, refits the table to its own decisions twice, and the PRBS is found where its recurrence holds and its prediction agrees; a wrong seed agrees on half the bits, so the bar is 0.62. 200 k symbols of regenerated PRBS train the table |
+| equalizer | the table: a sample's mean and spread at each one-tick place in its symbol for every (x[s-1], x[s]). A symbol starts 14 ticks before the eye-closure centre, so nothing in it moves towards the next symbol and x[s+1] is not needed: 16 cells a bin. It keeps learning from its decisions with a forgetting factor |
+| detection | a 4-state Viterbi, blocks of 1024 decisions run side by side, a batch every 2^18 samples (the decoder's latency, 0.26 s) |
+| checking | `host/prbs.py`'s checker, told only the polynomial; symbols decided while training are not counted |
+
+The capture is read on its own thread and only read there; the decoder
+runs behind a queue, and `behind` in each status line is how far behind
+the stream it is. A frame sequence gap is passed on as missing samples.
+The receiver's ADC RC is 44 or 46, whichever shares less with the DAC
+RC, because the clock recovery needs the samples to visit every place in
+the symbol.
 
 ## Noise on each path
 
@@ -92,3 +189,6 @@ two-board path needs DAC0 of each board on A0 of the other.
 | is the DAC0/DAC1 noise gap the probe? | the same ladder with the probes off, then swapped between the DACs |
 | how close can a phase-aware decoder get to 1 Msym/s? | the tracker gives each sample's place in its symbol; an equalizer indexed by it, or two interleaved receivers |
 | does PAM64-128 hold at 600 k? | the two missing rows |
+| how far does a faster receiver or a shorter edge take the live link? | a second receiving board interleaved; or the ladder at a smaller swing, whose slew-limited edge is shorter: the rule DAC RC - edge >= ADC RC predicts the error-free limit |
+| how much of an edge sample's 6 ns scatter is the time base and how much the converters? | the same fold on one board, one clock |
+| the offline sequence detector at 938 k-1.125 M and 1.36 M | `cross --from-raw` on kept captures |
