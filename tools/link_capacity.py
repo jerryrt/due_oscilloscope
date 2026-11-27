@@ -36,8 +36,7 @@ the edge's real shape, nothing assumed about it. A Viterbi then picks the
 symbol sequence that best explains all the samples, so a sample that
 lands in an edge is read as the mix of two symbols it is, not discarded.
 The timing is then refined against the decisions, block by block, and
-the detection redone. `--no-mlse` skips it; `--from-raw` decodes kept
-captures again without the boards.
+the detection redone. `--no-mlse` skips it.
 
 The equalizer trains on the first quarter of the sequence and is scored
 on the other three quarters, so a test symbol is never a training symbol.
@@ -914,8 +913,7 @@ def _last_row(text):
 
 
 def _play_and_capture(a, pam, raw_dir, me):
-    """Run `tx` and `rx` on their boards; (tx row, rx row), also kept in
-    raw_dir/pair.json so the captures can be decoded again with --from-raw."""
+    """Run `tx` and `rx` on their boards; (tx row, rx row)."""
     n_caps = a.runs + 1 + (0 if a.no_eye else 1)
     rx_s = n_caps * (a.seconds + RX_OVERHEAD_S) + RX_OVERHEAD_S
     tx_s = LEAD_S + rx_s + TX_MARGIN_S
@@ -944,9 +942,6 @@ def _play_and_capture(a, pam, raw_dir, me):
                 for c in rxr["captures"] if c["bad"]]
     if bad:
         raise SystemExit(f"cross run not usable ({raw_dir} kept): " + "; ".join(bad))
-    with open(os.path.join(raw_dir, "pair.json"), "w", encoding="utf-8",
-              newline="\n") as f:
-        json.dump([txr, rxr], f, default=str)
     return txr, rxr
 
 
@@ -956,13 +951,8 @@ def cmd_cross(a):
     me = os.path.abspath(__file__)
     for pam in a.pam:
         seq, levels, codes = _pattern(pam, a.swing_mv)
-        if a.from_raw:
-            raw_dir = a.from_raw
-            with open(os.path.join(raw_dir, "pair.json"), encoding="utf-8") as f:
-                txr, rxr = json.load(f)
-        else:
-            raw_dir = tempfile.mkdtemp(prefix="link-cross-", dir=a.raw_root)
-            txr, rxr = _play_and_capture(a, pam, raw_dir, me)
+        raw_dir = tempfile.mkdtemp(prefix="link-cross-", dir=a.raw_root)
+        txr, rxr = _play_and_capture(a, pam, raw_dir, me)
         _VIA.add(txr["via"])
         grids, clock, mlse = {"sinc": [], "nearest": []}, [], []
         for c in rxr["captures"]:
@@ -1016,7 +1006,7 @@ def cmd_cross(a):
                       "nonlinear": "nearest real sample",
                       "mlse": "every real sample, by its place in its symbol"},
             "results_by_grid": grid_summary}, arrays)
-        if not (a.keep_raw or a.from_raw):
+        if not a.keep_raw:
             shutil.rmtree(raw_dir)
 
 
@@ -1047,8 +1037,6 @@ def main(argv=None):
     ap.add_argument("--keep-raw", action="store_true")
     ap.add_argument("--no-mlse", action="store_true",
                     help="`cross`: skip the sequence detector")
-    ap.add_argument("--from-raw", help="`cross`: decode a kept raw directory "
-                    "again instead of running the boards (one --pam)")
     a = ap.parse_args(argv)
     if a.rc_adc is None:
         a.rc_adc = RC_RX if a.what in ("cross", "rx") else RC_ADC
