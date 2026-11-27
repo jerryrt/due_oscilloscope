@@ -134,6 +134,37 @@ sample: the symbol less its edge at least one sample period, DAC RC - 8
 and the live ladder is error-free to 865 k and not at 938 k. A faster
 receiver, or a shorter edge (it is slew limited, so a smaller swing has
 one), moves the limit.
+
+The live ladder with both converters' rates. Every RC counts 22.2 ns
+ticks (45 MHz); one PAM4 symbol is one DAC update and carries 2 bits.
+"Can miss" is the share of symbols whose settled part, DAC RC - 8 ticks,
+is shorter than the ADC's sample interval, (ADC RC - (DAC RC - 8)) /
+ADC RC:
+
+| DAC RC | DAC, ksym/s | ADC RC | ADC, ksa/s | samples a symbol | Mb/s | can miss | BER, live | bits checked |
+|---|---|---|---|---|---|---|---|---|
+| 90 | 500 | 44 | 1023 | 2.05 | 1.00 | 0 | 0 | 1.46e7 |
+| 75 | 600 | 44 | 1023 | 1.70 | 1.20 | 0 | 0 | 1.77e7 |
+| 64 | 703 | 46 | 978 | 1.39 | 1.41 | 0 | 0 | 2.07e7 |
+| 60 | 750 | 46 | 978 | 1.30 | 1.50 | 0 | 0 | 2.23e7 |
+| 56 | 804 | 46 | 978 | 1.22 | 1.61 | 0 | 0 | 2.39e7 |
+| 52 | 865 | 46 | 978 | 1.13 | 1.73 | 0 | 0 | 2.58e7 |
+| 48 | 938 | 46 | 978 | 1.04 | 1.88 | 0.13 | 5.2e-4 | 2.79e7 |
+| 45 | 1000 | 44 | 1023 | 1.02 | 2.00 | 0.14 | 1.1e-3 | 2.96e7 |
+| 42 | 1071 | 44 | 1023 | 0.95 | 2.14 | 0.23 | 6.1e-3 | 3.18e7 |
+| 40 | 1125 | 46 | 978 | 0.87 | 2.25 | 0.30 | 2.1e-2 | 3.37e7 |
+| 36 | 1250 | 46 | 978 | 0.78 | 2.50 | 0.39 | 4.3e-2 | 3.75e7 |
+| 33 | 1364 | 46 | 978 | 0.72 | 2.73 | 0.46 | 6.1e-2 | 4.10e7 |
+| 32 | 1406 | 46 | 978 | 0.70 | 2.81 | 0.48 | 6.8e-2 | 4.23e7 |
+| 30 | 1500 | 44 | 1023 | 0.68 | 3.00 | 0.50 | 7.1e-2 | 4.48e7 |
+| 28 | 1607 | 46 | 978 | 0.61 | 3.21 | 0.57 | 1.0e-1 | 4.78e7 |
+
+Errors begin exactly where "can miss" leaves zero: **the limit of the
+live link is the receiver's sample rate and where its free-running
+samples land, not the wire.** linux-x1, 2026-11-26, image a8e20973 on
+both boards, a x1 scope probe on each DAC0, 15 s a rate,
+`records/link/pam4-live-linux-x1.jsonl`.
+
 Counting a code's overhead (`net_rate`), the live link carries most at
 1.07 Msym/s, about 2.0 Mb/s, against 1.73 Mb/s error-free at 865 k.
 
@@ -189,6 +220,7 @@ two-board path needs DAC0 of each board on A0 of the other.
 | is the DAC0/DAC1 noise gap the probe? | the same ladder with the probes off, then swapped between the DACs |
 | how close can a phase-aware decoder get to 1 Msym/s? | the tracker gives each sample's place in its symbol; an equalizer indexed by it, or two interleaved receivers |
 | does PAM64-128 hold at 600 k? | the two missing rows |
+| does steering the receiver's sampling moment to mid-symbol make 1 Msym/s error-free? | a host-driven phase trim of the receiver's ADC timer (firmware, every track): one sample a symbol, each in the settled part, leaves "can miss" at zero up to 1.02 Msym/s |
 | how far does a faster receiver or a shorter edge take the live link? | a second receiving board interleaved; or the ladder at a smaller swing, whose slew-limited edge is shorter: the rule DAC RC - edge >= ADC RC predicts the error-free limit |
 | how much of an edge sample's 6 ns scatter is the time base and how much the converters? | the same fold on one board, one clock |
 | the offline sequence detector at 938 k-1.125 M and 1.36 M | `cross --from-raw` on kept captures |
