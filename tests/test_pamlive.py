@@ -1,0 +1,137 @@
+"""The PRBS, its checker and the live PAM4 receiver, against streams
+built here: a source with its own drifting clock and a known sequence."""
+import os
+import sys
+
+import numpy as np
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+for sub in ("host", "tools"):
+    sys.path.insert(0, os.path.join(ROOT, sub))
+import pam4_link  # noqa: E402
+import pamlive  # noqa: E402
+import prbs  # noqa: E402
+
+
+@pytest.mark.parametrize("n", [7, 13, 15])
+def test_the_fast_generator_is_the_shift_register(n):
+    taps = prbs.TAPS[n]
+    b = [1] * n
+    for k in range(n, 3 << n):
+        v = 0
+        for t in taps:
+            v ^= b[k - t]
+        b.append(v)
+    fast = prbs.bits(n, 3 << n)
+    assert np.array_equal(fast, np.array(b, np.uint8))
+    p = (1 << n) - 1
+    assert np.array_equal(fast[:p], fast[p:2 * p])
+    assert fast[:p].sum() == 1 << (n - 1)          # 2^(n-1) ones a period
+
+
+def test_pam4_symbols_are_gray_pairs_of_the_bits():
+    lev = prbs.pam4(7)
+    assert len(lev) == 127
+    b = prbs.bits(7, 254)
+    assert np.array_equal(prbs.to_bits(lev), b)
+
+
+def test_the_checker_counts_injected_errors_from_any_start():
+    b = prbs.bits(15, 600_000)[4321:].copy()
+    b[::997] ^= 1
+    c = prbs.Checker(15)
+    c.feed(b[:12345])
+    c.feed(b[12345:])
+    c.flush()
+    assert c.losses == 0
+    assert c.checked > 590_000
+    assert c.errors / c.checked == pytest.approx(1 / 997, rel=0.03)
+
+
+def test_the_checker_resynchronises_after_a_slip():
+    """A slip costs the window it lands in: counted if under LOSS_SHARE of
+    it is wrong, dropped as a lost lock otherwise, never more."""
+    b = prbs.bits(15, 400_000)
+    slipped = np.concatenate([b[:200_000], b[200_011:]])   # 11 bits lost
+    c = prbs.Checker(15)
+    c.feed(slipped)
+    c.flush()
+    assert c.losses == 1
+    assert c.errors <= prbs.Checker.LOSS_SHARE * prbs.Checker.LOSS_WINDOW
+    assert c.checked > 380_000
+
+
+def _run(rc_dac, blocks=24, n=15, rx_n=None, ppm=-3.6):
+    """A synthetic stream of `blocks` loop blocks (2^16 samples each),
+    decoded in reads smaller than a block."""
+    rc_adc = pam4_link.pick_rc_adc(rc_dac)
+    span = blocks * pamlive.TRACK_SAMPLES * rc_adc / pam4_link.TC_HZ
+    y = pam4_link.synthetic(rc_dac, rc_adc, span, n, ppm=ppm)
+    sess = pam4_link.Session(rc_dac, rc_adc, rx_n or n)
+    step = 2032 * 8                        # reads smaller than a loop block
+    for i in range(0, len(y), step):
+        sess.feed(y[i:i + step], np.arange(i, min(i + step, len(y))))
+    sess.finish()
+    return sess
+
+
+def test_the_receiver_decodes_a_drifting_clock_it_was_not_told():
+    """1 Msym/s on a 1.02 Msps receiver: about one sample a symbol. The
+    source runs 3.6 ppm slow and bows 40 ticks over the run; the receiver
+    knows neither, nor the levels, the delay or where the PRBS starts."""
+    s = _run(45)
+    assert s.rx.stage == "run"
+    assert s.chk.losses == 0
+    assert s.chk.checked > 2_000_000
+    assert s.chk.errors == 0
+    # the source tick a receiver sample spans: 3.6 ppm, plus the bow's
+    # slope at the end of the run, -160 ticks over the run
+    n = 24 * pamlive.TRACK_SAMPLES
+    truth = 3.6 - 160 / (n * 44.0) * 1e6
+    assert s.status()["clock_ppm"] == pytest.approx(truth, abs=0.4)
+
+
+def test_the_receiver_decodes_with_fewer_samples_than_symbols():
+    """1.25 Msym/s on a 0.98 Msps receiver: a fifth of the symbols have
+    no sample, and the blind bootstrap must still find the PRBS."""
+    s = _run(36)
+    assert s.chk.losses == 0
+    assert s.chk.checked > 2_500_000
+    assert s.chk.ber < 1e-4
+
+
+def test_the_wrong_prbs_is_never_trained_on():
+    """Told PRBS-13 while the source plays PRBS-15, the receiver must
+    refuse to train rather than learn a table from the wrong truth."""
+    with pytest.raises(pamlive.LinkError):
+        _run(90, blocks=16, n=15, rx_n=13)
+
+
+def test_the_receiver_keeps_up_with_its_own_cost():
+    """The per-sample cost stays well inside a 1.02 Msps budget once the
+    one-time bootstrap is behind it (a slow CI host gets 3x headroom)."""
+    s = _run(45, blocks=48)
+    assert s.status()["us_per_sample"] < 3 * 44 / 45
+
+
+def test_a_seed_that_does_not_predict_is_refused():
+    """A short stretch that obeys the recurrence by accident - here 40
+    symbols of real PRBS-15 among random ones - is a candidate seed, and
+    must be refused when what it predicts disagrees with what follows."""
+    rng = np.random.default_rng(9)
+    lev = rng.integers(0, 4, 100_000)
+    lev[50_000:50_040] = prbs.pam4(15)[:40]
+    rx = pamlive.Receiver(90, 44, 15)
+    with pytest.raises(pamlive.LinkError, match="agrees on 0.5"):
+        rx._sync(0, lev)
+
+
+def test_the_bootstrap_refits_lift_the_first_decisions():
+    """At 1.36 Msym/s on 0.98 Msps, 28% of symbols have no sample. The
+    blind table refitted to its own decisions predicts the PRBS from its
+    seed on 0.89 of the bits; the blind ramp alone, unrefitted, on 0.79.
+    On the board the unrefitted kind of start found no seed at all above
+    1.1 Msym/s."""
+    s = _run(33)
+    assert s.rx.report["sync"]["agree"] >= 0.85
