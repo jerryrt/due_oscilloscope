@@ -244,7 +244,14 @@ anchors is now compiled by numba (`host/pamlive_jit.py`), with the same
 decisions to the symbol, and the decoder's steady cost on the synthetic
 stream fell from 0.53-1.77 us a sample to 0.20-0.59: PAM4 at 1 M 0.20,
 PAM16 at 1 M 0.28, PAM64 at 1 M 0.42 and at 1.25 M 0.59, against a
-budget of 0.98-1.02. A free symbol above 8 levels is searched over five candidate
+budget of 0.98-1.02. On the boards the rates that had fallen behind now keep up,
+with the same error rates: PAM16 at 1 M 0.35 us a sample (BER 1.6e-2),
+PAM64 at 804 k, 865 k and 1 M 0.51-0.55 (4.8e-4, 1.2e-2, 5.0e-2), never
+more than 0.9 s behind. The compiled search releases the interpreter
+lock (`nogil`) and is compiled before the stream opens: holding the lock,
+it stalled the thread that reads the port once a batch and the receiving
+board overran its ADC ring 54-59 times in 15 s
+(`records/link/pam-live-VOID-linux-x1.jsonl`). A free symbol above 8 levels is searched over five candidate
 levels, centred by inverting the table (its own last sample along the
 new level, or the next symbol's first sample along the old one): a
 slice of an edge sample lands between the two levels, and centring on
