@@ -11,9 +11,11 @@
 # and a device answers (requirements-cuda.txt), and nothing here installs that.
 numpy==2.3.5
 
-# numba compiles the live PAM receiver's search between anchors
-# (host/pamlive_jit.py); the owner admitted it on 2026-11-27 as the one
-# compiled path, with the numpy search kept as its oracle in the tests and
-# as the path where numba is absent. 0.68.1 has wheels for Python 3.10 to
+# numba was admitted by the owner on 2026-11-27 for the live PAM receiver's
+# compiled sequence search. The streaming receiver replaced that search and
+# nothing imports numba now; it stays pinned, as in the image's r3, for
+# compiling the decode (docs/link-capacity.md, the link's delay). A compiled
+# path keeps its numpy version as its oracle in the tests and as the path
+# where numba is absent. 0.68.1 has wheels for Python 3.10 to
 # 3.14 and brings llvmlite, so it needs no compiler on any bench.
 numba==0.68.1

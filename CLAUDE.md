@@ -886,14 +886,17 @@ ruling, 2026-11-10): heavy computation on the host, anything that loops
 over samples or bins, is written as numpy array operations, and when
 such a version reproduces the loop it replaces, the loop is deleted
 rather than kept as a fallback. A test that cannot import numpy fails;
-it does not skip. **numba is admitted for one compiled path** (owner's ruling,
-2026-11-27): the live PAM receiver's search between anchors,
-`host/pamlive_jit.py`. numpy held it at about 0.9 us a sample against a
-1 us budget, and numba took it to 0.2-0.6. There the numpy version is
-kept, as the oracle a test holds the compiled one to (identical
-decisions) and as the path where numba is absent - the same shape as
-`host/dsp_cuda.py` against `host/dsp.py`. It is not licence to compile
-anything else without asking. What replaces the loop as the oracle is ground truth
+it does not skip. **numba is admitted, and nothing uses it now** (owner's ruling,
+2026-11-27). It was admitted for the live PAM receiver's sequence
+search, which numpy held at about 0.9 us a sample against a 1 us budget
+and numba took to 0.2-0.6; the streaming receiver replaced that search
+and keeps up in numpy, and the compiled module went with it. The pin
+stays in the image because compiling the decode is the open lever on
+the link's delay (`docs/link-capacity.md`). A compiled path keeps its
+numpy version, as the oracle a test holds it to and as the path where
+numba is absent - the shape of `host/dsp_cuda.py` against
+`host/dsp.py`. The admission is not licence to compile anything else
+without asking. What replaces the loop as the oracle is ground truth
 the test builds - known edge positions, known levels, the codes put into
 a stream. The old rule was always "a fact about the code, not a rule new
 code inherits".
