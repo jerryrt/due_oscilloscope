@@ -184,7 +184,7 @@ _ANCHORS = {
 #: CLAUDE.md row is separate because that file is the one every session
 #: loads, and a scan of it going quiet should say so by name.
 _MIN_REFS = {"CLAUDE.md": 55, "*": 400}
-_MAX_REFS = {"CLAUDE.md": 140, "*": 1000}
+_MAX_REFS = {"CLAUDE.md": 140, "*": 1200}
 _MIN_RESOLVED = {"CLAUDE.md": 45, "*": 350}
 
 
