@@ -5,7 +5,7 @@
 #
 # Builds the Dockerfile from nothing under the tag due-build:<xpack>-rverify,
 # then builds all three tracks with it and with the reference (default: the
-# current revision in image-revisions.json) and compares the firmware
+# current revision's pushed digest in image-revisions.json) and compares the firmware
 # bytes. Byte-identical firmware is the property the image exists to give;
 # an image hash is reported but decides nothing, because two builds of one
 # recipe need not agree on layer hashes.
@@ -20,7 +20,9 @@ set -uo pipefail
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 manifest() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$here/image-revisions.json" "$1"; }
 xpack=$(manifest xpack)
-ref=${1:-due-build:$xpack-r$(manifest current)}
+current=$(manifest current)
+digest=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["revisions"][sys.argv[2]].get("digest", ""))' "$here/image-revisions.json" "$current")
+ref=${1:-$(manifest registry)@$digest}
 cand=due-build:$xpack-rverify
 bins=(build/track_b_bringup.bin build-a/track_a_bringup.bin build-c/track_c_bringup.bin)
 

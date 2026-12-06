@@ -1,7 +1,11 @@
 #!/bin/bash
-# Build the pinned image. Local only - there is no registry and nothing
-# is pushed, so "same image" across benches is not a claim this makes;
-# "same pinned inputs" is, and that is what the Dockerfile carries.
+# Build the pinned image from its recipe. A bench does not need to: run.sh
+# pulls the current revision from the registry by digest (D5). This is for
+# a new revision, which docker/push-image.sh then pushes, and for a bench
+# that cannot reach the registry, which then names the local tag in
+# DUE_BUILD_IMAGE. Two builds of one recipe give the same firmware, not
+# the same image ID: "same image" across benches is the registry's claim,
+# "same pinned inputs" is this file's.
 #
 # The tag is <xpack>-r<revision>. The compiler is the thing an image is
 # chosen for, and the revision says which build of the recipe around it:

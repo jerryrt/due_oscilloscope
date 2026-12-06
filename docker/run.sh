@@ -48,12 +48,51 @@ set -euo pipefail
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 repo=$(dirname -- "$here")
 manifest() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$here/image-revisions.json" "$1"; }
-image=${DUE_BUILD_IMAGE:-due-build:$(manifest xpack)-r$(manifest current)}
+# THE IMAGE OF RECORD IS A DIGEST IN THE REGISTRY (D5). The current
+# revision's row in image-revisions.json names the digest it was pushed
+# as; this pulls it if it is not here and refuses an image that is not
+# that manifest. DUE_BUILD_IMAGE names a local image instead - a rebuild
+# when the registry is out of reach, the rverify candidate - skips the
+# digest checks and is recorded as it was named, so a row built that way
+# carries a tag where a pinned one carries registry@digest. The recipe
+# check below applies to both. DUE_BUILD_DIGEST overrides the digest so
+# a test can prove the refusal.
+current=$(manifest current)
+local_tag="due-build:$(manifest xpack)-r$current"
+pinned=0
+if [ -n "${DUE_BUILD_IMAGE:-}" ]; then
+    image=$DUE_BUILD_IMAGE
+else
+    digest=${DUE_BUILD_DIGEST:-$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["revisions"][sys.argv[2]].get("digest", ""))' "$here/image-revisions.json" "$current")}
+    if [ -z "$digest" ]; then
+        echo "revision r$current has no pushed digest in image-revisions.json" >&2
+        echo "push it:  docker/push-image.sh" >&2
+        exit 2
+    fi
+    registry=$(manifest registry)
+    image="$registry@$digest"
+    pinned=1
+fi
 
 if ! docker image inspect "$image" >/dev/null 2>&1; then
-    echo "no such image: $image" >&2
-    echo "build it:  docker/build-image.sh" >&2
-    exit 2
+    if [ "$pinned" = 1 ]; then
+        echo "pulling $image" >&2
+        docker pull --quiet "$image" >/dev/null || {
+            echo "cannot pull $image (docker login ${registry%%/*}?)" >&2
+            echo "offline:  docker/build-image.sh, then DUE_BUILD_IMAGE=$local_tag docker/run.sh ..." >&2
+            exit 2; }
+    else
+        echo "no such image: $image" >&2
+        echo "build it:  docker/build-image.sh" >&2
+        exit 2
+    fi
+fi
+if [ "$pinned" = 1 ]; then
+    # the digest is the identity: the image must really be that manifest
+    if ! docker image inspect "$image" --format '{{range .RepoDigests}}{{println .}}{{end}}' | grep -qxF "$image"; then
+        echo "image $image is not the pinned digest $digest" >&2
+        exit 2
+    fi
 fi
 
 # THE IMAGE MUST BE THE ONE THIS TREE'S DOCKERFILE DESCRIBES. It carries
@@ -89,9 +128,9 @@ fi
 # points the Track A build at the SAM core. Equal across all four builds
 # above, and it moves when the recipe's content does.
 #
-# The image is not pulled from a registry yet (D5), so neither value
-# is a registry digest and this one is not called one. It is a hash over what `docker image inspect`
-# chose to print, so it inherits docker's choices - the same caveat that
+# Neither is the registry digest either. That one is in the image's
+# name when it was pulled pinned, and it names the manifest as pushed;
+# this is a hash over what `docker image inspect` chose to print, so it inherits docker's choices - the same caveat that
 # `layout` carries about `nm` - and it compares within a bench with
 # certainty and across benches only as far as their docker agrees.
 image_id=$(docker image inspect "$image" --format '{{.Id}}')

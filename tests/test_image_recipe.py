@@ -110,6 +110,8 @@ STUB = """#!/bin/bash
 case "$*" in
   *'index .Config.Labels'*) cat "$STUB_DIR/label"; echo ;;
   *'{{.Id}}'*) echo sha256:feed ;;
+  *RepoDigests*) cat "$STUB_DIR/repodigests" 2>/dev/null ;;
+  pull*) [ -e "$STUB_DIR/pullable" ] || exit 1; touch "$STUB_DIR/present" ;;
   *RootFS*) echo layer ;;
   "image inspect"*) [ -e "$STUB_DIR/present" ] || exit 1 ;;
   *) exit 0 ;;
@@ -117,7 +119,8 @@ esac
 """
 
 
-def _launch(dockerdir, tmp_path, image, label=None, present=True):
+def _launch(dockerdir, tmp_path, image, label=None, present=True,
+            repodigests=None, pullable=False, extra=None):
     stub = tmp_path / "bin"
     stub.mkdir(exist_ok=True)
     s = stub / "docker"
@@ -128,8 +131,16 @@ def _launch(dockerdir, tmp_path, image, label=None, present=True):
     (state / "label").write_text(label or "", encoding="utf-8")
     if present:
         (state / "present").write_text("", encoding="utf-8")
+    if repodigests is not None:
+        (state / "repodigests").write_text(repodigests + "\n", encoding="utf-8")
+    if pullable:
+        (state / "pullable").write_text("", encoding="utf-8")
     env = dict(os.environ, PATH=f"{stub}:{os.environ['PATH']}",
                STUB_DIR=str(state), DUE_BUILD_IMAGE=image)
+    env.pop("DUE_BUILD_DIGEST", None)
+    if image is None:
+        env.pop("DUE_BUILD_IMAGE")
+    env.update(extra or {})
     return subprocess.run(["bash", str(dockerdir / "run.sh"), "true"],
                           capture_output=True, text=True, env=env, cwd=REPO)
 
@@ -160,3 +171,58 @@ def test_run_refuses_a_missing_image(dockerdir, tmp_path):
     r = _launch(dockerdir, tmp_path, "due-build:x-r9", present=False)
     assert r.returncode == 2
     assert "no such image" in r.stderr
+
+
+# -- the pinned image (D5) -------------------------------------------------
+
+def _pinned():
+    manifest = json.loads(_text("image-revisions.json"))
+    row = manifest["revisions"][str(manifest["current"])]
+    return manifest["registry"] + "@" + row["digest"]
+
+
+def test_the_current_revision_is_pinned_by_digest():
+    manifest = json.loads(_text("image-revisions.json"))
+    row = manifest["revisions"][str(manifest["current"])]
+    assert re.fullmatch(r"sha256:[0-9a-f]{64}", row["digest"])
+    assert manifest["registry"].endswith("/due-build")
+
+
+def test_run_uses_the_pinned_digest_by_default(dockerdir, tmp_path):
+    ref = _pinned()
+    r = _launch(dockerdir, tmp_path, None, label=_recipe(dockerdir),
+                repodigests=ref)
+    assert r.returncode == 0, r.stderr
+
+
+def test_run_pulls_the_pinned_digest_when_absent(dockerdir, tmp_path):
+    ref = _pinned()
+    r = _launch(dockerdir, tmp_path, None, label=_recipe(dockerdir),
+                present=False, pullable=True, repodigests=ref)
+    assert r.returncode == 0, r.stderr
+    assert "pulling " + ref in r.stderr
+
+
+def test_run_refuses_when_the_pull_fails(dockerdir, tmp_path):
+    r = _launch(dockerdir, tmp_path, None, label=_recipe(dockerdir),
+                present=False)
+    assert r.returncode == 2
+    assert "cannot pull" in r.stderr and "DUE_BUILD_IMAGE=" in r.stderr
+
+
+def test_run_refuses_an_image_that_is_not_the_pinned_manifest(dockerdir, tmp_path):
+    other = "sha256:" + "1" * 64
+    r = _launch(dockerdir, tmp_path, None, label=_recipe(dockerdir),
+                repodigests=_pinned(), extra={"DUE_BUILD_DIGEST": other})
+    assert r.returncode == 2
+    assert "is not the pinned digest" in r.stderr
+
+
+def test_run_refuses_a_revision_with_no_pushed_digest(dockerdir, tmp_path):
+    p = dockerdir / "image-revisions.json"
+    m = json.loads(p.read_text(encoding="utf-8"))
+    del m["revisions"][str(m["current"])]["digest"]
+    p.write_text(json.dumps(m), encoding="utf-8")
+    r = _launch(dockerdir, tmp_path, None, label=_recipe(dockerdir))
+    assert r.returncode == 2
+    assert "no pushed digest" in r.stderr

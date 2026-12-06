@@ -1740,7 +1740,8 @@ the other, with the same commands and output format.
 
 A bench installs no firmware toolchain. It needs a container runtime
 for `docker/run.sh` - a native daemon, colima, or Docker in WSL2 - and
-`docker/build-image.sh` once, plus the venv, `bossac`, and ARM binutils
+a `docker login` to the registry once, which `run.sh` pulls the pinned
+image from, plus the venv, `bossac`, and ARM binutils
 to read an image into the flash log. `docs/build-container.md` has the
 runtimes.
 

@@ -2,6 +2,7 @@
   "xpack": "15.2.1-1.1",
   "current": 2,
   "legacy": "due-build:15.2.1-1.1",
+  "registry": "dcr.ca2324.servep2p.com:8443/due-scope/due-build",
   "revisions": {
     "1": {
       "date": "2026-11-06",
@@ -17,7 +18,8 @@
       "snapshot": "20260901T000000Z",
       "recipe": "c38e3f8a31d9c44fcd5e8758bc434b0655700860bafc297009013258bc34cd8b",
       "content": "ba4f277ee716545a7cdd5f665d0d5d9bab60a6e4fecfef41d41712dccdfc97ac",
-      "note": "adds numpy 2.3.5 to the suite's venv, which the host code now requires; nothing else changes. Built on linux-x1 and on montreal5 with the same recipe hash. verify-image.sh against r1 cannot run once the recipe changes (run.sh refuses r1 for the new tree), so the comparison was made with a worktree at the commit before the change, built with r1, against the new tree built with r2, on both benches: sizes equal (track B 41,208, A 59,400, C 46,284 bytes) and 14 differing bytes per track, which are the two 7-character commit hashes of the build identity and nothing else. verify-image.sh of r2 against a from-scratch rebuild passes (3 images byte-identical) and run-ci.sh passes. Accepted by the owner on 2026-11-10"
+      "note": "adds numpy 2.3.5 to the suite's venv, which the host code now requires; nothing else changes. Built on linux-x1 and on montreal5 with the same recipe hash. verify-image.sh against r1 cannot run once the recipe changes (run.sh refuses r1 for the new tree), so the comparison was made with a worktree at the commit before the change, built with r1, against the new tree built with r2, on both benches: sizes equal (track B 41,208, A 59,400, C 46,284 bytes) and 14 differing bytes per track, which are the two 7-character commit hashes of the build identity and nothing else. verify-image.sh of r2 against a from-scratch rebuild passes (3 images byte-identical) and run-ci.sh passes. Accepted by the owner on 2026-11-10",
+      "digest": "sha256:43925ce903eb293d8dbe9d333a8143a2dc80567d526a651b74752a0919ff1689"
     }
   }
 }
