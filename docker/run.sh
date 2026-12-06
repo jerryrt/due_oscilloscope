@@ -89,8 +89,8 @@ fi
 # points the Track A build at the SAM core. Equal across all four builds
 # above, and it moves when the recipe's content does.
 #
-# D5 takes no registry, so neither value is a registry digest and this
-# one is not called one. It is a hash over what `docker image inspect`
+# The image is not pulled from a registry yet (D5), so neither value
+# is a registry digest and this one is not called one. It is a hash over what `docker image inspect`
 # chose to print, so it inherits docker's choices - the same caveat that
 # `layout` carries about `nm` - and it compares within a bench with
 # certainty and across benches only as far as their docker agrees.
