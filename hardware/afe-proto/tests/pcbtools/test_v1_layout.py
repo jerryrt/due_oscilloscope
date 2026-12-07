@@ -18,7 +18,7 @@ def test_the_layout_config_differs_from_v1_only_in_its_outlines():
     assert v1_layout.OUTLINE != v1.OUTLINE and sorted(v1_layout.OUTLINE) == sorted(v1.OUTLINE)
     for k in ('BLOCK', 'TEST_BLOCKS', 'TP_NETS', 'ANALOG_FENCE', 'EDGE_BLOCK', 'LR_HUNDREDS'):
         assert getattr(v1_layout, k) == getattr(v1, k), k
-    assert v1_layout.OUTLINE['SCOPE'][:2] == [(64.3, 33.9, 92.0, 46.4), (75.5, 22.4, 92.0, 32.0)]          # CH1 and CH2, two rectangles of one block
+    assert v1_layout.OUTLINE['SCOPE'][:2] == [(64.3, 33.842, 92.058, 46.4), (75.583, 22.4, 92.058, 32.0)]          # CH1 and CH2, two rectangles of one block
 
 
 @pytest.mark.pcbnew

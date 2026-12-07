@@ -1,5 +1,5 @@
 {
- "zip_sha256": "6be31ffd047ddcd4b6f509ad119aaf3cc7fc87388c44bf2e0f075cba88036cac",
+ "zip_sha256": "7107be98345f863a73c8eeab16cffa8fe491c05a5a1a1795e42fa9ff16a9abaf",
  "members": [
   {
    "name": "COPPIA-AFE-2-REVA-B_Cu.gbl",
@@ -38,8 +38,8 @@
   },
   {
    "name": "COPPIA-AFE-2-REVA-F_Silkscreen.gto",
-   "size": 251828,
-   "sha256": "ffd65447ddce2da09f0600cce479c42f61d9a37f0cf0afc55cd606c9ce4a5af5"
+   "size": 255654,
+   "sha256": "7bc2039b5b89c70aeaf6de771f681d4e359cc0e8301a314720da3821cac4a18f"
   },
   {
    "name": "COPPIA-AFE-2-REVA-NPTH.drl",

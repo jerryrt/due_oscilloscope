@@ -466,6 +466,7 @@ def lr9(b, cfg):
 
 # ----------------------------------------------------------------------------------------------------- LR-11
 from pcbkit.rules import _box_corners, _convex_gap, _label_boxes      # noqa: E402,F401  (pinlabels reads them from here)
+from pcbkit import silk as _silk                                        # noqa: E402
 from pcbkit.outlines import in_rects as _in_rects                      # noqa: E402,F401
 
 _LR11_NAMES = ('BLOCK', 'OUTLINE', 'OUTLINE_STRAYS', 'EDGE_BLOCK', 'BLOCK_OVERRIDE', 'SHARED_PARTS', 'SHARED_MARGIN', 'TEST_BLOCKS', 'TP_NETS',
@@ -550,6 +551,12 @@ def lr11(b, cfg, report=None):
         if getattr(cfg, 'ARROWS', None):
             bad.append(f'{len(cfg.ARROWS)} arrows in the config: board silk carries no arrows')
         nid = ', identity silk'
+    stroke = getattr(cfg, 'SILK_STROKE_MIN', None)       # the board house's least silk line (docs/jlcpcb.md); the silk-to-pad half is the board's .kicad_dru, judged by LR-10
+    _board = str(getattr(b, 'path', ''))
+    if stroke and _board.endswith('.kicad_pcb') and os.path.isfile(_board):
+        thin = _silk.thin_strokes(open(_board).read(), stroke)
+        if thin:
+            bad.append(f'{len(thin)} silk strokes under {stroke} mm: ' + ', '.join(thin[:4]))
     names = set(b.t_text)
     for w in cfg.SILK_WORDS:
         if w not in names:

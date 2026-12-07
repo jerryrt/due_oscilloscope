@@ -102,6 +102,7 @@ the integrated layout, whose `OUTLINE` comes from `v2/layout/outlines.py`, the t
 
 | field | type | v2_layout | used by |
 |---|---|---|---|
+| `SILK_STROKE_MIN` | mm | `0.15` | LR-11: no printed silk line or text stroke is thinner (`pcbkit.silk`, read from the board file). The 0.15 mm silk-to-pad clearance is not here: it is the rule in the board's `.kicad_dru`, which LR-10 and the board editor apply. A date on the silk (`DATE`, `IDENT['date']`) is part of the identity check |
 | `SHARED_PARTS` | `{ref: home block}` | `{'U101': 'CH1'}` | LR-11 membership. A part that straddles two outlines (U101 is one dual op-amp serving CH1 and CH2, sitting on the fence between them; its designator says CH1 and both halves are labelled) is required inside its HOME outline and is not counted as an extra part in any other. Declared, so that it does not pass or fail by where the edge happens to fall |
 | `SHARED_MARGIN` | mm | `0.25` | the home outline is widened by this for a shared part (its centre sits on the outline's edge) |
 | `DESIGNATOR_GAP_MIN` | mm | `0.8` | LR-11 legibility: two visible silk designators are at least this far apart, edge to edge (boxes below) |

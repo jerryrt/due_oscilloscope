@@ -1,5 +1,5 @@
-"""Put the board's identity on the v2 silk from the configuration (pcbtools/boards/v2.py: NAME, ID_LINE, SN_LABEL, JLC_ORDER_TEXT, IDENT):
-the name, the model and revision line, the S/N label and its filled box on F.SilkS, the board house's order-number text mirrored on B.SilkS.
+"""Put the board's identity on the v2 silk from the configuration (pcbtools/boards/v2.py: NAME, ID_LINE, SN_LABEL, JLC_ORDER_TEXT, DATE, IDENT):
+the name, the model and revision line, the S/N label, the date and the filled S/N box on F.SilkS, the board house's order-number text mirrored on B.SilkS.
 
     python3 v2/layout/place_identity.py BOARD.kicad_pcb [--write OUT.kicad_pcb] [--check]
 
@@ -45,11 +45,12 @@ def _box(x0, y0, x1, y1):
 def items():
     I = cfg.IDENT
     return [_text(cfg.NAME, *I['name'], 'F.SilkS'), _text(cfg.ID_LINE, *I['line'], 'F.SilkS'), _text(cfg.SN_LABEL, *I['sn_label'], 'F.SilkS'),
+            _text(cfg.DATE, *I['date'], 'F.SilkS'),
             _box(*I['sn_box']), _text(cfg.JLC_ORDER_TEXT, *I['jlc'], 'B.SilkS')]
 
 
 def apply(text):
-    words = {cfg.NAME, cfg.ID_LINE, cfg.SN_LABEL, cfg.JLC_ORDER_TEXT}
+    words = {cfg.NAME, cfg.ID_LINE, cfg.SN_LABEL, cfg.DATE, cfg.JLC_ORDER_TEXT}
     def drop(m):
         b = m.group(0)
         if b.startswith('\n\t(gr_text'):

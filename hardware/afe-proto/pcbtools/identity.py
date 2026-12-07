@@ -1,5 +1,5 @@
 """The board's printed identity (docs/afe.md D29): the silk must carry exactly NAME, ID_LINE (MODEL and REV) and the S/N label from the
-config, once each, an S/N box, and on the bottom the board house's order-number text.  Reads the .kicad_pcb text, no pcbnew."""
+config, once each, the DATE, an S/N box, and on the bottom the board house's order-number text.  Reads the .kicad_pcb text, no pcbnew."""
 import re
 
 
@@ -30,7 +30,8 @@ def findings(txt, cfg):
     bad = []
     T = _texts(txt)
     for what, word, layer, h in (('name', cfg.NAME, 'F.SilkS', cfg.IDENT['name'][2]), ('model and revision', cfg.ID_LINE, 'F.SilkS', cfg.IDENT['line'][2]),
-                                 ('S/N label', cfg.SN_LABEL, 'F.SilkS', cfg.IDENT['sn_label'][2]), ('order number', cfg.JLC_ORDER_TEXT, 'B.SilkS', cfg.IDENT['jlc'][2])):
+                                 ('S/N label', cfg.SN_LABEL, 'F.SilkS', cfg.IDENT['sn_label'][2]), ('order number', cfg.JLC_ORDER_TEXT, 'B.SilkS', cfg.IDENT['jlc'][2]),
+                                 ('date', cfg.DATE, 'F.SilkS', cfg.IDENT['date'][2])):
         hit = [t for t in T if t[0] == word and t[1] == layer]
         if len(hit) != 1:
             bad.append(f'{what} {word!r}: {len(hit)} on {layer}, wanted exactly 1')
@@ -40,6 +41,8 @@ def findings(txt, cfg):
     for t, lay, h in T:
         if lay == 'F.SilkS' and re.search(r'\bREV\b', t) and t != cfg.ID_LINE:
             bad.append(f'a revision line {t!r} other than {cfg.ID_LINE!r}')
+    if not re.fullmatch(r'20\d\d-(0[1-9]|1[0-2])', cfg.DATE):
+        bad.append(f'date {cfg.DATE!r} is not YYYY-MM')
     x0, y0, x1, y1 = cfg.IDENT['sn_box']
     if not any(abs(w - (x1 - x0)) < 1e-6 and abs(h - (y1 - y0)) < 1e-6 for w, h in _boxes(txt)):
         bad.append(f'no filled S/N box of {x1 - x0:g} x {y1 - y0:g} mm on F.SilkS')

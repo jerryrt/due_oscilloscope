@@ -22,7 +22,7 @@ WSON12 = 'Package_SON:WSON-12-1EP_3x2mm_P0.5mm_EP1x2.65_ThermalVias'
 TSSOP10 = 'Package_SO:TSSOP-10_3x3mm_P0.5mm'      # TI DGS (VSSOP-10), 3 x 3 mm, 0.5 mm pitch
 # Kinghelm drawing KH-801-0038 rev B, pads cross-checked with the EasyEDA footprint (lib/afe.pretty descr)
 BNC = 'afe:BNC_Kinghelm_KH-BNC50-3511_Horizontal'
-TP = 'TestPoint:TestPoint_Pad_D1.0mm'
+TP = 'afe:TestPoint_Pad_D1.0mm'  # the stock one with the silk ring 0.15 mm clear of the pad
 
 # value, LCSC, MPN, footprint, symbol per BOM line (bom.txt numbering)
 T = {

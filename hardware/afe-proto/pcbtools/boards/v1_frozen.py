@@ -27,3 +27,4 @@ BNCS = {'J101': 44.45, 'J201': 24.13, 'J301': 7.4}
 # the 34b2e51 board carries no identity block: the live rule's extras stay off for it
 IDENTITY_CHECK = False
 SILK_WORDS = ('CH1', 'CH2', 'AWG', 'POWER', 'REF/CAL', 'ON')
+SILK_STROKE_MIN = None                          # its footprint silk is KiCad's 0.12 mm

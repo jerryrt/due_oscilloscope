@@ -18,10 +18,11 @@ REV = 'A'                                       # steps on any change to fabrica
 ID_LINE = f'{MODEL}  REV {REV}'
 FILE_STEM = f'{NAME}-{MODEL}-REV{REV}'
 SN_LABEL = 'S/N'
+DATE = '2026-12'                                # the month the silk and copper of this revision were released, on the silk (YYYY-MM)
 JLC_ORDER_TEXT = 'JLCJLCJLCJLC'                 # the board house replaces it with the order number (bottom silk)
 # top silk, Due mm, text centres (h in mm): in the free area west of the first fence, outside the bands
 IDENT = dict(name=(26.0, 33.0, 2.0), line=(27.0, 30.4, 1.2), sn_label=(22.0, 27.6, 1.0), sn_box=(24.5, 26.1, 34.5, 29.1),
-             jlc=(35.0, 27.0, 1.0))
+             jlc=(35.0, 27.0, 1.0), date=(23.7, 24.5, 1.0))
 HERE = os.path.dirname(os.path.abspath(__file__))
 # pcbtools/boards -> pcbtools -> hardware/afe-proto
 FIXTURE_DIR = os.path.normpath(os.path.join(HERE, '..', '..', 'tests', 'fixtures', 'v1-34b2e51', 'kicad'))
@@ -278,6 +279,7 @@ TEST_BLOCKS = ('SCOPE', 'AWG', 'POWER', 'REFCAL')
 TP_NETS = {p['ref']: _n(p['pins']['1']) for p in PARTS if p['ref'].startswith('TP')}
 SILK_WORDS = ('CH1', 'CH2', 'AWG', 'POWER', 'REF/CAL', 'ON', NAME, ID_LINE, SN_LABEL)                  # top silk, read by LR-11; the bottom text is held by tests/pcbtools/test_identity.py
 IDENTITY_CHECK = True                           # LR-11 also reads the identity silk and finds no arrow head (pcbtools/identity.py, silkarrows.py)
+SILK_STROKE_MIN = 0.15                          # LR-11: every printed silk line and text stroke, mm
 ARROWS = []                                     # board silk carries no arrows (docs/afe.md LR-11)
 DESIGNATOR_MIN_H = 1.0                          # the board house's minimum text height (docs/jlcpcb.md)
 TP_PREFIX, TP_PIN = 'TP', '1'

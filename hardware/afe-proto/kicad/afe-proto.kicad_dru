@@ -1,0 +1,12 @@
+(version 1)
+
+# The board house's silk rule (docs/jlcpcb.md): ink stays 0.15 mm off a pad's mask opening.
+(rule "silk to pad 0.15 mm"
+	(constraint silk_clearance (min 0.15mm))
+	(condition "A.Type == 'Pad' || B.Type == 'Pad'"))
+
+# One exception. R112's designator has 0.08 mm to R112's own pad: 0.15 mm would put it too close to R113 to read (the D30 legibility
+# check, pcbtools/silkread.py), and no position within 3 mm of the part meets both. Later rules win, so this follows the rule above.
+(rule "R112 designator"
+	(constraint silk_clearance (min 0.07mm))
+	(condition "A.memberOfFootprint('R112') && B.memberOfFootprint('R112') && (A.Type == 'Pad' || B.Type == 'Pad')"))

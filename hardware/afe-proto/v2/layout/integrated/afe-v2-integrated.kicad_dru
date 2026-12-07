@@ -1,0 +1,6 @@
+(version 1)
+
+# The board house's silk rule (docs/jlcpcb.md): ink stays 0.15 mm off a pad's mask opening.
+(rule "silk to pad 0.15 mm"
+	(constraint silk_clearance (min 0.15mm))
+	(condition "A.Type == 'Pad' || B.Type == 'Pad'"))

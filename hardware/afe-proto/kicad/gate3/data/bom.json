@@ -964,21 +964,21 @@
  "nolcsc": [
   {
    "value": "+3V3A",
-   "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+   "footprint": "afe:TestPoint_Pad_D1.0mm",
    "refs": [
     "TP404"
    ]
   },
   {
    "value": "+5V_DUE",
-   "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+   "footprint": "afe:TestPoint_Pad_D1.0mm",
    "refs": [
     "TP401"
    ]
   },
   {
    "value": "+5V_F",
-   "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+   "footprint": "afe:TestPoint_Pad_D1.0mm",
    "refs": [
     "TP402"
    ]
@@ -992,14 +992,14 @@
   },
   {
    "value": "A0",
-   "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+   "footprint": "afe:TestPoint_Pad_D1.0mm",
    "refs": [
     "TP201"
    ]
   },
   {
    "value": "A1",
-   "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+   "footprint": "afe:TestPoint_Pad_D1.0mm",
    "refs": [
     "TP101"
    ]
@@ -1020,7 +1020,7 @@
   },
   {
    "value": "AWG_OUT",
-   "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+   "footprint": "afe:TestPoint_Pad_D1.0mm",
    "refs": [
     "TP301"
    ]
@@ -1041,7 +1041,7 @@
   },
   {
    "value": "GND",
-   "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+   "footprint": "afe:TestPoint_Pad_D1.0mm",
    "refs": [
     "TP403"
    ]
@@ -1077,14 +1077,14 @@
   },
   {
    "value": "VNEG",
-   "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+   "footprint": "afe:TestPoint_Pad_D1.0mm",
    "refs": [
     "TP405"
    ]
   },
   {
    "value": "VREF",
-   "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+   "footprint": "afe:TestPoint_Pad_D1.0mm",
    "refs": [
     "TP501"
    ]

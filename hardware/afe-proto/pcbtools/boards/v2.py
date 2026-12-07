@@ -21,11 +21,12 @@ ASSY_REV = ''                                   # 'A.1', 'A.2' ... after a BOM- 
 ID_LINE = f'{MODEL}  REV {REV}'
 FILE_STEM = f'{NAME}-{MODEL}-REV{REV}'
 SN_LABEL = 'S/N'
+DATE = '2026-12'                                # the month the silk and copper of this revision were released, on the silk (YYYY-MM)
 JLC_ORDER_TEXT = 'JLCJLCJLCJLC'                 # the board house replaces it with the order number (bottom silk)
 # top silk, Due mm, text centres (h in mm): the free area north of the POWER block, outside the block outlines and the bands; the S/N box is
 # (x0, y0, x1, y1). The bottom text sits behind the POWER block's north edge, clear of every pad. Placed by v2/layout/place_identity.py.
 IDENT = dict(name=(23.7, 45.3, 2.0), line=(24.84, 42.38, 1.2), sn_label=(19.43, 39.16, 1.0), sn_box=(21.85, 37.66, 31.85, 40.66),
-             jlc=(29.7, 27.6, 1.0))
+             jlc=(29.7, 27.6, 1.0), date=(21.5, 36.1, 1.0))
 HERE = os.path.dirname(os.path.abspath(__file__))
 # pcbtools/boards -> pcbtools -> hardware/afe-proto
 SOURCE_DIR = os.path.normpath(os.path.join(HERE, '..', '..', 'tests', 'fixtures', 'v2-8a1f7ac'))

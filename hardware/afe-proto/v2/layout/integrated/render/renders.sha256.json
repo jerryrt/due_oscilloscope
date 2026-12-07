@@ -1,5 +1,5 @@
 {
- "board_sha256": "59f17e76ed4f18839a5da5762e2d0a24459a8ce6ce2e801fc4dd683cfab94186",
+ "board_sha256": "beb01b7334f4a6b9ec0ca83849afbdcb596a584deb947fd777f0d2dbc3079696",
  "models": {
   "checked": 102,
   "missing": [],
@@ -7,10 +7,10 @@
  },
  "files": {
   "afe-v2-integrated-3d-bottom.png": "8c9c58ff897366c04497488fe247ad56279f05f915f8056c684cc053d992dbbd",
-  "afe-v2-integrated-3d.png": "58768c1ba1d56c12488473a4c802e9ad7b150b2be8cf7eafd9ceb9e0bbc1930e",
+  "afe-v2-integrated-3d.png": "c39f87cf7f8dd5c24029d0e9ab3444e39bfc8b5bfcf42d0693cb26b9fdec080b",
   "afe-v2-integrated-B.Cu.png": "ef4ceae5098df1e8c1ad5a6504c1647d363a88a6d5513cc658804d3211362f6e",
-  "afe-v2-integrated-F.Cu-silk.png": "69bd10500548b4a8eb052378ac0a58d1679e45a854774b8845e63ea68710c685",
-  "afe-v2-integrated-band-north.png": "dda76cff57b2923aac4f0488961bf648164c0f3897888ea48a08c56bbe762df1",
-  "afe-v2-integrated-band-south.png": "0f160ec2ffba6bbd0d1df7bfd3ef4efcdd38b3fd1de5ad81865e94897f791d0f"
+  "afe-v2-integrated-F.Cu-silk.png": "242294f5d3d04e921dab7bbb92fe534d93382c59b62d9d6e5c451ca7d16251bb",
+  "afe-v2-integrated-band-north.png": "e28b350956b2206e7da9d933cb302159c5cf09dd6545e0a244b8a50d0a0ec427",
+  "afe-v2-integrated-band-south.png": "a0b53e73ff8b1b6f53f5005f7adb28a4896230c144c1f122cfc87e7b3e7e43a9"
  }
 }
