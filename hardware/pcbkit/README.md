@@ -16,6 +16,7 @@ installed into another repository as it stands.
 | `geom` | the numpy and scipy kernels the checks share: distances between segments, boxes and points, rectangles, polygons |
 | `rules` | the general layout rules, each a function `(board, cfg) -> Result` (table below) |
 | `labels` | designator placement and the readability test: one search order, anchors first, the two-way nearest test |
+| `silk` | stroke width of every printed silk line and text, from the board file |
 | `outlines` | block rectangles: membership, named strays, breaks where a line would cross a pad or footprint silk |
 | `pinlabels` | header pin names printed beside a socket, from a pin table |
 | `fab` | the fabrication set (Gerbers, drills, BOM, CPL) as one deterministic zip and its manifest |
