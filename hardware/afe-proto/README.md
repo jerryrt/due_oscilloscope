@@ -9,6 +9,7 @@ in one design built over several rounds. The requirements are in
 | Location | Role |
 |---|---|
 | This directory | The shield PCB project, its models, simulation benches and reports, created as the plan's steps need them |
+| [Second-opinion review](docs/second-opinion.md) | An optional third-party checker, not part of the gates: how to run it and what it reported |
 | [Due V03 reference](../reference/arduino-due/README.md) | The Due: mating geometry, header pins and the AREF, ADVREF network the shield's reference reaches. Not edited |
 
 Rules:
