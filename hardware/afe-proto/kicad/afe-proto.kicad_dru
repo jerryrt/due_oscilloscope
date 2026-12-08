@@ -10,3 +10,10 @@
 (rule "R112 designator"
 	(constraint silk_clearance (min 0.07mm))
 	(condition "A.memberOfFootprint('R112') && B.memberOfFootprint('R112') && (A.Type == 'Pad' || B.Type == 'Pad')"))
+
+# MH602's courtyard overlaps the sockets J605 and J607: the Due's own geometry. The owner checked on 2026-12-07 that the M2.5
+# screw position fits. Only these two pairs are ignored; any other courtyard overlap is still an error.
+(rule "MH602 beside J605 and J607, accepted"
+	(constraint courtyard_clearance (min 0mm))
+	(severity ignore)
+	(condition "A.Reference == 'MH602' && (B.Reference == 'J605' || B.Reference == 'J607')"))

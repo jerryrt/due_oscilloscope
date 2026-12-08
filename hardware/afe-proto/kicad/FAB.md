@@ -50,5 +50,5 @@ is the one change to make if, and only if, JLC's DFM flags the WSON. The silk ca
 3. Stock on the chosen LCSC numbers, ADS1115 (C37593) and TPH2502 (C118223) first, on the day of the order; the BOM prices are read dates, not quotes *(check)*. The 0 ohm bridge C21189 was priced from a domestic ladder read 2026-11-13.
 4. Copper to the routed edge is 0.45 mm in the project's rules against JLC's 0.2 mm minimum; JLC's published capability list should be compared with the project's DRC rules once more *(check)*. The bands (4.5 mm on each long edge) carry no top copper and are filled on the bottom.
 5. Unpriced owner hardware: the M2.5 standoffs and screws, and the J501 CAL pin strip and its shunt have no price in the repository; the BNCs and the stacking headers are owner-fitted and outside the BOM and CPL.
-6. The two documented MH602 courtyard overlaps in the DRC (owner caliper check pending, the screw is optional), and the five recorded silk overlaps and the C301 / C304 label exception (`kicad/gate3/notes.md`).
+6. The C301 / C304 label exception (`kicad/gate3/notes.md`).
 7. Write the serial of each board in the S/N box before calibrating it: the per-board calibration is keyed to it.

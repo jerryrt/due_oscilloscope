@@ -210,12 +210,11 @@
  {
   "rule": "LR-10",
   "checker_row": "LR-10",
-  "ok": false,
-  "detail": "DRC {'courtyards_overlap': 2}; unconnected 0",
+  "ok": true,
+  "detail": "DRC clean; unconnected 0",
   "figures": {
-   "violations": 2.0,
-   "unconnected": 0.0,
-   "courtyards_overlap": 2.0
+   "violations": 0.0,
+   "unconnected": 0.0
   }
  }
 ]

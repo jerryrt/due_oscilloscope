@@ -207,11 +207,10 @@
   "rule": "LR-10",
   "checker_row": "LR-10",
   "ok": false,
-  "detail": "DRC {'courtyards_overlap': 2, 'lib_footprint_mismatch': 1}; unconnected 0",
+  "detail": "DRC {'lib_footprint_mismatch': 1}; unconnected 0",
   "figures": {
-   "violations": 3.0,
+   "violations": 1.0,
    "unconnected": 0.0,
-   "courtyards_overlap": 2.0,
    "lib_footprint_mismatch": 1.0
   }
  }

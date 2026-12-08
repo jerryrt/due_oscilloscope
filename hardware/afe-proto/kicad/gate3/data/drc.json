@@ -1,12 +1,6 @@
 {
  "counts": [
   {
-   "type": "courtyards_overlap",
-   "severity": "error",
-   "n": 2,
-   "documented": 2
-  },
-  {
    "type": "lib_footprint_mismatch",
    "severity": "warning",
    "n": 1,
@@ -14,48 +8,6 @@
   }
  ],
  "items": [
-  {
-   "type": "courtyards_overlap",
-   "severity": "error",
-   "description": "Courtyards overlap",
-   "items": [
-    "Footprint J607",
-    "Footprint MH602"
-   ],
-   "pos_due_mm": [
-    [
-     96.52,
-     50.8
-    ],
-    [
-     90.17,
-     50.8
-    ]
-   ],
-   "documented": true,
-   "library": false
-  },
-  {
-   "type": "courtyards_overlap",
-   "severity": "error",
-   "description": "Courtyards overlap",
-   "items": [
-    "Footprint MH602",
-    "Footprint J605"
-   ],
-   "pos_due_mm": [
-    [
-     90.17,
-     50.8
-    ],
-    [
-     68.58,
-     50.8
-    ]
-   ],
-   "documented": true,
-   "library": false
-  },
   {
    "type": "lib_footprint_mismatch",
    "severity": "warning",
@@ -76,7 +28,7 @@
  "unconnected": 0,
  "kicad": "10.0.8",
  "schematic_parity": 0,
- "total": 3,
+ "total": 1,
  "undocumented": 1,
  "library": 1,
  "real_undocumented": 0

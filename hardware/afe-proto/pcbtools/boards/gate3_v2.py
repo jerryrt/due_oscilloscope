@@ -46,12 +46,10 @@ LR_SUBCHECKS = (('INV_MAX', '(LR-4 sub-check) the inverting-node trace is the sh
 DRC_ROW = 'LR-10'                                          # the row the engine adds from kicad-cli DRC
 
 # ---------------------------------------------------------------------------------------------------- section 3: DRC
-DRC_DOCUMENTED = (('courtyards_overlap', 'MH602'),)        # (violation type, a reference it names): documented, not counted as "other"
-DRC_DOCUMENTED_LABEL = 'MH602 courtyards'
-DRC_DOCUMENTED_NOTE = ('**The MH602 courtyard overlaps** (MH602 with the sockets J607 and J605) are the Due\'s own geometry: MH602 is the optional M2.5 standoff position beside the socket '
-                       'rows. The older layout notes record it as "M2.5, screw optional, verify socket clearance" (`tests/fixtures/v2-8a1f7ac/floorplan.py`). '
-                       '**The owner\'s caliper check of the socket clearance is pending**, and the screw is optional, so the overlap costs nothing if the screw is left out. '
-                       '(The caliper status is the gate brief\'s statement, not a repo file *(check)*.)')
+DRC_DOCUMENTED = ()        # (violation type, a reference it names): documented, not counted as "other". The MH602 pairs are accepted and ignored by name in the .kicad_dru
+DRC_DOCUMENTED_LABEL = 'none'
+DRC_DOCUMENTED_NOTE = ('**The MH602 courtyard overlaps** (MH602 with the sockets J607 and J605) are the Due\'s own geometry: MH602 is the optional M2.5 standoff position beside the socket rows. '
+                       '**The owner checked on 2026-12-07 that it fits**, and the board\'s custom rule file (`.kicad_dru`) ignores those two pairs only, so DRC no longer reports them.')
 RULE_DIFF_TEXT = ("**The project file next to the board does not carry the design's rules.** `{n}` rule value(s) in `afe-v2-integrated.kicad_pro` differ from `BOARD_SETUP` in `pcbtools/boards/v2_layout.py` "
                   "(the values `v2/layout/outline_overhang.py` writes). The file was last written at the same moment as the board (see its time), and its values read like KiCad's defaults; "
                   "**the board agent should rerun `outline_overhang.py`'s `apply_pro` or restore the file before the gate**. LR-10 in section 2 is the checker's, at the file as it stands (run A). Run B repeats DRC with the design's rules applied to a scratch copy of the project file.\n")
@@ -79,7 +77,7 @@ CFG_GAP_WAIVED = 'DESIGNATOR_GAP_WAIVED'                  # {(ref, ref): floor m
 CFG_GAP_MIN = 'DESIGNATOR_GAP_MIN'
 CFG_GAP_ONE_LABEL = 'DESIGNATOR_GAP_ONE_LABEL'
 # each deviation row is (rule / item, deviation text, status / authority text)
-DEV_COURT = ('DRC / courtyards', '{items}: courtyards overlap', 'documented; owner caliper check pending, screw optional (section 3)')
+DEV_COURT = ('DRC / courtyards', '{items}: courtyards overlap', 'documented (section 3)')
 DEV_POWER = ('LR-5 (generator caps at their pins)',
              'capacitors more than {far_mm:n3} mm from their {ic} pad: {far}; the nearer ones: {near} mm (all measured here, pad centre to pad centre; full list below)',
              'the far (second) capacitors accepted by the spec lead (gate brief; not a repo file *(check)*); PW-2 AC analysis, section 6')
@@ -234,7 +232,7 @@ COST_TARGET_RESULT = (' Version 2 as above is ${a_lo:.2f} / ${a_hi:.2f} at {a} b
 GAPS = (
     'Renders are the board agent\'s, not regenerated here; section 1 says whether each is newer than the board.',
         'PW-2 AC analysis used earlier as-built capacitor distances; not re-run for this board.',
-    'The spec lead\'s acceptances (power second caps, the owner\'s caliper check of MH602) are the gate brief\'s statements; no repo file in this tree carries them *(check)*. (The 13-bridge count and the D24 update are in `docs/afe.md`, row D24, and cited there in section 4.)',
+    'The spec lead\'s acceptance of the power second caps is the gate brief\'s statement; no repo file in this tree carries it *(check)*. The MH602 fit is the owner\'s own check of 2026-12-07 (section 3). (The 13-bridge count and the D24 update are in `docs/afe.md`, row D24, and cited there in section 4.)',
     'Prices: the PCB is a published rule, not a quote; the stacking headers are retail listings with tail length unchecked; calibration jumper pins are unpriced; no M2.5 standoff or screw part is priced (none in the repo).',
     'No numeric cost target exists in the repo (D-V2-1 is open).',
 )

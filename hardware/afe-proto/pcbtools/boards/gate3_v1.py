@@ -55,14 +55,12 @@ LR_SUBCHECKS = (('INV_MAX', '(LR-4 sub-check) the inverting-node trace is the sh
 DRC_ROW = 'LR-10'                                          # the row the engine adds from kicad-cli DRC
 
 # ---------------------------------------------------------------------------------------------------- section 3: DRC
-# (violation type, a reference it names): documented, not counted as "other". The five silk_overlap items an earlier layout carried (and the spec team waived, note (1) below) are gone:
-# the passives' designators moved to F.Fab, so nothing but the MH602 courtyards is documented now.
-DRC_DOCUMENTED = (('courtyards_overlap', 'MH602'),)        # the engine matches the item description after 'Footprint ' is stripped
-DRC_DOCUMENTED_LABEL = 'MH602 courtyards'
+# (violation type, a reference it names): documented, not counted as "other". None now: the MH602 courtyard pairs were accepted by the owner and are
+# ignored by name in the board's .kicad_dru, so an overlap that DRC still reports is not a documented one.
+DRC_DOCUMENTED = ()
+DRC_DOCUMENTED_LABEL = 'none'
 DRC_DOCUMENTED_NOTE = (
-    '**The MH602 courtyard overlaps** (MH602 with the sockets J607 and J605) are the Due\'s own geometry: MH602 is the optional M2.5 standoff position beside the socket '
-    'rows. **The owner\'s caliper check of the socket clearance is pending**, and the screw is optional, so the overlap costs nothing if the screw is left out. '
-    '(The caliper status is the gate brief\'s statement, not a repo file *(check)*.)\n\n'
+    '**The MH602 courtyard overlaps** (MH602 with the sockets J607 and J605) are the Due\'s own geometry: MH602 is the optional M2.5 standoff position beside the socket rows. **The owner checked on 2026-12-07 that it fits**, and the board\'s custom rule file (`.kicad_dru`) ignores those two pairs only, so DRC no longer reports them.\n\n'
     '**Silk waivers, granted by the spec team** (recorded for this gate; the waiver text is the brief\'s, not a repo file *(check)*). '
     '(1) **5 DRC `silk_overlap` items** that an earlier layout carried (J501\'s reference against U502\'s polygon and against its own silk, R514\'s reference against U502\'s silk, R520\'s reference against '
     'J501\'s box twice) were waived, each a label touching a part outline. **None is left on this board**: the passives\' designators moved to F.Fab, so there is no silk overlap to waive. '
@@ -140,7 +138,7 @@ CFG_GAP_MIN = 'DESIGNATOR_GAP_MIN'
 CFG_GAP_ONE_LABEL = 'DESIGNATOR_GAP_ONE_LABEL'
 # each deviation row is (rule / item, deviation text, status / authority text). The engine adds this row once per documented DRC item
 # (the MH602 courtyards), so the text is generic and names the item.
-DEV_COURT = ('DRC documented items', '{items}: documented DRC item', 'documented (section 3): MH602 courtyards (owner caliper check pending, screw optional)')
+DEV_COURT = ('DRC documented items', '{items}: documented DRC item', 'documented (section 3)')
 DEV_POWER = ('LR-5 (generator caps at their pins)',
              'capacitors more than {far_mm:n3} mm from their {ic} pad: {far}; the nearer ones: {near} mm (all measured here, pad centre to pad centre; full list below)',
              'standing rule (b): an LR-5 deviation of a recorded kind is allowed with its measured figure, which is this row. Gate3-notes item 5 recorded only the output capacitors C407-C410 at 5.6-8.3 mm '
@@ -355,7 +353,7 @@ GAPS = (
     'The IN-net and AWG_BPL figures (own scripts, coarser cells) were taken on `v1_merge5` and not re-run *(check)*.',
     'The ripple evidence for the LM27762 capacitor placement is v2\'s pw2_ac model run with v1\'s measured distances (`v1/results/pw2_ac_v1.json`, `v1/sim/pw2_ac_README.md`); its figures are in the LR-5 deviation row (section 5), not in a section-6 row *(check)*.',
     'The spec team\'s rulings (the silk waivers, the C301/C304 exception, the power caps and the in-band ripple fallback, R517-R519 under D24, the 0.45 mm edge clearance, the outline and pin-label ruling, R109\'s removal, the unequal sense legs) are recorded in `kicad/gate3/notes.md` '
-    '(the running record, kept with this package); the MH602 caliper check is the gate brief\'s statement, not a repo file *(check)*. The D24 count review and the MC-1 amendment are in `docs/afe.md`, cited in sections 4 and 5.',
+    '(the running record, kept with this package); the MH602 fit is the owner\'s own check of 2026-12-07 (section 3). The D24 count review and the MC-1 amendment are in `docs/afe.md`, cited in sections 4 and 5.',
     'The C301 and C304 labels are ambiguous at 0.33 mm (both 10 pF C0G 0603, C301 across Rf, C304 across Rbin, stacked in the AWG block): a recorded exception to the hard rule, accepted by the spec team because board-house assembly places from the CPL, not the silk, '
     'so only a hand rework could misread them; check the value before replacing either; F.Fab arrows run from each label to its part.',
     'Prices: every ladder was read 2026-11-11 / 12 and not re-read; C21189 was never read (priced from the international read of v2, marked D); the PCB is a published rule, not a quote; the owner-fitted headers are priced from v2\'s three retail listings; '
