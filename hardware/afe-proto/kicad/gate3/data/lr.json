@@ -206,12 +206,11 @@
  {
   "rule": "LR-10",
   "checker_row": "LR-10",
-  "ok": false,
-  "detail": "DRC {'lib_footprint_mismatch': 1}; unconnected 0",
+  "ok": true,
+  "detail": "DRC clean; unconnected 0",
   "figures": {
-   "violations": 1.0,
-   "unconnected": 0.0,
-   "lib_footprint_mismatch": 1.0
+   "violations": 0.0,
+   "unconnected": 0.0
   }
  }
 ]

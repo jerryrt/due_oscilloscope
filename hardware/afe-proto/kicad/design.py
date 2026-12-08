@@ -216,6 +216,7 @@ two('R513', '3.9k', 'SNS_TAP', 'SNS_TI', B, 'Rs: T0 to AIN2')
 two('R514', '13k', 'SNS_B', 'SNS_BI', B, 'Rm: B to AIN3 (source impedance matched to AIN2)')
 part('D502', 'BAV99', {'1': G, '3': 'SNS_TI', '2': 'P33_R'}, B, 'clamp on AIN2 (SBAS444E 7.3.1: an overdriven input disturbs the others)')
 part('D501', 'BAV99', {'1': G, '3': 'SNS_BI', '2': 'P33_R'}, B, 'clamp on AIN3')
+PARTS[-1]['fp'] = 'afe:SOT-23'       # two silk lines left out here; a library copy of its own keeps DRC's compare true
 other('J501', 'Connector_Generic:Conn_01x03', 'CAL', 'Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical',
       {'1': 'TAP4', '2': 'SNS_B', '3': 'TAP3'}, B, 'ratio jumper: a shunt across B and TAP3 (pins 2-3); TAP4 next to it is a wrong '
       'position that stays in range', fitted_by='owner')

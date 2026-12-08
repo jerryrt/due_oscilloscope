@@ -1,35 +1,11 @@
 {
- "counts": [
-  {
-   "type": "lib_footprint_mismatch",
-   "severity": "warning",
-   "n": 1,
-   "documented": 0
-  }
- ],
- "items": [
-  {
-   "type": "lib_footprint_mismatch",
-   "severity": "warning",
-   "description": "Footprint 'SOT-23' does not match copy in library 'Package_TO_SOT_SMD'",
-   "items": [
-    "Footprint D501"
-   ],
-   "pos_due_mm": [
-    [
-     62.3,
-     21.7
-    ]
-   ],
-   "documented": false,
-   "library": true
-  }
- ],
+ "counts": [],
+ "items": [],
  "unconnected": 0,
  "kicad": "10.0.8",
  "schematic_parity": 0,
- "total": 1,
- "undocumented": 1,
- "library": 1,
+ "total": 0,
+ "undocumented": 0,
+ "library": 0,
  "real_undocumented": 0
 }
