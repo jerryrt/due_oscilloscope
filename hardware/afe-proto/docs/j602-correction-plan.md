@@ -1,0 +1,223 @@
+# Plan: correct the J602 (ADCL0) pin order on AFE-1 and AFE-2
+
+A working plan, not a settled document: it is revised by commit as the work
+proceeds and removed, or folded into the settled documents, when the
+correction lands. **No PCB is ordered** (owner, 2026-12-11), and none may be
+until this plan is complete.
+
+## 1. The defect
+
+- `due-header-table.md` read the V03 EAGLE net names AD0..AD7 on ADCL0 as
+  SAM3X channel numbers and applied A0 = AD7, so its Arduino column for ADCL0
+  is reversed. The net names are the Arduino labels: net AD0 joins U1 pad 78,
+  which the V03 `.sch` names PA16, and `docs/hardware.md` gives PA16 as A0.
+  On the Due, ADCL0 pin 1 is the pad next to VIN, and a real Due's printed
+  label there reads A0 (the owner's observation, 2026-12-11).
+- Both boards were drawn from the table. `kicad/design.py` and
+  `v2/kicad/design.py` put J602 pins 1..8 = VREF, TAP5..TAP1, /A1, /A0, so on
+  the Due: VREF on A0, TAP5..TAP1 on A1..A5, CH1 on A6, CH2 on A7.
+- Firmware captures A0 alone, A0 with a partner, or A0..A2 (`drivers/acq.c`,
+  all three tracks), the host labels channels 7/6/5 as A0/A1/A2, and
+  `docs/afe.md` section 4.1 puts CH1 on A1 and CH2 on A0. The shield is the
+  one artifact that disagrees, so the shield is what changes.
+- A read-only audit of every netted header pad on both boards (shield pad,
+  Due pad under it, U1 pad, SAM3X port pin) found only ADCL0 wrong. DAC0,
+  SDA1/SCL1, AREF, +5 V and GND land where intended.
+- Every guard derived its expectation from the same source as the error: the
+  pin-label silk and its tests come from the table; `pcbtools/boards/v2_checks.py`
+  hard-codes the same ADCL0 map and row C2's "tap k on A(k+1) = ADCL0 pin
+  7-k; top = pin 1"; `kicad/floorplan.py` says "J602.1 (A7 pad)". MC-4's
+  continuity check verifies pin positions, not names.
+
+Neither routed board can be regenerated: the AFE-2 integration script its
+README names is not in the tree, and AFE-1's `pcbtools.build` gives placement
+only, with routing from Freerouting, `handroutes_v1*.py` and the cleanup
+passes. Both corrections are edits to the board of record through the same
+passes.
+
+## 2. Target allocation
+
+Only A0 and A1 are fixed by the firmware. The order of the six reference
+points on the other pins is a host table, so two allocations are scored in
+section 5 and the owner chooses:
+
+| J602 pin | Due | mirror | shift |
+|---|---|---|---|
+| 1 | A0 (PA16) | /A0 = CH2 | /A0 = CH2 |
+| 2 | A1 (PA24) | /A1 = CH1 | /A1 = CH1 |
+| 3 | A2 | TAP1 (lowest) | VREF |
+| 4..7 | A3..A6 | TAP2..TAP5 | TAP5..TAP2 |
+| 8 | A7 (PA2) | VREF | TAP1 |
+
+The shift keeps the reference block's internal order and moves it 5.08 mm
+east as a rigid body, with U501 and the Kelvin branch staying west. It inverts
+the documented "A2 lowest, A7 top" and makes the sequencer convert the 3.0 V
+point immediately before CH1 (ascending channel index), which matters only if
+reference points and a scope channel are ever converted in one sequence; the
+sample-and-hold memory is the effect to check.
+
+## 3. Step 1: the guard, landed first
+
+A check in `pcbtools`, run in the PCB image, that cannot share the error:
+
+- **Input from the artifact.** Each shield edge-socket pad's net comes from
+  the `.kicad_pcb`, never from `design.py`.
+- **Resolution by port name.** Shield pad, the Due pad under it (V03
+  `.kicad_pcb`, the frame offset from the board config), U1 pad, SAM3X port
+  name from the V03 `.sch`, then the Arduino label from the PAxx map of
+  `docs/hardware.md`, held in the test as data with its source named. The
+  token "ADn" is never parsed: it means the Arduino label in EAGLE and the
+  chip channel in `frame.h`, which is the original misreading.
+- **Intent declared by net name in the test.** /A0 on A0, /A1 on A1, DAC0,
+  SDA1, SCL1, AREF, +5 V and GND on theirs; the reference points on the
+  chosen allocation once it is chosen, and until then only the requirement
+  that they occupy A2..A7.
+- **Every table row and the printed silk.** The same resolution checks every
+  row of `due-header-table.md` and every pin label printed on the bands, so
+  the rows still marked *(check)* are held by a test.
+- **A floor.** It fails if fewer netted header pads are examined than the
+  boards carry, and on any unresolved lookup.
+- **The owner's observation as data.** VIN's neighbour on ADCL0 is A0,
+  recorded in `hardware/reference/arduino-due/hardware-observations.json`.
+- **Broken on purpose.** It must fail on both boards today; pass on a scratch
+  copy with J602 corrected; fail on a mirrored frame; fail when the channel
+  reading is re-applied; fail when one other pin moves (DAC0 to DAC1).
+  `__pycache__` is cleared around each mutation.
+- **Landed now, green, as its own control.** Each board carries a strict
+  expected-failure entry for the known defect, so the suite stays green and
+  goes red if the defect disappears unnoticed. Each board's correction
+  deletes its entry. The same commit adds a do-not-order note to both
+  `FAB.md` files.
+
+## 4. Step 2: the table's label column and the silk
+
+One commit, because the table feeds both boards' pin-label silk and tests:
+
+- `due-header-table.md`: ADCL0 Arduino column A0..A7 for pins 1..8, the
+  note that EAGLE net names are Arduino labels, section 3's mating rows, and
+  section 4's allocation rows **as built** (CH1 on A6, CH2 on A7, the
+  reference points on A0..A5). Section 4 moves to the target when both
+  boards are corrected.
+- `pinlabels --write` on both boards; the inline table in
+  `tests/pcbtools/test_pinlabels.py` (not a frozen fixture); the pin-label
+  tests green.
+- The silk then reads the Due's true labels over pins whose nets are still
+  wrong, which the guard's expected-failure entries record.
+
+## 5. Step 3: the floorplan, chosen from a render
+
+The scope outputs come down at x 66.04 / 68.58 today and must reach x 50.80 /
+53.34. No crossing-free route exists: the scope block is east and pins 1..2
+are the west end, and the south strip under the pad rows has 0.99 mm for its
+three lanes (reviewer's figures, to be re-measured). The candidates:
+
+- **North and west around REF/CAL**, with +3V3A, I2C and AREF bridging over
+  the A lines (LR-1 and D24: the other net hops over a continuous ADC trace,
+  never the reverse), for each of the two allocations.
+- Whatever `planar.py` finds with fewer crossings.
+
+Running A0/A1 across the reference zone is excluded (LR-2, LR-8).
+
+Before drafting, set the stop criteria:
+
+- **Length and capacitance.** A0/A1 are 36/51 mm on AFE-1 and 46/58 mm on
+  AFE-2 today and gain at least about 18 mm (reviewer's figures, to be
+  re-measured). The LR-4 / SC-10 capacitance budget the scope simulation
+  allows is stated first, from the gate-3 data, and an option above it is
+  rejected.
+- **LR-5.** The A pins move from about 29 mm to about 14 mm from the charge
+  pump's flying capacitor (AFE-1 C402, AFE-2 C409), and a west corridor near
+  x 48 would be about 11-13 mm away (reviewer's figures). LR-5's 10 mm is a
+  design rule, not a simulation, so the margin is shown to the owner.
+
+Each option is scored on `planar.py` crossings and bridges, A-line length and
+extracted capacitance (`pcbtools/cap.py`), spacing to the reference points,
+VREF and the AWG (SC-9), the VREF Kelvin legs, the bottom plane (LR-1), LR-5,
+and the fence and interface table. One mock-up of the preferred option per
+board is rendered with 2x crops, and the owner chooses by eye before any
+routing.
+
+## 6. Steps 4 and 5: one atomic commit per board
+
+Each board lands in one commit, because its schematic, board and checks must
+agree (schematic parity): `design.py`, the regenerated schematic, the board,
+its configuration, its fab package and its gate-3 hash.
+
+Files that encode J602 or the geometry around it:
+
+- `kicad/design.py`, `v2/kicad/design.py`
+- `pcbtools/boards/v1.py` (ARM_HEADER, adc_pad, VREF_BRANCHES),
+  `pcbtools/boards/v2.py` (adc_pad, VREF_BRANCHES)
+- `pcbtools/boards/v2_checks.py` (the ADCL0 map, row C2 and its mutation
+  arm, which must catch a mirrored header)
+- `pcbtools/boards/planar_v1.py`, `v1_layout.py` exceptions,
+  `handroutes_v1b.py`, `gate3_v1.py` prose
+- `kicad/layout.py` (the ladder "above A7..A2"), updated to match the board
+  of record, since the board is edited directly
+- `kicad/floorplan.py` and `floorplan_table.md`
+- `cap_converged_v2_integrated.json`, the `copper_cleanup/cc_*` data,
+  `v2/tasks/status-leds`
+
+`tests/fixtures/` is frozen history and stays.
+
+Per board, in the image:
+
+1. Apply the net change with the `pcbkit` editor, move parts per the chosen
+   mock-up, reroute the affected nets, then the house passes (stairs, stubs,
+   GND vias, rectangle pours, `refill_zones`).
+2. Silk: pin labels, designators, block outlines.
+3. Checks at full severity: KiCad DRC with schematic parity,
+   `pcbtools.check`, the fence check, `planar.py`, the copper-cleanup
+   checks, the pin-label tests, the guard with this board's entry deleted,
+   and the full `afe-proto` tier.
+4. Simulation on extracted parasitics: the scope block's bandwidth, settling
+   and crosstalk (SC-9, SC-10) and the reference points' settling into the
+   ADC, compared against the current figures.
+5. The gate-3 and fab packages, BOM and placement file, renders, and 2x
+   before/after crops of every changed block, reviewed before the owner is
+   asked to accept the board.
+
+After both boards: section 4 of the table moves to the target, and the
+do-not-order notes come off.
+
+## 7. Documents
+
+Pin-related corrections ride with the commits above: `docs/afe.md` 4.1 and
+the ladder rows (PA-8, PA-9, MC-9) as built, and the reference-point pins.
+Numbers come from the tools in sections 3 to 6, never from review reports, and
+the text follows `docs/writing.md`.
+
+Unrelated corrections found by the ladder reviews are separate commits: the
+AWG offset filter (150 ohm and 2 x 10 uF), the sim report generator's "eight
+249 ohm", the measured-tap drift figure, and `afe-v2.md`'s residue.
+
+## 8. Coordination and landing
+
+- Before work starts, check the AFE issues and the standing pages for anyone
+  editing these board files, and say on the AFE PCB issue that the correction
+  is in progress.
+- Kernel-style commits, each green in the image. No push without the owner.
+- After landing: the cause and the guard on the AFE PCB issue, this plan
+  removed or folded into the settled documents, and the branch deleted.
+
+## 9. Decisions for the owner
+
+| # | Decision | Recommendation |
+|---|---|---|
+| 1 | Correct the shield, not the firmware | Yes |
+| 2 | Allocation: mirror or shift (section 2) | After the section 5 scores |
+| 3 | Floorplan option, from the render | After the mock-ups |
+| 4 | Board order: AFE-1 first, AFE-2 first, or both | Owner's |
+| 5 | MC-4 reworded so continuity checks label identity (the A0 socket to PA16), not only position | Yes |
+| 6 | A `CLAUDE.md` bullet: V03 net names ADn are Arduino labels; pin names are verified chip-pin first, never from a table | Yes |
+| 7 | Push or pull request when done | Owner's |
+
+## 10. Risks
+
+- Longer A lines may cost bandwidth and settling margin; a floorplan that
+  cannot meet the stop criteria needs a block move, which widens the change.
+- The correction runs through the same post-processing passes as the boards
+  of record; a pass that no longer reproduces its result is found by the
+  house checks, not by inspection.
+- The V03 reference is continuity-verified only by the owner's label check;
+  MC-4 continuity before any order still stands.
