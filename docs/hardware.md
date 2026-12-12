@@ -276,6 +276,48 @@ what this instrument resolves. It also depends on whether the clock
 drifts with temperature, which is issue #18's question. Revisit it
 there, not here.
 
+**At 90 MHz, two boards on `linux-x1`, 2026-12-12** (Track B,
+`a8e20973`). Rate error is a property of the 12 MHz crystal, so it does
+not depend on the MCK chosen. `tools/clock_stability.py`,
+`records/clock-stability-linux-x1.jsonl`:
+
+| quantity | dut1 | dut2 |
+|---|---|---|
+| against UTC, mean of 15.9 days' uptime | **-7.1 +/- 0.2 ppm** | **-10.3 +/- 0.2 ppm** |
+| against UTC, 8-minute runs (the host drifts, see below) | -4.0 to -5.1 | -7.2 to -8.2 |
+
+The long figures divide uptime by the time since the USB re-enumeration
+at boot in the kernel log; the uncertainty is when in that half second
+the board started. dut2 against dut1, by a tone from one board's DAC
+sampled by the other's ADC:
+
+| averaging time | dut2 against dut1, settled run | the method's floor |
+|---|---|---|
+| 1.1 s | 1.5 ppb (upper limit) | 0.50 ppb |
+| 9 s | 0.68 ppb | 0.20 ppb |
+| 18 s | 0.56 ppb | 0.08 ppb |
+| 146 s | 1.7 ppb | 0.01 ppb |
+
+Allan deviation, both crystals together. The difference read -3.126,
+-3.133 and -3.151 ppm in three runs within 40 minutes, against -3.200
+over the 15.9 days. Starting a capture on an idle pair moves it by about
+0.035 ppm over some four minutes.
+
+**A host clock is not a ppm reference for minutes.** Both boards' rates
+against the laptop moved together by 1 ppm between runs while their
+difference moved 0.02, so what moved is common to both: most likely the
+laptop's own crystal, warming under load. That cause is not proven - a
+load step inside one run did not show. Quote an absolute error from days,
+or against a better reference. The chip's temperature stayed within a
+degree throughout, so **nothing here measures temperature dependence.**
+
+The V03 bill of materials names the 12 MHz part `KX-7 20pF`, the
+ordinary commodity family. Its maker's sheet (Geyer, 2009) gives +/-30
+ppm at 25 C as standard and +/-10 to +/-50 to order, a further +/-50 ppm
+over -20 to +70 C, and +/-5 ppm of ageing in the first year. Both boards
+sit well inside the standard grade; two samples cannot show which grade
+was fitted, nor that the part is Geyer's.
+
 The crystal and Table 46-22 leave very little choice. `FIN` must be
 8-16 MHz, so with a 12 MHz crystal `DIVA` can only be 1, making
 `PLLA = 12 MHz x (MULA+1)` a multiple of 12 within 96-192 MHz. With the
