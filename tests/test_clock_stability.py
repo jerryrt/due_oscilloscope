@@ -72,3 +72,13 @@ def test_allan_deviation_of_white_phase_noise():
     x = np.random.default_rng(3).normal(0, 1e-9, 200_000)
     for tau, s in cs.adev(x, 0.5, [1, 4, 16]):
         assert s == pytest.approx(np.sqrt(3) * 1e-9 / tau, rel=0.03)
+
+
+def test_the_ping_rate_survives_jitter_and_the_microsecond_wrap():
+    rng = np.random.default_rng(4)
+    t = np.arange(0, 1800, 0.1)
+    rtt = 450e-6 + rng.exponential(300e-6, len(t))
+    dev = ((t + rtt / 2) * (1 - 9e-6) * 1e6 + 2 ** 32 - 5e8) % 2 ** 32
+    got, ends = cs.ping_rate(np.stack([t, dev, t + rtt], 1), 120)
+    assert got == pytest.approx(-9.0, abs=0.05)
+    assert ends[1][1] < ends[0][1]                  # it did wrap

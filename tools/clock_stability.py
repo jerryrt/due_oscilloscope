@@ -3,6 +3,7 @@
 
     python3 tools/clock_stability.py run --seconds 300 --dir D --name r1
     python3 tools/clock_stability.py analyse D/r1.npz [D/r2.npz ...]
+    python3 tools/clock_stability.py night --hours 14 --dir D --out R.jsonl
 
 A clock is only measurable against another clock. Three are compared at
 once here: dut1's crystal, dut2's, and the host's CLOCK_MONOTONIC_RAW, its
@@ -22,6 +23,12 @@ its own DAC1, jumpered to its own A1: one crystal at both ends, so the
 true time error is zero and what is read is the floor of the method. The
 source board records its own loop too, which covers its DAC and timer.
 
+A NIGHT is `run` over and over with a short gap in which the chip
+temperature can be read: the sensor is on the ADC the capture is using.
+Each segment is analysed and appended to the record as it ends, with the
+device's own microseconds against chrony's clock and the laptop's thermal
+zones, so a run that dies keeps what it had.
+
 The ADC rate is not a multiple of the tone: at equal rates the table's
 staircase harmonics alias onto the tone itself and turn with the slip.
 
@@ -40,9 +47,11 @@ receiver's A0 and the receiver's DAC1 on its A1
 loop and measures no pair.
 """
 import argparse
+import glob
 import json
 import os
 import queue
+import signal
 import struct
 import subprocess
 import sys
@@ -220,6 +229,73 @@ def worker(a):
             board.close()
 
 
+def thermal():
+    """The laptop's thermal zones, C. The only room thermometer here, and
+    a poor one: they follow its load first."""
+    out = {}
+    for z in glob.glob("/sys/class/thermal/thermal_zone*"):
+        try:
+            with open(os.path.join(z, "type"), encoding="utf-8") as fh:
+                name = fh.read().strip()
+            with open(os.path.join(z, "temp"), encoding="utf-8") as fh:
+                out[name] = int(fh.read()) / 1000
+        except OSError:
+            continue
+    return out
+
+
+def night(a):
+    end, fails, k = time.time() + a.hours * 3600, 0, 0
+    while time.time() + a.seconds < end and fails < 3:
+        name = f"{a.name}{k:03d}"
+        k += 1
+        before = thermal()
+        # a child: a wedged port or a dead worker costs a segment, not the night
+        p = subprocess.Popen([sys.executable, os.path.abspath(__file__), "run",
+                              "--seconds", str(a.seconds), "--dir", a.dir,
+                              "--name", name, "--source", a.source], cwd=ROOT,
+                             start_new_session=True)
+        try:
+            ok = p.wait(timeout=a.seconds + 180) == 0
+        except subprocess.TimeoutExpired:
+            os.killpg(p.pid, signal.SIGKILL)
+            p.wait()
+            ok = False
+        row = {"name": name, "failed": True,
+               "taken_at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
+        if ok:
+            try:
+                row = analyse_one(os.path.join(a.dir, name + ".npz"))
+            except (SystemExit, Exception) as e:    # noqa: BLE001
+                row["error"], ok = repr(e), False
+        fails = 0 if ok else fails + 1
+        row["laptop_c"] = [before, thermal()]
+        with open(a.out, "a", encoding="utf-8", newline="\n") as fh:
+            fh.write(json.dumps(row, sort_keys=True) + "\n")
+        if ok:
+            p = row["source_minus_receiver"]
+            print(name, row["taken_at"], f"pair {p['ppm']:+.5f}",
+                  *(f"{d} utc {row[d]['ping_vs_utc_ppm']:+.3f} raw "
+                    f"{row[d]['vs_host_ppm']:+.3f} t {row[d]['temp_codes']}"
+                    for d in DUTS), flush=True)
+        else:
+            print(name, "FAILED", row.get("error", ""), flush=True)
+    return 1 if fails else 0
+
+
+def ping_rate(pings, bins):
+    """Device microseconds against CLOCK_MONOTONIC, ppm, from the fastest
+    exchange in each bin. chrony steers that clock, so this is against UTC
+    as far as chrony held it over the run."""
+    dev = np.unwrap(pings[:, 1], period=2 ** 32) * 1e-6
+    rtt, mid = pings[:, 2] - pings[:, 0], (pings[:, 0] + pings[:, 2]) / 2
+    at = np.array([i[np.argmin(rtt[i])]
+                   for i in np.array_split(np.arange(len(rtt)), bins)])
+    t = mid[at] - mid[0]
+    return slope_ppm(t, dev[at] - dev[0] - t), [
+        [float(mid[i]), int(pings[i, 1]), float(rtt[i])] for i in (at[0], at[-1])]
+
+
 def chrony():
     try:
         return subprocess.run(["chronyc", "-c", "tracking"], capture_output=True,
@@ -343,6 +419,7 @@ def analyse_one(path):
     # field 8 of `chronyc -c tracking`: ppm the uncorrected clock runs fast of UTC
     raw_ppm = float(np.mean([float(c.split(",")[7]) for c in res["chrony"]]))
     res["host_raw_vs_utc_ppm"] = raw_ppm
+    win = max(1.0, meta["seconds"] / 180)        # a long run's row stays small
     src = meta["source"]
     rcv = next(u for u in DUTS if u != src)
     res["source"], res["receiver"] = src, rcv
@@ -361,12 +438,16 @@ def analyse_one(path):
                     "vs_utc_ppm": ppm + raw_ppm, "vs_host_ppm": ppm, "vs_host_rms_us": rms * 1e6,
                     "vs_host_halves_ppm": halves,
                     "temp_codes": [float(v) for v in tp[:, 1]]}
+        # the two ends as (host s, device us mod 2^32, round trip s), so
+        # segments chain into one figure over the whole night
+        res[dut]["ping_vs_utc_ppm"], res[dut]["ping_ends"] = ping_rate(
+            d[f"{dut}_pings"], max(10, int(t[-1] / 15)))
         if not even:
             continue
         if meta["control"] or dut == rcv:
-            res[dut]["own_loop"] = tone(d[f"{dut}_a1"])
+            res[dut]["own_loop"] = tone(d[f"{dut}_a1"], win)
         if not meta["control"] and dut == rcv:
-            res["source_minus_receiver"] = tone(d[f"{dut}_a0"])
+            res["source_minus_receiver"] = tone(d[f"{dut}_a0"], win)
     if not meta["control"]:
         res["vs_host_difference_ppm"] = (res[src]["vs_host_ppm"] -
                                          res[rcv]["vs_host_ppm"])
@@ -412,7 +493,7 @@ def show(r):
     for name, v in cols:
         print(f"  {name:10s} {v['ppm']:+.6f} ppm  amp {v['amp_codes']:.0f}  off a line "
               f"{v['off_line_ptp_ns']:.1f} ns ptp  block noise {v['block_noise_ns']:.3f} ns  "
-              f"1 s windows {min(v['y_ppm']):+.5f}..{max(v['y_ppm']):+.5f}")
+              f"{v['y_window_s']:.0f} s windows {min(v['y_ppm']):+.5f}..{max(v['y_ppm']):+.5f}")
     print("  tau s " + "".join(f"{n + ' adev/mdev ppb':>30s}" for n, _ in cols))
     for k, (tau, _) in enumerate(cols[0][1]["adev"] if cols else []):
         line = f"  {tau:8.3f}"
@@ -438,6 +519,13 @@ def main():
         else:
             s.add_argument("--out", required=True)
             s.add_argument("--plays-out", action="store_true")
+    s = sub.add_parser("night")
+    s.add_argument("--hours", type=float, required=True)
+    s.add_argument("--seconds", type=float, default=1800)
+    s.add_argument("--dir", required=True)
+    s.add_argument("--out", required=True)
+    s.add_argument("--name", default="n")
+    s.add_argument("--source", choices=DUTS, default="dut2")
     s = sub.add_parser("analyse")
     s.add_argument("paths", nargs="+")
     s.add_argument("--out", help="append one JSON row a run")
@@ -446,6 +534,8 @@ def main():
         return worker(a)
     if a.cmd == "run":
         return run(a)
+    if a.cmd == "night":
+        return night(a)
     for p in a.paths:
         r = analyse_one(p)
         show(r)
