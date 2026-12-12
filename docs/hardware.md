@@ -303,6 +303,25 @@ Allan deviation, both crystals together. The difference read -3.126,
 over the 15.9 days. Starting a capture on an idle pair moves it by about
 0.035 ppm over some four minutes.
 
+**Two and a half hours, the same evening** (`69736a66`, five half-hour
+captures a few seconds apart, the first dropped by index; stopped early
+by choice, `tools/clock_stability.py night`):
+
+| quantity | four captures |
+|---|---|
+| dut2 against dut1 | **-3.131 ppm**, spread 0.014 ppm |
+| Allan deviation, 18 s | 0.50 to 0.70 ppb |
+| Allan deviation, 146 s | 1.4 to 2.4 ppb |
+| Allan deviation, 585 s | 2.2 to 5.5 ppb, from three stretches a capture |
+
+Averaging helps up to about 10 to 20 s and then the slow drift takes
+over. The first capture moved from -3.096 to -3.132 ppm over its half
+hour and the later ones show no such start, so the shift belongs to an
+idle pair beginning to stream. A half hour's figure against UTC is
+chrony's error, not the board's: dut1 read -7.0 to -10.2 ppm and dut2
+moved with it, and the four joined end to end read -8.2 and -11.4. Use
+the 15.9-day figures.
+
 **A host clock is not a ppm reference for minutes.** Both boards' rates
 against the laptop moved together by 1 ppm between runs while their
 difference moved 0.02, so what moved is common to both: most likely the
