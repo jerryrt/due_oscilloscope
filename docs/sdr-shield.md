@@ -93,7 +93,7 @@ LO: Si5351 - CLK0 - divide by 4 - RX switch
 | Mixers | 3.3 V dual 4:1 analog switch (Tayloe) | SN74CBTLV3253. The SN74CB3Q3253 is faster through the channel (500 MHz stated, 4 ohm) but its select inputs are rated to 20 MHz, and they toggle at the carrier frequency |
 | RX amplifier | low noise, rail to rail, centred at mid-supply, at least second-order low-pass | TLV9062, four a channel, simulated and enough ([plan](sdr-shield-plan.md), 2b); the 3PEAK TPH2502 (120 MHz) and the AD8656 are the faster and quieter options |
 | TX drive | all four phases (I, Q and their inverses), DC-coupled so DAC codes can null the carrier; at least 5 kOhm and at most 50 pF on each DAC pin *(check, SAM3X datasheet)* | TLV9062, simulated and enough ([plan](sdr-shield-plan.md), 2c) |
-| RF filters | 5th-order low-pass, C0G capacitors, one each way | |
+| RF filters | 7th-order low-pass, C0G capacitors; each covers carriers over 1.6 to 1, so the whole range takes eight; one can serve receive and transmit | simulated ([plan](sdr-shield-plan.md), 2d) |
 | Supply | own low-noise 3.3 V regulator from the Due's 5 V pin | open |
 | ADC pin protection | series resistor and clamps; safe with the shield powered and the Due not | |
 | Connectors | SMA female, 50 ohm, right-angle through-hole at the board edge | |

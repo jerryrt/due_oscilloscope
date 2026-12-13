@@ -25,7 +25,7 @@ never in a script.
 |---|---|
 | 0 | done for 2a; the transmit op-amp, regulator and clamps are not chosen |
 | 1 | receive levels done (`hardware/sdr-shield/budget/level_budget.py`) |
-| 2 | 2a, 2b and 2c passed; 2d next |
+| 2 | 2a, 2b, 2c and the filters of 2d passed; protection (PR-1) open, 2e next |
 | 3 | not started; needs no parts |
 
 ## Requirements
@@ -179,6 +179,36 @@ for the carrier null.
 
 Not simulated: charge injection into the output, and the DAC's own noise and
 glitches.
+
+### 2d: result
+
+**The filters pass; the protection is not simulated yet.** A seven-pole
+Chebyshev low-pass, 0.1 dB, that starts and ends with an inductor, solved
+together with the switch on receive and on transmit:
+`hardware/sdr-shield/sim/rf_filter.py`, with 5% parts, inductors of Q 40 (an
+assumption), 1 ns of skew and all three switch timings.
+
+| Over every filter and case | Result |
+|---|---|
+| Harmonics at the connector | -40.4 dB at the bottom edge of a filter, -71 dB and better at its top |
+| Response at 3 x the LO on receive | -39 dB at the bottom edge, -53 dB and better from the middle up |
+| Receive loss against an ideal switch | at most 5.7 dB, at 30 MHz |
+| Drive needed for TX-1 | 0.88 V peak on each phase, of the DAC's 1.09 V |
+
+| Finding | Consequence |
+|---|---|
+| One filter serves a range of carriers of only 1.6 to 1, because 3 x the carrier must fall in its stop band | 1 to 30 MHz takes **eight** filters, switched or plugged in |
+| The filter works straight into the switch; no 50 ohm resistor is needed there | the 6 dB that 2b counts on is real |
+| The same ladder serves receive and transmit | half duplex can share one filter and one connector through a T/R switch |
+| An inductor must face the switch | a capacitor there adds to the common pin, which the overlapping channels discharge |
+
+**Proposed for a first board: one filter, 11.7 to 18.75 MHz.** It covers the
+13.56 MHz slot and the 14 MHz amateur band. Parts: 390, 680, 680, 390 nH and
+200, 220, 200 pF.
+
+Open for PR-1: the shield's regulator and the Due's 3.3 V rail come up at
+different times from the same 5 V, so the ADC pins need a series resistor and
+clamps sized for that; the RX input needs a limiter for a strong neighbour.
 
 2e needs one change to the modem first: its single loop assumes carrier and
 symbol clock share one crystal, and here the carrier has its own.

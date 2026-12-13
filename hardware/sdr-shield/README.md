@@ -12,6 +12,7 @@ or simulates it. **Nothing is laid out or built.**
 | `sim/rx_amp.py` | block 2b: the receive amplifiers, with TI's model |
 | `sim/tx_mix.py` | block 2c: the transmit mixer |
 | `sim/tx_drive.py` | block 2c: from the DAC pin to the mixer, with TI's model |
+| `sim/rf_filter.py` | block 2d: the RF low-pass, solved together with the switch |
 | `results/` | what the simulations wrote; never edited by hand |
 
 A figure quoted in the document comes from a script here, so that it can be run
