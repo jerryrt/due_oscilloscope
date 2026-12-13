@@ -174,7 +174,7 @@ for the carrier null.
 
 | Finding | Consequence |
 |---|---|
-| With 1 ns of skew the uncorrected transmit image is only 17 to 24 dB at 30 MHz, worse than on receive | the host must predistort I and Q, so it must measure its own transmitter: through the loopback, after the receiver is corrected |
+| With 1 ns of skew the uncorrected transmit image is only 17 to 24 dB at 30 MHz, worse than on receive | the host must predistort I and Q, so it must measure its own transmitter: through the other board's receiver, after that receiver is corrected |
 | Each 1 mV of offset between a phase and its opposite leaks a carrier at -62 dB | 10 mV of drift after the null is still inside TX-2 |
 | 3 x the carrier needs 34 dB more attenuation at worst | TX-3 rests on the filter, 2d |
 

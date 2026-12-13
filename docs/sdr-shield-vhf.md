@@ -17,6 +17,7 @@ comes from a third-party mirror says so.
 | Signal | analog I/Q on the same pins as the HF shield: RX I on A1, RX Q on A0, TX I on DAC0, TX Q on DAC1 |
 | Order | receive first, then transmit; an RTL-SDR cross-checks the receiver |
 | Duplex | half duplex is acceptable |
+| Scope | **decided (owner)**: as in this table, receive and transmit both. It is a requirement at the design stage, and a design review takes it as given. Ordering, building and transmitting each still need the owner's word (rules: section 7) |
 | Stacking | the HF and VHF/UHF shields use the same pins, so they are swapped, not stacked |
 | Not decided | the coverage, the parts, the band filters, the budget |
 
@@ -153,5 +154,4 @@ below are for 2 m only.
 | Coverage | the two amateur bands or the continuous range |
 | Parts | band filters, LNA and SAW filters were not researched; stock on the ADF4351 and ADL5387 was zero |
 | Budget | well above the 20 USD of the HF shield |
-| Transmit | whether a transmit side is wanted at all, given that it needs Advanced to build |
 | Satellite plan | an on-air observation to settle the 435.075 and 435.175 MHz question |

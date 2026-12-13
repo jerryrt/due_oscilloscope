@@ -16,7 +16,9 @@ simulated one by one; there is no schematic, no layout and no board.** The work,
 | Transmit | about 0 dBm: a cable from TX to RX through attenuation, or a low-power over-the-air test in a permitted band |
 | Clock | 90 MHz, the project default, chosen for this shield ([hardware.md](hardware.md)) |
 | Connectors | SMA, one RX and one TX |
+| Duplex | **half duplex only (owner)**: a board receives or transmits at any one time, so one filter set serves both directions, and a loopback is a cable from one board to another |
 | Host | a PC, or a Raspberry Pi class computer for a standalone box (section 9) |
+| Scope | **decided (owner)**: receive and transmit both. It is a requirement at the design stage, and a design review takes it as given. Ordering, building and transmitting each still need the owner's word (rules: section 9) |
 | Not decided | cost target, noise and image-rejection targets |
 
 ## 2. What the project already gives
@@ -98,8 +100,8 @@ LO: Si5351 - CLK0 - divide by 4 - RX switch
 | ADC pin protection | series resistor and clamps; safe with the shield powered and the Due not | |
 | Connectors | SMA female, 50 ohm, right-angle through-hole at the board edge | |
 
-RX and TX have separate clock outputs, so they tune independently and a
-loopback shows a frequency offset.
+RX and TX have separate clock outputs, so each direction keeps its own
+tuning.
 
 **Receive levels, from calculation only**
 (`hardware/sdr-shield/budget/level_budget.py`, 25 kHz band, TLV9062 noise from
@@ -244,7 +246,7 @@ filters.
 | Transport | the existing DMA path; the CPU never touches samples. Not `SerialUSB` |
 | RX rate | 48 k to 520 k complex samples/s |
 | TX rate | 48 k to 250 k complex samples/s. **Not yet measured:** independent host-fed data on DAC0 and DAC1 together has not been demonstrated, only a sync square on DAC1 |
-| Duplex load | receive alone at 520 k complex is about 2.1 MB/s, and loss began at 1.71 MB/s combined in the measured duplex test (`records/issue41-windows-duplex.jsonl`), so the combined RX and TX rates need a measured ceiling before they are quoted |
+| Stream load | one direction at a time. Receive at 520 k complex is about 2.1 MB/s, the converter's full output; transmit at 250 k complex is 1 MB/s |
 | Tuning | host sends the frequency; the signal sits 10 to 20 kHz off the LO, away from DC |
 | Receive skew | **corrected on the host, always.** Uncorrected image rejection is about 30 dB at 10 kHz and none at 250 kHz |
 | Transmit skew | corrected on the host: Q is one trigger period late, 2 us at 250 k |
@@ -256,7 +258,7 @@ filters.
 |---|---|---|
 | 1 | SPICE of each stage before layout | |
 | 2 | Clocks, 90 degrees, supply, pin voltages | bench oscilloscope |
-| 3 | Loopback, TX to RX: streaming, balance, skew correction, carrier null | 25 dB of attenuation at the low gain, 55 dB at the high one (section 5) |
+| 3 | Loopback, one board's TX to the other's RX: streaming, balance, skew correction, carrier null | two shields on two Dues; 25 dB of attenuation at the low gain, 55 dB at the high one (section 5) |
 | 4 | One shield to another on a second Due: frequency error, two independent clocks | two shields, attenuator |
 | 5 | The transmitted signal seen by an RTL-SDR V4 | attenuator |
 
