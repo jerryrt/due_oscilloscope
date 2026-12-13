@@ -1,0 +1,402 @@
+{
+ "block": "2c mixer",
+ "defaults": {
+  "f_lo": 13560000.0,
+  "ron": 10.0,
+  "t_on": 2e-09,
+  "t_off": 2.5e-09,
+  "edge": 1e-09,
+  "skew": 0.0,
+  "fall": 0.0,
+  "c_common": 2.05e-11,
+  "c_chan": 5.4999999999999996e-12,
+  "c_inj": 0.0,
+  "c_hold": 1e-08,
+  "r_ser": 33.0,
+  "r_load": 10000.0,
+  "rs": 50.0,
+  "r_iso": 22.0
+ },
+ "swing_v": 0.75,
+ "f_if_hz": 15000.0,
+ "rows": [
+  {
+   "timing": "typical",
+   "f_mhz": 1.0,
+   "ron": 5.0,
+   "level_dbm": 0.8,
+   "image_db": 50.87,
+   "x2_db": -99,
+   "x3_db": -9.65,
+   "x4_db": -99,
+   "x5_db": -13.68,
+   "leak_per_mv_db": -63.49
+  },
+  {
+   "timing": "typical",
+   "f_mhz": 1.0,
+   "ron": 10.0,
+   "level_dbm": 0.37,
+   "image_db": 50.83,
+   "x2_db": -99,
+   "x3_db": -9.65,
+   "x4_db": -99,
+   "x5_db": -13.7,
+   "leak_per_mv_db": -63.49
+  },
+  {
+   "timing": "typical",
+   "f_mhz": 1.0,
+   "ron": 15.0,
+   "level_dbm": -0.05,
+   "image_db": 50.79,
+   "x2_db": -99,
+   "x3_db": -9.64,
+   "x4_db": -99,
+   "x5_db": -13.71,
+   "leak_per_mv_db": -63.49
+  },
+  {
+   "timing": "overlap",
+   "f_mhz": 1.0,
+   "ron": 5.0,
+   "level_dbm": 0.81,
+   "image_db": 50.93,
+   "x2_db": -99,
+   "x3_db": -9.8,
+   "x4_db": -99,
+   "x5_db": -13.61,
+   "leak_per_mv_db": -63.49
+  },
+  {
+   "timing": "overlap",
+   "f_mhz": 1.0,
+   "ron": 10.0,
+   "level_dbm": 0.38,
+   "image_db": 50.9,
+   "x2_db": -99,
+   "x3_db": -9.8,
+   "x4_db": -99,
+   "x5_db": -13.61,
+   "leak_per_mv_db": -63.49
+  },
+  {
+   "timing": "overlap",
+   "f_mhz": 1.0,
+   "ron": 15.0,
+   "level_dbm": -0.03,
+   "image_db": 50.87,
+   "x2_db": -99,
+   "x3_db": -9.81,
+   "x4_db": -99,
+   "x5_db": -13.61,
+   "leak_per_mv_db": -63.49
+  },
+  {
+   "timing": "gap",
+   "f_mhz": 1.0,
+   "ron": 5.0,
+   "level_dbm": 0.75,
+   "image_db": 50.75,
+   "x2_db": -99,
+   "x3_db": -9.4,
+   "x4_db": -99,
+   "x5_db": -13.91,
+   "leak_per_mv_db": -63.49
+  },
+  {
+   "timing": "gap",
+   "f_mhz": 1.0,
+   "ron": 10.0,
+   "level_dbm": 0.31,
+   "image_db": 50.7,
+   "x2_db": -99,
+   "x3_db": -9.38,
+   "x4_db": -99,
+   "x5_db": -13.95,
+   "leak_per_mv_db": -63.49
+  },
+  {
+   "timing": "gap",
+   "f_mhz": 1.0,
+   "ron": 15.0,
+   "level_dbm": -0.11,
+   "image_db": 50.66,
+   "x2_db": -99,
+   "x3_db": -9.37,
+   "x4_db": -99,
+   "x5_db": -13.98,
+   "leak_per_mv_db": -63.49
+  },
+  {
+   "timing": "typical",
+   "f_mhz": 13.56,
+   "ron": 5.0,
+   "level_dbm": 1.18,
+   "image_db": 28.37,
+   "x2_db": -99,
+   "x3_db": -10.34,
+   "x4_db": -99,
+   "x5_db": -14.17,
+   "leak_per_mv_db": -63.2
+  },
+  {
+   "timing": "typical",
+   "f_mhz": 13.56,
+   "ron": 10.0,
+   "level_dbm": 0.74,
+   "image_db": 28.33,
+   "x2_db": -99,
+   "x3_db": -10.31,
+   "x4_db": -99,
+   "x5_db": -14.15,
+   "leak_per_mv_db": -63.19
+  },
+  {
+   "timing": "typical",
+   "f_mhz": 13.56,
+   "ron": 15.0,
+   "level_dbm": 0.32,
+   "image_db": 28.29,
+   "x2_db": -99,
+   "x3_db": -10.3,
+   "x4_db": -99,
+   "x5_db": -14.13,
+   "leak_per_mv_db": -63.19
+  },
+  {
+   "timing": "overlap",
+   "f_mhz": 13.56,
+   "ron": 5.0,
+   "level_dbm": 1.16,
+   "image_db": 29.26,
+   "x2_db": -99,
+   "x3_db": -14.37,
+   "x4_db": -99,
+   "x5_db": -18.14,
+   "leak_per_mv_db": -63.23
+  },
+  {
+   "timing": "overlap",
+   "f_mhz": 13.56,
+   "ron": 10.0,
+   "level_dbm": 0.79,
+   "image_db": 29.3,
+   "x2_db": -99,
+   "x3_db": -14.43,
+   "x4_db": -99,
+   "x5_db": -17.62,
+   "leak_per_mv_db": -63.23
+  },
+  {
+   "timing": "overlap",
+   "f_mhz": 13.56,
+   "ron": 15.0,
+   "level_dbm": 0.43,
+   "image_db": 29.34,
+   "x2_db": -99,
+   "x3_db": -14.55,
+   "x4_db": -99,
+   "x5_db": -17.27,
+   "leak_per_mv_db": -63.23
+  },
+  {
+   "timing": "gap",
+   "f_mhz": 13.56,
+   "ron": 5.0,
+   "level_dbm": 0.43,
+   "image_db": 26.61,
+   "x2_db": -99,
+   "x3_db": -7.37,
+   "x4_db": -99,
+   "x5_db": -19.19,
+   "leak_per_mv_db": -63.12
+  },
+  {
+   "timing": "gap",
+   "f_mhz": 13.56,
+   "ron": 10.0,
+   "level_dbm": -0.09,
+   "image_db": 26.46,
+   "x2_db": -99,
+   "x3_db": -7.21,
+   "x4_db": -99,
+   "x5_db": -19.91,
+   "leak_per_mv_db": -63.12
+  },
+  {
+   "timing": "gap",
+   "f_mhz": 13.56,
+   "ron": 15.0,
+   "level_dbm": -0.57,
+   "image_db": 26.35,
+   "x2_db": -99,
+   "x3_db": -7.1,
+   "x4_db": -99,
+   "x5_db": -20.42,
+   "leak_per_mv_db": -63.11
+  },
+  {
+   "timing": "typical",
+   "f_mhz": 30.0,
+   "ron": 5.0,
+   "level_dbm": 1.13,
+   "image_db": 21.8,
+   "x2_db": -99,
+   "x3_db": -11.99,
+   "x4_db": -99,
+   "x5_db": -16.3,
+   "leak_per_mv_db": -62.84
+  },
+  {
+   "timing": "typical",
+   "f_mhz": 30.0,
+   "ron": 10.0,
+   "level_dbm": 0.72,
+   "image_db": 21.74,
+   "x2_db": -99,
+   "x3_db": -11.87,
+   "x4_db": -99,
+   "x5_db": -16.11,
+   "leak_per_mv_db": -62.84
+  },
+  {
+   "timing": "typical",
+   "f_mhz": 30.0,
+   "ron": 15.0,
+   "level_dbm": 0.31,
+   "image_db": 21.71,
+   "x2_db": -99,
+   "x3_db": -11.83,
+   "x4_db": -99,
+   "x5_db": -16.02,
+   "leak_per_mv_db": -62.84
+  },
+  {
+   "timing": "overlap",
+   "f_mhz": 30.0,
+   "ron": 5.0,
+   "level_dbm": 0.53,
+   "image_db": 24.01,
+   "x2_db": -99,
+   "x3_db": -23.7,
+   "x4_db": -99,
+   "x5_db": -19.73,
+   "leak_per_mv_db": -62.99
+  },
+  {
+   "timing": "overlap",
+   "f_mhz": 30.0,
+   "ron": 10.0,
+   "level_dbm": 0.29,
+   "image_db": 24.14,
+   "x2_db": -99,
+   "x3_db": -24.53,
+   "x4_db": -99,
+   "x5_db": -21.0,
+   "leak_per_mv_db": -63.0
+  },
+  {
+   "timing": "overlap",
+   "f_mhz": 30.0,
+   "ron": 15.0,
+   "level_dbm": 0.02,
+   "image_db": 24.28,
+   "x2_db": -99,
+   "x3_db": -24.74,
+   "x4_db": -99,
+   "x5_db": -22.02,
+   "leak_per_mv_db": -63.01
+  },
+  {
+   "timing": "gap",
+   "f_mhz": 30.0,
+   "ron": 5.0,
+   "level_dbm": -0.68,
+   "image_db": 17.87,
+   "x2_db": -99,
+   "x3_db": -5.95,
+   "x4_db": -99,
+   "x5_db": -17.79,
+   "leak_per_mv_db": -62.48
+  },
+  {
+   "timing": "gap",
+   "f_mhz": 30.0,
+   "ron": 10.0,
+   "level_dbm": -1.32,
+   "image_db": 17.56,
+   "x2_db": -99,
+   "x3_db": -5.72,
+   "x4_db": -99,
+   "x5_db": -17.82,
+   "leak_per_mv_db": -62.44
+  },
+  {
+   "timing": "gap",
+   "f_mhz": 30.0,
+   "ron": 15.0,
+   "level_dbm": -1.88,
+   "image_db": 17.34,
+   "x2_db": -99,
+   "x3_db": -5.57,
+   "x4_db": -99,
+   "x5_db": -17.87,
+   "leak_per_mv_db": -62.41
+  }
+ ],
+ "checks": [
+  {
+   "case": "30 typical",
+   "ngspice": {
+    "level_dbm": 0.69,
+    "image_db": 112.22,
+    "x3_db": -11.57
+   },
+   "periodic": {
+    "level_dbm": 0.69,
+    "image_db": 99,
+    "x3_db": -11.58
+   }
+  },
+  {
+   "case": "30 overlap, 1 ns skew",
+   "ngspice": {
+    "level_dbm": 0.23,
+    "image_db": 24.12,
+    "x3_db": -24.65
+   },
+   "periodic": {
+    "level_dbm": 0.22,
+    "image_db": 24.13,
+    "x3_db": -24.54
+   }
+  },
+  {
+   "case": "30 gap, 1 ns skew",
+   "ngspice": {
+    "level_dbm": -1.4,
+    "image_db": 17.53,
+    "x3_db": -5.71
+   },
+   "periodic": {
+    "level_dbm": -1.39,
+    "image_db": 17.55,
+    "x3_db": -5.72
+   }
+  },
+  {
+   "case": "13.5 typical, 1 ns skew",
+   "ngspice": {
+    "level_dbm": 0.67,
+    "image_db": 28.35,
+    "x3_db": -10.29
+   },
+   "periodic": {
+    "level_dbm": 0.67,
+    "image_db": 28.35,
+    "x3_db": -10.3
+   }
+  }
+ ]
+}

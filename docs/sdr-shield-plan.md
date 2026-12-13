@@ -25,7 +25,7 @@ never in a script.
 |---|---|
 | 0 | done for 2a; the transmit op-amp, regulator and clamps are not chosen |
 | 1 | receive levels done (`hardware/sdr-shield/budget/level_budget.py`) |
-| 2 | 2a passed; 2b next |
+| 2 | 2a, 2b and 2c passed; 2d next |
 | 3 | not started; needs no parts |
 
 ## Requirements
@@ -46,6 +46,7 @@ may change any of them.
 | TX-2 | Carrier leakage at least 40 dB below the signal after the host's null | 2c |
 | TX-3 | Harmonics at least 40 dB below the signal at the connector | 2c, 2d |
 | TX-4 | At least 5 kOhm and at most 50 pF on each DAC pin *(check, SAM3X datasheet)* | 2c |
+| TX-5 | The DAC's images at least 40 dB below the signal, for a signal 15 kHz from the LO | 2c |
 | CK-1 | Every clock and control input inside its rated frequency at the top carrier | 0 |
 | PR-1 | No pin of the Due leaves 0 to 3.3 V with the shield powered and the Due not, or the input overdriven | 2d |
 | LK-1 | 16-QAM without bit errors through the simulated pair of shields, with two free-running clocks | 2e |
@@ -99,7 +100,7 @@ Run in this order: each block takes its source and load from the one before.
 |---|---|---|
 | **2a** Receive switch and clocks | 1, 13.56 and 30 MHz; enable and disable delays typical and at both worst ends; on-resistance typical and maximum; clock skew 0 and 1 ns; the response at 3 x and 5 x the LO; charge injection as a sensitivity | RX-1, RX-2, RX-3 |
 | **2b** Receive amplifiers and low-pass | both gains; noise as a density; response to 5 MHz; large signal; recovery from overload; supply 3.2 to 3.4 V | RX-4 to RX-7 |
-| **2c** Transmit | level; carrier null by DAC code; harmonics; DAC pin load; candidate op-amps | TX-1 to TX-4 |
+| **2c** Transmit | level; carrier null by DAC code; harmonics at the mixer; DAC pin load; DAC images; the TLV9062 as the driver | TX-1, TX-2, TX-4, TX-5 |
 | **2d** RF filters and protection | low-pass with part tolerances; which carriers need a band filter; clamps with the Due unpowered | TX-3, PR-1 |
 | **2e** The link | `host/qam.py` through gain and phase error, the 0.95 us ADC skew, DC, clock error and noise from 2a to 2c | RX-3, LK-1 |
 
@@ -126,6 +127,58 @@ typical on-resistance, signal 15 kHz from the LO:
 | 3 x the LO is received 6 to 17 dB below the wanted signal at 30 MHz, 5 x 15 to 30 dB | the low-pass filter carries this, 2d |
 | 2 pF of assumed charge injection costs 0.2 dB and moves all four outputs by 11 mV together | it cancels in I and Q; the amplifier must accept it |
 | ngspice and a separate numerical solver agree within 0.02 dB of loss and 0.1 dB of image | neither was tuned to the other |
+
+### 2b: result
+
+**Passes with the TLV9062.** Four op-amps a channel, eight in all: two
+followers with a gain of 10, a difference stage that is also a two-pole
+low-pass, 47 nF, and a last stage with a gain of 31.6 or 1.
+`hardware/sdr-shield/sim/rx_amp.py`, results in
+`hardware/sdr-shield/results/rx_amp.json`, supply 3.2 to 3.4 V.
+
+| | High gain | Low gain |
+|---|---|---|
+| RF to ADC, carrier 1 and 30 MHz | 60.5 and 59.3 dB | 30.3 and 29.1 dB |
+| Noise floor in 25 kHz, 30 MHz, worst switch timing | -107 dBm | -90 dBm |
+| Response at 100 kHz | -1.9 dB | -1.3 dB |
+| Response at 423 kHz, the first to fold onto the band, worst of 400 boards | -42.9 dB | -41.4 dB |
+| Recovery from 0 dBm at the input | 0.57 ms | 0.28 ms |
+
+| Finding | Consequence |
+|---|---|
+| The holds give four times the matched input voltage, two from an unterminated input and two from taking a pair | 50 dB of amplifier is 60 dB of receiver, and the floor is better than the budget's -104 dBm. It needs a low-pass filter that works into a high impedance: 2d |
+| At the high gain, offsets of 2 mV would move the output up to 1.5 V | the 47 nF before the last stage; it sets the recovery time and costs 0.1 dB at 15 kHz |
+| Closed-loop poles of the 10 MHz op-amps are part of the filter | the tolerance run varies them from 7 to 13 MHz, an assumed range |
+| TI's model shows clipping and slewing, not small distortion | distortion below that is a model gap; the first board measures it |
+
+The switch that selects the gain is drawn as ideal and has no part yet.
+
+### 2c: result
+
+**Passes with the TLV9062**, two op-amps for I and two for Q. The DAC drives a
+two-pole follower; an inverter makes the opposite phase; each phase feeds a
+10 nF reservoir through 22 ohm, and the switch through 33 ohm.
+`hardware/sdr-shield/sim/tx_mix.py` and `tx_drive.py`, with their results beside
+the others. 0.75 V peak on each phase, 68% of the DAC's range, which leaves room
+for the carrier null.
+
+| | Result |
+|---|---|
+| Level into 50 ohm, 27 cases of carrier, timing and on-resistance | -1.9 to +1.2 dBm |
+| Carrier after the null, from the DAC's step alone | -65 dB |
+| DAC images, each DAC output updated at 394,737 a second | -50.6 dB |
+| DAC pin load | at least 9.7 kOhm, no capacitor to ground on the pin |
+| Response at 100 kHz | -3.6 dB |
+| 3 x the carrier at the mixer | -5.6 to -25 dB |
+
+| Finding | Consequence |
+|---|---|
+| With 1 ns of skew the uncorrected transmit image is only 17 to 24 dB at 30 MHz, worse than on receive | the host must predistort I and Q, so it must measure its own transmitter: through the loopback, after the receiver is corrected |
+| Each 1 mV of offset between a phase and its opposite leaks a carrier at -62 dB | 10 mV of drift after the null is still inside TX-2 |
+| 3 x the carrier needs 34 dB more attenuation at worst | TX-3 rests on the filter, 2d |
+
+Not simulated: charge injection into the output, and the DAC's own noise and
+glitches.
 
 2e needs one change to the modem first: its single loop assumes carrier and
 symbol clock share one crystal, and here the carrier has its own.

@@ -1,0 +1,69 @@
+{
+ "block": "2c drive",
+ "model_sha256": "94f6ec5479e928f03403c107df2b67c46a780cc541a2eac5c5e5e923230e2b90",
+ "parts": {
+  "ra": 10000.0,
+  "rb": 10000.0,
+  "ca": 2.2e-10,
+  "cb": 1.1e-10,
+  "ri": 2000.0,
+  "r_iso": 22.0,
+  "c_res": 1e-08,
+  "r_mix": 372.0
+ },
+ "rows": [
+  {
+   "vcc": 3.2,
+   "gain_db": -0.5,
+   "gain_100k_db": -3.6,
+   "ideal_100k_db": -3.39,
+   "pair_gain_error_pct": 0.02,
+   "dac_image_db": -50.6,
+   "peaking_db": 0.0,
+   "plus_v": 0.708,
+   "plus_distortion_db": -62.2,
+   "minus_v": 0.709,
+   "minus_distortion_db": -62.2,
+   "step_overshoot_pct": 3.8
+  },
+  {
+   "vcc": 3.3,
+   "gain_db": -0.5,
+   "gain_100k_db": -3.6,
+   "ideal_100k_db": -3.39,
+   "pair_gain_error_pct": 0.02,
+   "dac_image_db": -50.6,
+   "peaking_db": 0.0,
+   "plus_v": 0.708,
+   "plus_distortion_db": -62.0,
+   "minus_v": 0.709,
+   "minus_distortion_db": -62.0,
+   "step_overshoot_pct": 3.8
+  },
+  {
+   "vcc": 3.4,
+   "gain_db": -0.5,
+   "gain_100k_db": -3.6,
+   "ideal_100k_db": -3.39,
+   "pair_gain_error_pct": 0.02,
+   "dac_image_db": -50.6,
+   "peaking_db": 0.0,
+   "plus_v": 0.708,
+   "plus_distortion_db": -62.2,
+   "minus_v": 0.708,
+   "minus_distortion_db": -62.1,
+   "step_overshoot_pct": 3.8
+  }
+ ],
+ "carrier": {
+  "per_mv_db": -62.4,
+  "after_null_db": -64.9
+ },
+ "verdicts": {
+  "TX-1": true,
+  "TX-2": true,
+  "TX-4": true,
+  "TX-5": true,
+  "drive": true
+ }
+}

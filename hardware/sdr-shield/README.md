@@ -9,6 +9,9 @@ or simulates it. **Nothing is laid out or built.**
 |---|---|
 | `budget/level_budget.py` | receive gain, noise, overload and loopback attenuation, by arithmetic |
 | `sim/rx_switch.py` | block 2a: the receive switch, in numpy and in ngspice |
+| `sim/rx_amp.py` | block 2b: the receive amplifiers, with TI's model |
+| `sim/tx_mix.py` | block 2c: the transmit mixer |
+| `sim/tx_drive.py` | block 2c: from the DAC pin to the mixer, with TI's model |
 | `results/` | what the simulations wrote; never edited by hand |
 
 A figure quoted in the document comes from a script here, so that it can be run

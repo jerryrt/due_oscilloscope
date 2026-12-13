@@ -91,8 +91,8 @@ LO: Si5351 - CLK0 - divide by 4 - RX switch
 | Synthesizer | I2C, under 1 Hz steps, own crystal. Output 2.5 kHz to 200 MHz, but only two different frequencies above 112.5 MHz at once: a 120 MHz LO for a 30 MHz carrier uses both (RX and TX), so the spare output stays at or below 112.5 MHz. An external reference needs the Si5351C | Si5351A |
 | Quadrature clocks | divide-by-4 flip-flops; 400 kHz to 120 MHz. The part is rated 150 MHz up to 85 C but only 100 MHz up to 125 C. Output skew is up to 1 ns. It moves I and Q together, so it costs gain balance and not the 90 degrees: about 37 dB of image rejection before correction at 30 MHz, from simulation ([plan](sdr-shield-plan.md), 2a) | 74LVC74, one per direction |
 | Mixers | 3.3 V dual 4:1 analog switch (Tayloe) | SN74CBTLV3253. The SN74CB3Q3253 is faster through the channel (500 MHz stated, 4 ohm) but its select inputs are rated to 20 MHz, and they toggle at the carrier frequency |
-| RX amplifier | low noise, rail to rail, centred at mid-supply, at least second-order low-pass | TLV9062 is the cheapest candidate, but its 10 MHz gain-bandwidth leaves about 316 kHz per 30 dB stage, thin against the 130 kHz low-pass plan; use more stages of lower gain, or the 3PEAK TPH2502 (120 MHz) if it falls short; the AD8656 is the expensive option |
-| TX drive | all four phases (I, Q and their inverses), DC-coupled so DAC codes can null the carrier; at least 5 kOhm and at most 50 pF on each DAC pin *(check, SAM3X datasheet)* | op-amps, open |
+| RX amplifier | low noise, rail to rail, centred at mid-supply, at least second-order low-pass | TLV9062, four a channel, simulated and enough ([plan](sdr-shield-plan.md), 2b); the 3PEAK TPH2502 (120 MHz) and the AD8656 are the faster and quieter options |
+| TX drive | all four phases (I, Q and their inverses), DC-coupled so DAC codes can null the carrier; at least 5 kOhm and at most 50 pF on each DAC pin *(check, SAM3X datasheet)* | TLV9062, simulated and enough ([plan](sdr-shield-plan.md), 2c) |
 | RF filters | 5th-order low-pass, C0G capacitors, one each way | |
 | Supply | own low-noise 3.3 V regulator from the Due's 5 V pin | open |
 | ADC pin protection | series resistor and clamps; safe with the shield powered and the Due not | |
@@ -116,9 +116,8 @@ its vendor model; filter loss left out, so a board is worse):
 | Above about 60 dB the first amplifier's noise sets the floor, not the ADC's | more gain only lowers the overload point; a lower floor needs a quieter first amplifier |
 | Man-made noise at 13.56 MHz is near -85 dBm in a city and -109 dBm at a quiet rural site, with a lossless antenna *(ITU-R P.372 coefficients from memory, check)* | 60 dB is enough in a city; a small or lossy antenna, or a quiet site, may want the quieter amplifier |
 
-**Proposed:** two gain settings, 30 and 60 dB, from two stages of about 30 dB
-with one bypassed, and a fourth-order low-pass near 130 kHz against the 523 ksps
-ADC. On transmit, each DAC drives one follower and one inverter around
+**Proposed:** two gain settings, 30 and 60 dB, with a low-pass near 130 kHz,
+as simulated in [the plan](sdr-shield-plan.md), 2b, whose floor is 3 dB better. On transmit, each DAC drives one follower and one inverter around
 mid-supply, giving four phases, and a single tone through the switch should come
 out near 0 dBm after headroom for the carrier null. Both are checked in SPICE
 before layout.
@@ -265,7 +264,7 @@ filters.
 
 | item | to decide or set |
 |---|---|
-| Cost | **Chips from the assembler's catalogue, cheapest adequate part per line, about 5.5 USD (LCSC search results, not verified at the pages):** Si5351A 2.62, two SN74CB3Q3253 at 0.625 (no longer the choice; the SN74CBTLV3253 is 0.77 in section 6), two 74LVC74 at 0.54, three TLV9062 at 0.13, one AP2112K-3.3 at 0.13. The same chips at DigiKey retail are about 17 USD with the TLV9062 and about 29 with the AD8656. Everything else comes to about 3.25 USD per board: two right-angle SMA connectors at 3.49 CNY each, the crystal at 0.29 CNY, filter parts at about 0.5 CNY per filter, and the stacking headers at 11.49 CNY, the largest line. Assembly adds about 18.5 USD per order plus 3.07 USD per Extended part type, so a five-board order comes to about 13 USD a board and ten boards to about 11, before shipping to Canada *(calculated from unverified inputs; stock was not readable)*. The 20 USD of [rf-link.md](rf-link.md) holds only if these prices hold |
+| Cost | **Chips from the assembler's catalogue, cheapest adequate part per line, about 5.5 USD (LCSC search results, not verified at the pages):** Si5351A 2.62, two SN74CB3Q3253 at 0.625 (no longer the choice; the SN74CBTLV3253 is 0.77 in section 6), two 74LVC74 at 0.54, three TLV9062 at 0.13 (the simulated receiver alone takes four), one AP2112K-3.3 at 0.13. The same chips at DigiKey retail are about 17 USD with the TLV9062 and about 29 with the AD8656. Everything else comes to about 3.25 USD per board: two right-angle SMA connectors at 3.49 CNY each, the crystal at 0.29 CNY, filter parts at about 0.5 CNY per filter, and the stacking headers at 11.49 CNY, the largest line. Assembly adds about 18.5 USD per order plus 3.07 USD per Extended part type, so a five-board order comes to about 13 USD a board and ten boards to about 11, before shipping to Canada *(calculated from unverified inputs; stock was not readable)*. The 20 USD of [rf-link.md](rf-link.md) holds only if these prices hold |
 | Filters | band-switched filters, since one fixed low-pass cannot remove 3 x and 5 x responses of low carriers; if the 30 MHz corner of the switch fails, restrict to about 20 MHz or use faster switches |
 | Targets | agree or change the working limits in [the plan](sdr-shield-plan.md) |
 | Parts | op-amps for transmit, regulator, protection, crystal; stock and price at the assembler |
