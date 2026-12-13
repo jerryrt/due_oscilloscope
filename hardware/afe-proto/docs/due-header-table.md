@@ -143,6 +143,36 @@ with its own underside 2x3 socket (pins are 7.55 mm high, under the 8.47 mm plas
 COMMUNICATION0.7/.8 (1.5 k to 3V3). **CAN**: CANRX0/CANTX0 ADCH0.7/.8, CANRX1 shares
 DAC0 (ADCH0.5), CANTX1 on XIO0.34.
 
+### 2.5 Reading the names in this file
+
+Three different names can describe one header pad. Keep them apart; the
+shield's checks name a pin from its chip pin (`pcbtools/header_identity.py`).
+
+- **Net name in the V03 file** (`AD0`, `DAC0(CANRX1)`, `CANRX0`). Taken from the
+  EAGLE nets, which carry the Arduino label, and sometimes a second chip
+  function in brackets.
+- **Chip pin** (`PA16`), the SAM3X port on the U1 pad the net reaches. This is
+  what the file proves, pad by pad (`Due` in `header_identity.py` reads it).
+- **Arduino label** (`A0`), what the real board prints. Not in the KiCad file as
+  text for the analog pins; it comes from `docs/hardware.md`'s table and the
+  owner's reading of a real board (ADCL0 pin 1, next to VIN, is A0).
+
+**Analog header ADCL0.** The net names `AD0`..`AD7` are Arduino labels, not
+ADC channel numbers: pad 1 (net `AD0`) is PA16, which the SAM3X datasheet
+lists as ADC input AD7. So A0..A7 are the chip's AD7..AD0, in descending
+order, and a differential pair named "AD6-AD7" in the datasheet is A1-A0 on
+the board. On ADCH0 the nets `AD8`..`AD11` are likewise A8..A11, which are
+PB17..PB20, the chip's AD10..AD13 (ascending). Checked against the V03 file
+and datasheet pin table (PA16 AD7, PA24 AD6, PA23 AD5, PA22 AD4, PA6 AD3,
+PA4 AD2, PA3 AD1, PA2 AD0, PB17..PB20 AD10..AD13).
+
+**DAC and CAN pins are four separate pads.** ADCH0 pad 5 is DAC0 and pad 6 is
+DAC1 (chip pins PB15 and PB16). Pads 7 and 8 are CANRX and CANTX, the first
+CAN controller (nets `CANRX0`, `CANTX0`). The net on pad 5 is called
+`DAC0(CANRX1)` because PB15 can also serve as the second CAN controller's
+receive line; that is one chip pin with two possible functions, not two pads.
+CANTX1 is on XIO0 pad 34. The shield connects DAC0 only (MC-9).
+
 ## 3. Mating pins, coordinates relative to the board origin
 
 Shield stacking-header footprints must repeat these positions exactly (pad centre
