@@ -7,6 +7,7 @@ or simulates it. **Nothing is laid out or built.**
 
 | path | what |
 |---|---|
+| `phase1.md` | SDR-1's first review: the AFE rules as they apply, requirements, risks, floorplan |
 | `budget/level_budget.py` | receive gain, noise, overload and loopback attenuation, by arithmetic |
 | `sim/rx_switch.py` | block 2a: the receive switch, in numpy and in ngspice |
 | `sim/rx_amp.py` | block 2b: the receive amplifiers, with TI's model |
