@@ -18,29 +18,10 @@ def stored():
         return json.load(f)
 
 
-def nodal(elements, f):
-    """Loss between 50 ohm ends, from the netlist the switch is solved with."""
-    names = sorted({n for _, p, q, _ in elements for n in (p, q) if n})
-    y = np.zeros((len(names),) * 2, complex)
-    for n in ("switch", "far"):
-        y[names.index(n), names.index(n)] += 1 / 50
-    w = 2 * np.pi * f
-    for kind, p, q, v in elements:
-        g = 1j * w * v if kind == "C" else 1 / (w * v * (1j + 1 / m.rf.Q_L))
-        for a, b in ((p, q), (q, p)):
-            if a:
-                y[names.index(a), names.index(a)] += g
-                if b:
-                    y[names.index(a), names.index(b)] -= g
-    i = np.zeros(len(names))
-    i[names.index("far")] = 1 / 50
-    return -20 * np.log10(2 * abs(np.linalg.solve(y, i)[names.index("switch")]))
-
-
 @pytest.mark.parametrize("high_pass", [True, False])
 @pytest.mark.parametrize("f", [1e6, 6.78e6, 14.35e6, 20.34e6, 43e6])
 def test_the_formula_and_the_netlist_are_one_filter(f, high_pass):
-    assert float(m.loss(m.PARTS, [f], high_pass)[0]) == pytest.approx(nodal(m.net(m.PARTS, high_pass), f), abs=1e-6)
+    assert float(m.loss(m.PARTS, [f], high_pass)[0]) == pytest.approx(m.nodal(m.net(m.PARTS, high_pass), f), abs=1e-6)
 
 
 def test_the_parts_are_standard_values_and_an_inductor_faces_the_switch():
@@ -54,15 +35,23 @@ def test_the_high_pass_is_what_stops_the_am_band():
     assert m.loss(m.PARTS, f).min() > 30 and m.loss(m.PARTS, f, False).max() < 1
 
 
+def test_one_jumper_gives_either_filter_and_its_strays_stay_small():
+    for hp in (True, False):
+        for f in (6.78e6, 14.35e6):
+            assert m.nodal(m.jumpered(m.PARTS, hp), f) == pytest.approx(m.nodal(m.net(m.PARTS, hp), f), abs=0.3)
+    assert m.nodal(m.jumpered(m.PARTS, True), 1.705e6) > 30 > 1 > m.nodal(m.jumpered(m.PARTS, False), 1.705e6)
+
+
 def test_the_stored_results_are_the_codes(stored):
     assert stored["parts"] == m.PARTS
-    assert stored["on_50_ohm"] == {k: round(v, 1) for k, v in m.worst(m.PARTS, 400, 9).items()}
-    now = m.rf.tx_figures(m.tx_mix.Mixer(f_lo=6.78e6), m.net(m.PARTS), 100e3)["level_dbm"]
+    for name, hp in (("jumper_am", True), ("jumper_all", False)):
+        assert stored["on_50_ohm"][name] == m.on_50_ohm(m.PARTS, hp)
+    now = m.rf.tx_figures(m.tx_mix.Mixer(f_lo=6.78e6), m.jumpered(m.PARTS), 100e3)["level_dbm"]
     assert stored["checks_ngspice_then_solver"][0]["tx_dbm"][1] == round(now, 2)
 
 
 def test_the_two_solvers_agree_and_every_limit_is_met(stored):
-    assert len(stored["checks_ngspice_then_solver"]) == 3 and len(stored["with_high_pass"]) == len(m.CARRIERS)
+    assert len(stored["checks_ngspice_then_solver"]) == 3 and len(stored["jumper_am"]) == len(m.CARRIERS)
     for c in stored["checks_ngspice_then_solver"]:
         for k in ("rx_loss_db", "tx_dbm"):
             assert c[k][0] == pytest.approx(c[k][1], abs=0.05)

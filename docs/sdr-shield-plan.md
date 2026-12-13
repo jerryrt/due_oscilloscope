@@ -204,7 +204,8 @@ assumption), 1 ns of skew and all three switch timings.
 | An inductor must face the switch | a capacitor there adds to the common pin, which the overlapping channels discharge |
 
 **The first board has one fixed filter, 6.765 to 14.35 MHz, for both
-directions, and it keeps the AM broadcast band out** (owner's decision). It
+directions, and a jumper that puts the AM broadcast band in or out** (owner's
+decision). It
 covers the 6.78 and 13.56 MHz slots and the 7, 10 and 14 MHz amateur bands.
 A low-pass with two traps needs fewer parts than the ladders above for a wider
 range, 2.1 to 1. `hardware/sdr-shield/sim/rf_module.py` searches for the values
@@ -212,26 +213,39 @@ and solves them with the switch; the bank of eight is only needed for a board
 that covers everything.
 
 ```
-switch --560n--+--820n--+--560n--330p--+--510p-- connector
-              120n     330n            1u
-              240p     180p            |
-               |        |              |
-              gnd      gnd            gnd
+                                 +------ ALL ------+
+                                 |                 |
+switch --560n--+--820n--+--560n--+--330p--+--510p--+-- connector
+              120n     330n               1u
+              240p     180p               AM
+               |        |                 |
+              gnd      gnd               gnd
 ```
 
-| Six carriers, three switch timings, 1 ns of skew, seven boards | Result |
+One shunt on a four-pin header, fitted on one of the two pairs:
+
+| Jumper | It connects | Receives | Transmits |
+|---|---|---|---|
+| **AM** blocked, the normal place | the coil to ground | 6.765 to 14.35 MHz | 6.765 to 14.35 MHz |
+| **ALL** | across the two series capacitors; the coil hangs free | also below 6.765 MHz, with stations at 3 x the frequency mixed in | 6.765 to 14.35 MHz |
+
+Fit one shunt only: with both, the coil loads the through path.
+
+| Both jumper positions, six carriers, three switch timings, 1 ns of skew, seven boards | Result |
 |---|---|
 | Harmonics at the connector | -43 dB and better |
 | Response at 3 x the LO on receive | -38.6 dB and better |
 | Receive loss against an ideal switch | at most 3.6 dB, at 14.35 MHz |
-| Transmit level at the 0.75 V drive | -1.9 to +0.4 dBm |
-| AM broadcast band, 0.53 to 1.705 MHz, between 50 ohm ends | 32 dB down at worst (401 boards), at the top of the band |
+| Transmit level at the 0.75 V drive | -1.9 to +0.6 dBm |
+| AM broadcast band, 0.53 to 1.705 MHz, between 50 ohm ends | jumper at AM: 32.9 dB down at worst (101 boards), at the top of the band; at ALL: passes |
 | ngspice against the solver, three cases | 0.03 dB on loss, 0.01 dB on level |
 
-Parts are 5% inductors of Q 40 (an assumption) and 2% capacitors. Reception
-fades below about 6 MHz: 3.6 dB at 5 MHz, 17 dB at 3 MHz. Without the three
-parts of the high-pass the AM band passes whole and the other limits still
-hold. The module on a socket, so that another range can replace it, is proposed
+Parts are 5% inductors of Q 40, 2% capacitors, 2 pF across an empty pin pair and
+10 nH in a fitted one; the Q and the pair are assumptions. With the jumper at AM,
+reception fades below about 6 MHz: 3.6 dB at 5 MHz, 17 dB at 3 MHz. At ALL no
+part blocks DC between the connector and the biased switch pin, and nothing
+drains static, so the connector needs a 100 nF series capacitor and a bleed
+resistor whatever the jumper does (with PR-1). The module on a socket, so that another range can replace it, is proposed
 and not decided.
 
 Open for PR-1: the shield's regulator and the Due's 3.3 V rail come up at

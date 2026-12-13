@@ -3,7 +3,8 @@
 
 One fixed filter for both directions, 6.765 to 14.35 MHz, with the AM broadcast
 band kept out. From the switch to the connector: a five-pole low-pass whose two
-shunt arms are traps, then a three-part high-pass. The values are searched for on
+shunt arms are traps, then a three-part high-pass. One jumper puts the high-pass
+in (AM) or takes it out (ALL). The values are searched for on
 50 ohm loads, over standard values and part tolerances together, and then solved
 with the switching circuit, which is what decides.
 
@@ -31,6 +32,7 @@ AM = (0.53e6, 1.705e6)
 CARRIERS = (6.78e6, 7.15e6, 10.125e6, 13.56e6, 14.0e6, 14.35e6)
 NAMES = ("l1", "l2", "l3", "lt1", "lt2", "ct1", "ct2", "c1", "lp", "c2")
 TOL_L, TOL_C = 0.05, 0.02
+C_EMPTY, L_FITTED = 2e-12, 10e-9        # a 2.54 mm pin pair, open and with its shunt: assumed
 # limits for the search on 50 ohm; the limits that count are in verdicts()
 STOP_DB, AM_DB = 35.0, 32.0
 PARTS = dict(l1=560e-9, l2=820e-9, l3=560e-9, lt1=120e-9, lt2=330e-9, ct1=240e-12, ct2=180e-12,
@@ -38,6 +40,7 @@ PARTS = dict(l1=560e-9, l2=820e-9, l3=560e-9, lt1=120e-9, lt2=330e-9, ct1=240e-1
 
 
 def net(p, high_pass=True):
+    """The ideal circuit, with the high-pass or with a wire in its place."""
     top = "m" if high_pass else "far"
     out = [("L", "switch", "a", p["l1"]), ("L", "a", "ta", p["lt1"]), ("C", "ta", None, p["ct1"]),
            ("L", "a", "b", p["l2"]), ("L", "b", "tb", p["lt2"]), ("C", "tb", None, p["ct2"]),
@@ -45,6 +48,36 @@ def net(p, high_pass=True):
     if high_pass:
         out += [("C", "m", "h", p["c1"]), ("L", "h", None, p["lp"]), ("C", "h", "far", p["c2"])]
     return out
+
+
+def jumpered(p, high_pass=True):
+    """The board: one shunt, on one of two pin pairs, with what each pair strays.
+
+    AM: it grounds the high-pass coil. ALL: it bridges the two series capacitors,
+    and the coil, no longer grounded, hangs free. An empty pair is a small
+    capacitor and a fitted one a small inductor."""
+    pair = {True: lambda a, b: ("L", a, b, L_FITTED), False: lambda a, b: ("C", a, b, C_EMPTY)}
+    return net(p)[:-2] + [("L", "h", "foot", p["lp"]), ("C", "h", "far", p["c2"]),
+                           pair[high_pass]("foot", None), pair[not high_pass]("m", "far")]
+
+
+def nodal(elements, f):
+    """loss() for any netlist, one board and one frequency."""
+    names = sorted({n for _, p, q, _ in elements for n in (p, q) if n})
+    at, w = {n: i for i, n in enumerate(names)}, 2 * np.pi * f
+    y = np.zeros((len(names),) * 2, complex)
+    for n in ("switch", "far"):
+        y[at[n], at[n]] += 1 / 50
+    for kind, p, q, v in elements:
+        g = 1j * w * v if kind == "C" else 1 / (w * v * (1j + 1 / rf.Q_L))
+        for a, b in ((p, q), (q, p)):
+            if a:
+                y[at[a], at[a]] += g
+                if b:
+                    y[at[a], at[b]] -= g
+    i = np.zeros(len(names))
+    i[at["far"]] = 1 / 50
+    return float(-20 * np.log10(2 * abs(np.linalg.solve(y, i)[at["switch"]])))
 
 
 def loss(p, f, high_pass=True):
@@ -122,7 +155,7 @@ def with_switch(p, high_pass, n=6, seed=2):
         rx, tx = [], []
         for tim in TIMING.values():
             for k in range(n + 1):
-                e = net({q: v[k] for q, v in b.items()}, high_pass)
+                e = jumpered({q: v[k] for q, v in b.items()}, high_pass)
                 rx.append(rf.rx_figures(rx_switch.Switch(f_lo=f, skew=NS, **tim), e))
                 tx.append(rf.tx_figures(tx_mix.Mixer(f_lo=f, skew=NS, **tim), e))
         rows.append(dict(f_mhz=f / 1e6,
@@ -134,11 +167,22 @@ def with_switch(p, high_pass, n=6, seed=2):
     return rows
 
 
+def on_50_ohm(p, high_pass, n=100, seed=9):
+    """worst() for the board with its jumper in one position."""
+    b, out = boards(p, n, seed), dict(pass_db=-99.0, stop_db=999.0, am_db=999.0)
+    for k in range(n + 1):
+        e = jumpered({q: v[k] for q, v in b.items()}, high_pass)
+        out["pass_db"] = max(out["pass_db"], *(nodal(e, f) for f in np.linspace(LO, HI, 25)))
+        out["stop_db"] = min(out["stop_db"], *(nodal(e, f) for f in np.geomspace(3 * LO, 120e6, 60)))
+        out["am_db"] = min(out["am_db"], *(nodal(e, f) for f in np.linspace(*AM, 5)))
+    return {k: round(float(v), 1) for k, v in out.items()}
+
+
 def am_rejection(p):
     """An AM station on the hold capacitors, against a wanted signal as strong at the connector."""
     s, out = rx_switch.Switch(f_lo=LO, skew=NS), {}
     for f in (*AM, 1.0e6):
-        n = net(p)
+        n = jumpered(p)
         h = [np.sqrt(sum(abs(v).max() ** 2 for v in rf.solve(s, n, x, range(-3, 4), "rx").values())) for x in (f, LO + 15e3)]
         out[f"{f / 1e6:g}"] = round(float(20 * np.log10(h[1] / h[0])), 1)
     return out
@@ -167,9 +211,9 @@ def spice_checks(work):
                                 ("14.35 gap, 1 ns skew", 14.35e6, "gap", NS)):
         tag = label.replace(" ", "_").replace(",", "")
         s, m = rx_switch.Switch(f_lo=f, skew=skew, **TIMING[tim]), tx_mix.Mixer(f_lo=f, skew=skew, **TIMING[tim])
-        a = rx_switch.spice(s, 100e3, work, "rx_" + tag, rework=into_deck(f, net(PARTS), "bias"))
-        b = tx_mix.spice(m, 100e3, work, "tx_" + tag, rework=into_deck(f, net(PARTS)))
-        r, t = rf.rx_figures(s, net(PARTS), 100e3), rf.tx_figures(m, net(PARTS), 100e3)
+        a = rx_switch.spice(s, 100e3, work, "rx_" + tag, rework=into_deck(f, jumpered(PARTS), "bias"))
+        b = tx_mix.spice(m, 100e3, work, "tx_" + tag, rework=into_deck(f, jumpered(PARTS)))
+        r, t = rf.rx_figures(s, jumpered(PARTS), 100e3), rf.tx_figures(m, jumpered(PARTS), 100e3)
         out.append(dict(case=label, rx_loss_db=[round(a["loss_db"], 2), round(r["loss_db"], 2)],
                         rx_image_db=[round(a["image_db"], 1), round(r["image_db"], 1)],
                         tx_dbm=[round(b["level_dbm"], 2), round(t["level_dbm"], 2)]))
@@ -177,18 +221,19 @@ def spice_checks(work):
 
 
 def verdicts(d):
-    rows = d["with_high_pass"]
-    return {"RX-2": all(r["rx_loss_db"][1] <= 6 for r in rows),
-            "RX-8": min(d["am_at_holds_db"].values()) >= 30 and d["on_50_ohm"]["am_db"] >= 30,
+    both = d["jumper_am"] + d["jumper_all"]
+    return {"RX-2": all(r["rx_loss_db"][1] <= 6 for r in both),
+            "RX-8": min(d["am_at_holds_db"].values()) >= 30 and d["on_50_ohm"]["jumper_am"]["am_db"] >= 30,
             "TX-1": d["swing_needed_v"] <= 0.9,
-            "TX-3": all(r["tx_harmonic_db"] <= -40 for r in rows)}
+            "TX-3": all(r["tx_harmonic_db"] <= -40 for r in both)}
 
 
 def run():
-    d = dict(block="2d module", parts=PARTS, on_50_ohm={k: round(v, 1) for k, v in worst(PARTS, 400, 9).items()},
-             with_high_pass=with_switch(PARTS, True), without_high_pass=with_switch(PARTS, False),
+    d = dict(block="2d module", parts=PARTS, empty_pair_f=C_EMPTY, fitted_pair_h=L_FITTED,
+             on_50_ohm=dict(jumper_am=on_50_ohm(PARTS, True), jumper_all=on_50_ohm(PARTS, False)),
+             jumper_am=with_switch(PARTS, True), jumper_all=with_switch(PARTS, False),
              am_at_holds_db=am_rejection(PARTS))
-    d["swing_needed_v"] = rf.swing_needed([dict(rows=d["with_high_pass"])])
+    d["swing_needed_v"] = rf.swing_needed([dict(rows=d["jumper_am"] + d["jumper_all"])])
     d["verdicts"] = verdicts(d)
     return d
 
