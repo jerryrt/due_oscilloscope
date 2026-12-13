@@ -93,7 +93,7 @@ LO: Si5351 - CLK0 - divide by 4 - RX switch
 | Mixers | 3.3 V dual 4:1 analog switch (Tayloe) | SN74CBTLV3253. The SN74CB3Q3253 is faster through the channel (500 MHz stated, 4 ohm) but its select inputs are rated to 20 MHz, and they toggle at the carrier frequency |
 | RX amplifier | low noise, rail to rail, centred at mid-supply, at least second-order low-pass | TLV9062, four a channel, simulated and enough ([plan](sdr-shield-plan.md), 2b); the 3PEAK TPH2502 (120 MHz) and the AD8656 are the faster and quieter options |
 | TX drive | all four phases (I, Q and their inverses), DC-coupled so DAC codes can null the carrier; at least 5 kOhm and at most 50 pF on each DAC pin *(check, SAM3X datasheet)* | TLV9062, simulated and enough ([plan](sdr-shield-plan.md), 2c) |
-| RF filters | 7th-order low-pass, C0G capacitors; each covers carriers over 1.6 to 1, so the whole range takes eight; one can serve receive and transmit | simulated ([plan](sdr-shield-plan.md), 2d) |
+| RF filter | one fixed filter for both directions, 6.765 to 14.35 MHz, AM broadcast band blocked (owner's decision); 10 parts, C0G capacitors | simulated ([plan](sdr-shield-plan.md), 2d) |
 | Supply | own low-noise 3.3 V regulator from the Due's 5 V pin | open |
 | ADC pin protection | series resistor and clamps; safe with the shield powered and the Due not | |
 | Connectors | SMA female, 50 ohm, right-angle through-hole at the board edge | |
@@ -265,7 +265,7 @@ filters.
 | item | to decide or set |
 |---|---|
 | Cost | **Chips from the assembler's catalogue, cheapest adequate part per line, about 5.5 USD (LCSC search results, not verified at the pages):** Si5351A 2.62, two SN74CB3Q3253 at 0.625 (no longer the choice; the SN74CBTLV3253 is 0.77 in section 6), two 74LVC74 at 0.54, three TLV9062 at 0.13 (the simulated receiver alone takes four), one AP2112K-3.3 at 0.13. The same chips at DigiKey retail are about 17 USD with the TLV9062 and about 29 with the AD8656. Everything else comes to about 3.25 USD per board: two right-angle SMA connectors at 3.49 CNY each, the crystal at 0.29 CNY, filter parts at about 0.5 CNY per filter, and the stacking headers at 11.49 CNY, the largest line. Assembly adds about 18.5 USD per order plus 3.07 USD per Extended part type, so a five-board order comes to about 13 USD a board and ten boards to about 11, before shipping to Canada *(calculated from unverified inputs; stock was not readable)*. The 20 USD of [rf-link.md](rf-link.md) holds only if these prices hold |
-| Filters | band-switched filters, since one fixed low-pass cannot remove 3 x and 5 x responses of low carriers; if the 30 MHz corner of the switch fails, restrict to about 20 MHz or use faster switches |
+| Filters | **one fixed filter, 6.765 to 14.35 MHz, with the AM broadcast band blocked (owner)**; the full 1 to 30 MHz would take a bank, since one low-pass cannot remove 3 x and 5 x responses of low carriers; if the 30 MHz corner of the switch fails, restrict to about 20 MHz or use faster switches |
 | Targets | agree or change the working limits in [the plan](sdr-shield-plan.md) |
 | Parts | op-amps for transmit, regulator, protection, crystal; stock and price at the assembler |
 | Layout | continuous ground under RF, SMA ports away from the Due's USB sockets and switching regulator; two layers *(check)* |

@@ -13,6 +13,7 @@ or simulates it. **Nothing is laid out or built.**
 | `sim/tx_mix.py` | block 2c: the transmit mixer |
 | `sim/tx_drive.py` | block 2c: from the DAC pin to the mixer, with TI's model |
 | `sim/rf_filter.py` | block 2d: the RF low-pass, solved together with the switch |
+| `sim/rf_module.py` | block 2d: the first board's one filter, 6.765 to 14.35 MHz with the AM band blocked |
 | `results/` | what the simulations wrote; never edited by hand |
 
 A figure quoted in the document comes from a script here, so that it can be run

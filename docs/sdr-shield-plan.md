@@ -42,6 +42,7 @@ may change any of them.
 | RX-5 | Two gains, near 30 and 60 dB, each usable to full scale without slewing | 2b |
 | RX-6 | Nothing above 400 kHz reaches the ADC within 40 dB of full scale: it would fold onto the signal | 2b |
 | RX-7 | The amplifiers recover from a transmit-level overload within 1 ms | 2b |
+| RX-8 | The AM broadcast band, 0.53 to 1.705 MHz, at least 30 dB down | 2d |
 | TX-1 | 0 dBm, within 2 dB, into 50 ohm | 2c |
 | TX-2 | Carrier leakage at least 40 dB below the signal after the host's null | 2c |
 | TX-3 | Harmonics at least 40 dB below the signal at the connector | 2c, 2d |
@@ -202,9 +203,36 @@ assumption), 1 ns of skew and all three switch timings.
 | The same ladder serves receive and transmit | half duplex can share one filter and one connector through a T/R switch |
 | An inductor must face the switch | a capacitor there adds to the common pin, which the overlapping channels discharge |
 
-**Proposed for a first board: one filter, 11.7 to 18.75 MHz.** It covers the
-13.56 MHz slot and the 14 MHz amateur band. Parts: 390, 680, 680, 390 nH and
-200, 220, 200 pF.
+**The first board has one fixed filter, 6.765 to 14.35 MHz, for both
+directions, and it keeps the AM broadcast band out** (owner's decision). It
+covers the 6.78 and 13.56 MHz slots and the 7, 10 and 14 MHz amateur bands.
+A low-pass with two traps needs fewer parts than the ladders above for a wider
+range, 2.1 to 1. `hardware/sdr-shield/sim/rf_module.py` searches for the values
+and solves them with the switch; the bank of eight is only needed for a board
+that covers everything.
+
+```
+switch --560n--+--820n--+--560n--330p--+--510p-- connector
+              120n     330n            1u
+              240p     180p            |
+               |        |              |
+              gnd      gnd            gnd
+```
+
+| Six carriers, three switch timings, 1 ns of skew, seven boards | Result |
+|---|---|
+| Harmonics at the connector | -43 dB and better |
+| Response at 3 x the LO on receive | -38.6 dB and better |
+| Receive loss against an ideal switch | at most 3.6 dB, at 14.35 MHz |
+| Transmit level at the 0.75 V drive | -1.9 to +0.4 dBm |
+| AM broadcast band, 0.53 to 1.705 MHz, between 50 ohm ends | 32 dB down at worst (401 boards), at the top of the band |
+| ngspice against the solver, three cases | 0.03 dB on loss, 0.01 dB on level |
+
+Parts are 5% inductors of Q 40 (an assumption) and 2% capacitors. Reception
+fades below about 6 MHz: 3.6 dB at 5 MHz, 17 dB at 3 MHz. Without the three
+parts of the high-pass the AM band passes whole and the other limits still
+hold. The module on a socket, so that another range can replace it, is proposed
+and not decided.
 
 Open for PR-1: the shield's regulator and the Due's 3.3 V rail come up at
 different times from the same 5 V, so the ADC pins need a series resistor and

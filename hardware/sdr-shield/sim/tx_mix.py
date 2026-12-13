@@ -109,11 +109,11 @@ def deck(s, f_if, stop, swing, offset=(0, 0, 0, 0)):
     return "\n".join(L) + "\n", ["v(a)"]
 
 
-def spice(s, f_if, workdir, name, swing=SWING):
+def spice(s, f_if, workdir, name, swing=SWING, rework=str):
     sys.path.insert(0, str(ROOT / "hardware" / "afe-proto"))
     from simtools import ngspice_run
     text, save = deck(s, f_if, 2 / f_if, swing)
-    p = ngspice_run.run(text, save=save, workdir=workdir, name=name, timeout=600).plots()["Transient Analysis"]
+    p = ngspice_run.run(rework(text), save=save, workdir=workdir, name=name, timeout=600).plots()["Transient Analysis"]
     n = int(round(s.f_lo / f_if)) * 200
     u = 1 / f_if + np.arange(n) / f_if / n
     v = np.interp(u, p["time"], p["v(a)"])

@@ -191,13 +191,13 @@ def deck(s, f_rf, t_stop, v_bias=1.65, emf=0.02):
     return "\n".join(L) + "\n", [f"v(h{k})" for k in range(4)]
 
 
-def spice(s, f_if, workdir, name, emf=0.02):
+def spice(s, f_if, workdir, name, emf=0.02, rework=str):
     """Loss and image from ngspice, over a whole number of IF cycles."""
     sys.path.insert(0, str(ROOT / "hardware" / "afe-proto"))
     from simtools import ngspice_run
     cyc = 1 / f_if
     text, save = deck(s, s.f_lo + f_if, 3 * cyc, emf=emf)
-    run = ngspice_run.run(text, save=save, workdir=workdir, name=name, timeout=600)
+    run = ngspice_run.run(rework(text), save=save, workdir=workdir, name=name, timeout=600)
     p = run.plots()["Transient Analysis"]
     t = p["time"]
     u = np.linspace(2 * cyc, 3 * cyc, 1 << 17, endpoint=False)

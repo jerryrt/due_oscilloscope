@@ -76,8 +76,23 @@ def transfer(parts, f, q=Q_L):
     return abs(2 / (m[0, 0] + m[0, 1] / 50 + m[1, 0] * 50 + m[1, 1]))
 
 
+def netlist(parts):
+    """A ladder's elements, (kind, node, node or None for ground, value)."""
+    out, at, n = [], "switch", len(parts)
+    for k, v in enumerate(parts):
+        if k % 2:
+            out.append(("C", at, None, v))
+        else:
+            to = "far" if k == n - 1 else f"n{k}"
+            out.append(("L", at, to, v))
+            at = to
+    return out
+
+
 def solve(s, parts, f_in, orders, mode, term=None):
-    """One LO cycle's steady state with the ladder in place.
+    """`parts` is a ladder, or any netlist between "switch" and "far".
+
+    One LO cycle's steady state with the ladder in place.
 
     mode "rx": 1 V exp(j 2 pi f_in t) behind 50 ohm at the connector; returns
     {n: the four holds' component at f_in - n f_lo}. mode "tx": the same source
@@ -86,11 +101,18 @@ def solve(s, parts, f_in, orders, mode, term=None):
     T, t = 1 / s.f_lo, rx_switch.grid(s)
     g = rx_switch.drive(s, t) / s.ron + 1e-9
     w, w0 = 2 * np.pi * f_in, 2 * np.pi * s.f_lo
-    caps, coils = parts[1::2], parts[0::2]
-    nl = len(coils)
-    n_sw, n_mid = 9, max(nl - 1, 0)     # common, 4 holds, 4 pins; then ladder nodes; then far; then currents
-    far = n_sw + n_mid if nl else 0
-    N = n_sw + n_mid + (1 if nl else 0) + nl
+    net = parts if parts and isinstance(parts[0], tuple) else netlist(parts)
+    # common, 4 holds, 4 pins; then the filter's nodes; then its coils' currents
+    at = {"switch": 0}
+    if not net:
+        at["far"] = 0
+    for _, p, q, _ in net:
+        for node in (p, q):
+            if node is not None and node not in at:
+                at[node] = 8 + len(at)
+    coils = [e for e in net if e[0] == "L"]
+    nodes = 9 + sum(1 for i in at.values() if i)
+    far, N = at["far"], nodes + len(coils)
     C, A = np.zeros((N, N)), np.zeros((len(t), N, N))
     C[0, 0] = s.c_common
     A[:, 0, 0] = g.sum(axis=0) + (1 / term if term else 0)
@@ -102,17 +124,22 @@ def solve(s, parts, f_in, orders, mode, term=None):
         A[:, p, p] = g[k] + y
         A[:, h, h] = y + (1 / s.r_iso if mode == "tx" else 1 / s.r_load)
         A[:, p, h] = A[:, h, p] = -y
-    if nl:
-        C[far, far] = 1e-15
-        chain = [0] + list(range(n_sw, n_sw + n_mid)) + [far]
-        for k, c in enumerate(caps):
-            C[n_sw + k, n_sw + k] = c
-        for k, lv in enumerate(coils):  # from the switch side to the connector
-            i, a, b = far + 1 + k, chain[k], chain[k + 1]
-            C[i, i] = lv
-            A[:, i, i] = w0 * lv / Q_L
-            A[:, i, a], A[:, i, b] = -1, 1
-            A[:, a, i], A[:, b, i] = 1, -1
+    for _, p, q, v in (e for e in net if e[0] == "C"):
+        i, j = at[p], at.get(q)
+        C[i, i] += v
+        if j is not None:
+            C[j, j] += v
+            C[i, j] -= v
+            C[j, i] -= v
+    for i in range(9, nodes):
+        C[i, i] += 1e-15
+    for k, (_, p, q, v) in enumerate(coils):
+        i, a, b = nodes + k, at[p], at.get(q)
+        C[i, i] = v
+        A[:, i, i] = w0 * v / Q_L
+        A[:, i, a], A[:, a, i] = -1, 1
+        if b is not None:
+            A[:, i, b], A[:, b, i] = 1, -1
     A[:, far, far] += 1 / 50
     nin = 1 if mode == "rx" else 4
     b = np.zeros((len(t), N, nin), complex)
