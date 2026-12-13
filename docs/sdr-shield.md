@@ -100,11 +100,24 @@ LO: Si5351 - CLK0 - divide by 4 - RX switch
 RX and TX have separate clock outputs, so they tune independently and a
 loopback shows a frequency offset.
 
-**Levels, from calculation only.** A 12-bit ADC cannot reach the -130 dBm noise
-floor of a 25 kHz band without about 80 dB of gain, and that gain leaves a full
-scale near -62 dBm, so the receive gain needs two ranges. The plan: two amplifier
-stages of about 30 dB each and a fourth-order low-pass near 130 kHz, against the
-523 ksps ADC. On transmit, each DAC drives one follower and one inverter around
+**Receive levels, from calculation only**
+(`hardware/sdr-shield/budget/level_budget.py`, 25 kHz band, TLV9062 noise from
+its vendor model; filter loss left out, so a board is worse):
+
+| gain | noise floor | strongest signal | loopback attenuation for 0 dBm with 10 dB to spare |
+|---|---|---|---|
+| 30 dB | -93 dBm | -15 dBm | 25 dB |
+| 60 dB | -104 dBm | -45 dBm | 55 dB |
+| 80 dB | -104 dBm | -65 dBm | 75 dB |
+
+| finding | consequence |
+|---|---|
+| Above about 60 dB the first amplifier's noise sets the floor, not the ADC's | more gain only lowers the overload point; a lower floor needs a quieter first amplifier |
+| Man-made noise at 13.56 MHz is near -85 dBm in a city and -109 dBm at a quiet rural site, with a lossless antenna *(ITU-R P.372 coefficients from memory, check)* | 60 dB is enough in a city; a small or lossy antenna, or a quiet site, may want the quieter amplifier |
+
+**Proposed:** two gain settings, 30 and 60 dB, from two stages of about 30 dB
+with one bypassed, and a fourth-order low-pass near 130 kHz against the 523 ksps
+ADC. On transmit, each DAC drives one follower and one inverter around
 mid-supply, giving four phases, and a single tone through the switch should come
 out near 0 dBm after headroom for the carrier null. Both are checked in SPICE
 before layout.
@@ -142,7 +155,7 @@ rated for that power on any cable to the RX (section 9).
 
 | signal | where | software | note |
 |---|---|---|---|
-| Tone, then a QPSK or QAM link, cabled | the board's own TX to RX through 20 to 30 dB | host tools | image rejection, carrier null, skew |
+| Tone, then a QPSK or QAM link, cabled | the board's own TX to RX through the attenuation in section 5 | host tools; `host/qam.py` is the modem | image rejection, carrier null, skew |
 | FT8 | 7.074, 14.074 MHz | WSJT-X | loopback first, then off the air |
 | WSPR | 7.0386, 14.0956 MHz dial | WSJT-X | weak beacons: a sensitivity test |
 | Time-signal stations | check which still operate | | the Canadian shortwave station CHU is announced as ended on 22 June 2026 *(check)* |
@@ -243,17 +256,37 @@ filters.
 |---|---|---|
 | 1 | SPICE of each stage before layout | |
 | 2 | Clocks, 90 degrees, supply, pin voltages | bench oscilloscope |
-| 3 | Loopback, TX to RX: streaming, balance, skew correction, carrier null | 20 to 30 dB attenuator |
+| 3 | Loopback, TX to RX: streaming, balance, skew correction, carrier null | 25 dB of attenuation at the low gain, 55 dB at the high one (section 5) |
 | 4 | One shield to another on a second Due: frequency error, two independent clocks | two shields, attenuator |
 | 5 | The transmitted signal seen by an RTL-SDR V4 | attenuator |
 
-## 14. Open
+## 14. Proposed work before any layout
+
+Not approved; simulation and host work only.
+
+| step | what | settles |
+|---|---|---|
+| 1 | Receive level budget | gain settings, attenuation: done, section 5 |
+| 2 | Receive switch and clocks in ngspice at 1, 13.56 and 30 MHz | loss, responses at 3 x and 5 x the LO, whether the switch's enable time fits at 30 MHz. No vendor model of the switch or the divider is in the tree, so they are built from datasheet limits: an estimate, not proof |
+| 3 | Receive amplifiers and low-pass in ngspice | noise, bandwidth, recovery from overload, whether the TLV9062 is enough |
+| 4 | Transmit in ngspice | level, carrier null, harmonics, the op-amp, the filters |
+| 5 | The modem in `host/qam.py` through imbalance, skew, offset and clock error | whether the host correction is enough, and for which constellation. Its one loop for carrier and symbol clock must first be split: here the carrier has its own crystal |
+| any time | Independent host-fed data on DAC0 and DAC1, on a Due | the transmit path's one undemonstrated step; the playback driver already feeds both outputs |
+
+| target, proposed | value |
+|---|---|
+| Image rejection after correction | at least 40 dB |
+| Transmit level | 0 dBm, within 2 dB |
+| Carrier leakage | at least 40 dB below the signal |
+| First frequency to get right | 13.56 MHz; the licence-free slot there is 14 kHz wide |
+
+## 15. Open
 
 | item | to decide or set |
 |---|---|
 | Cost | **Chips from the assembler's catalogue, cheapest adequate part per line, about 5.5 USD (LCSC search results, not verified at the pages):** Si5351A 2.62, two SN74CB3Q3253 at 0.625, two 74LVC74 at 0.54, three TLV9062 at 0.13, one AP2112K-3.3 at 0.13. The same chips at DigiKey retail are about 17 USD with the TLV9062 and about 29 with the AD8656. Everything else comes to about 3.25 USD per board: two right-angle SMA connectors at 3.49 CNY each, the crystal at 0.29 CNY, filter parts at about 0.5 CNY per filter, and the stacking headers at 11.49 CNY, the largest line. Assembly adds about 18.5 USD per order plus 3.07 USD per Extended part type, so a five-board order comes to about 13 USD a board and ten boards to about 11, before shipping to Canada *(calculated from unverified inputs; stock was not readable)*. The 20 USD of [rf-link.md](rf-link.md) holds only if these prices hold |
 | Filters | band-switched filters, since one fixed low-pass cannot remove 3 x and 5 x responses of low carriers; if the 30 MHz corner of the switch fails, restrict to about 20 MHz or use faster switches |
-| Targets | receive gain, noise floor, maximum input, image rejection after correction, transmit level and spurs, pass limits for section 13 |
+| Targets | agree or change those proposed in sections 5 and 14; set spurs and pass limits for section 13 |
 | Parts | op-amps for transmit, regulator, protection, crystal; stock and price at the assembler |
 | Layout | continuous ground under RF, SMA ports away from the Due's USB sockets and switching regulator; two layers *(check)* |
 | Receive sensitivity | whether weak signals such as WSPR need a preamplifier |
