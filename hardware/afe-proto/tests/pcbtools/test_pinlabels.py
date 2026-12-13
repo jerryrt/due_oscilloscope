@@ -23,8 +23,8 @@ pcbnew_mark = pytest.mark.pcbnew
 SYNTH = """\
 | ADCL0 pin | x | net | Arduino | | ADCH0 pin | x | net | Arduino |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 50.80 | AD0 | A7 | | 1 | 73.66 | AD8 | A8 *(check)* |
-| 2 | 53.34 | AD1 | A6 | | 2 | 76.20 | AD9 | DAC0 |
+| 1 | 50.80 | AD0 | A0 | | 1 | 73.66 | AD8 | A8 *(check)* |
+| 2 | 53.34 | AD1 | A1 | | 2 | 76.20 | AD9 | DAC0 |
 
 | POWER0 pin | x | net | Due label |
 |---|---|---|---|
@@ -48,7 +48,7 @@ def test_the_parser_takes_the_dues_name_from_each_kind_of_cell(tmp_path):
     p.write_text(SYNTH)
     refs = ['ADCL0', 'ADCH0', 'POWER0', 'COMMUNICATION0', 'PWMH0', 'PWML0']
     t = PL.parse_header_table(p, refs, L.PIN_LABEL_ALIASES, L.PIN_LABEL_FUNCTION_HEADERS)
-    assert t['ADCL0'] == {'1': PL.Label('A7', False), '2': PL.Label('A6', False)}                # two headers side by side are split
+    assert t['ADCL0'] == {'1': PL.Label('A0', False), '2': PL.Label('A1', False)}                # two headers side by side are split
     assert t['ADCH0'] == {'1': PL.Label('A8', True), '2': PL.Label('DAC0', False)}               # the cell's own *(check)* mark is kept
     assert t['POWER0'] == {'1': PL.Label('NC', False), '2': PL.Label('IOREF', False), '4': PL.Label('3V3', False)}   # parenthesis dropped, alias
     assert t['COMMUNICATION0']['1'] == PL.Label('TX3', True)                                      # the function word, not the number; the marked column marks every cell

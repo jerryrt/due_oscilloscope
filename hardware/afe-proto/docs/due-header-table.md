@@ -57,18 +57,21 @@ Pad centres below are absolute, resolved through each footprint's rotation.
 
 | ADCL0 pin | x | net | Arduino | | ADCH0 pin | x | net | Arduino |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 50.80 | AD0 | A7 | | 1 | 73.66 | AD8 | A8 *(check)* |
-| 2 | 53.34 | AD1 | A6 | | 2 | 76.20 | AD9 | A9 *(check)* |
-| 3 | 55.88 | AD2 | A5 | | 3 | 78.74 | AD10 | A10 *(check)* |
-| 4 | 58.42 | AD3 | A4 | | 4 | 81.28 | AD11(TXD3) | A11 *(check)* |
-| 5 | 60.96 | AD4 | A3 | | 5 | 83.82 | DAC0(CANRX1) | DAC0 |
-| 6 | 63.50 | AD5 | A2 | | 6 | 86.36 | DAC1 | DAC1 |
-| 7 | 66.04 | AD6 | A1 | | 7 | 88.90 | CANRX0 | CANRX |
-| 8 | 68.58 | AD7 | A0 | | 8 | 91.44 | CANTX0 | CANTX |
+| 1 | 50.80 | AD0 | A0 | | 1 | 73.66 | AD8 | A8 *(check)* |
+| 2 | 53.34 | AD1 | A1 | | 2 | 76.20 | AD9 | A9 *(check)* |
+| 3 | 55.88 | AD2 | A2 | | 3 | 78.74 | AD10 | A10 *(check)* |
+| 4 | 58.42 | AD3 | A3 | | 4 | 81.28 | AD11(TXD3) | A11 *(check)* |
+| 5 | 60.96 | AD4 | A4 | | 5 | 83.82 | DAC0(CANRX1) | DAC0 |
+| 6 | 63.50 | AD5 | A5 | | 6 | 86.36 | DAC1 | DAC1 |
+| 7 | 66.04 | AD6 | A6 | | 7 | 88.90 | CANRX0 | CANRX |
+| 8 | 68.58 | AD7 | A7 | | 8 | 91.44 | CANTX0 | CANTX |
 
-A0..A7 follow the verified map in `docs/hardware.md` (A0 = AD7). The ADCH0 net names AD8..AD11
-are EAGLE labels two below the chip channels AD10..AD13 (PB17..PB20) that hardware.md gives
-for A8..A11; use the Arduino labels. Each net's only other connection is one U1 pad.
+The net names ADn on both rows are the Arduino labels An, not the chip's channel numbers:
+net AD0 joins U1 pad 78 (PA16, which `docs/hardware.md` gives as A0, chip channel AD7), and
+net AD7 joins pad 85 (PA2, A7, channel AD0). ADCL0 pin 1 is the analog pin next to VIN on the
+Due, and a board's printed label there reads A0. The ADCH0 net names AD8..AD11 are likewise
+the Arduino labels, two below the chip channels AD10..AD13 (PB17..PB20) that hardware.md
+gives for A8..A11. Each net's only other connection is one U1 pad.
 
 | POWER0 pin | x | net | Due label |
 |---|---|---|---|
@@ -147,9 +150,7 @@ to pad centre); relative to the origin `Y_up = -y`.
 
 | signal | header.pin | x | y | Y_up |
 |---|---|---|---|---|
-| A0 (AD7, CH2) | ADCL0.8 | 68.58 | -2.54 | 2.54 |
-| A1 (AD6, CH1) | ADCL0.7 | 66.04 | -2.54 | 2.54 |
-| A2..A7 | ADCL0.6..1 | 63.50, 60.96, 58.42, 55.88, 53.34, 50.80 | -2.54 | 2.54 |
+| A0 (AD7) .. A7 (AD0) | ADCL0.1..8 | 50.80, 53.34, 55.88, 58.42, 60.96, 63.50, 66.04, 68.58 | -2.54 | 2.54 |
 | A8..A11 | ADCH0.1..4 | 73.66, 76.20, 78.74, 81.28 | -2.54 | 2.54 |
 | DAC0 | ADCH0.5 | 83.82 | -2.54 | 2.54 |
 | DAC1 | ADCH0.6 | 86.36 | -2.54 | 2.54 |
@@ -213,10 +214,10 @@ Updated to the pins the round-1 design uses (`../kicad/design.py`, FR-01).
 
 | function | pin | header.pin, absolute (x, y) | reason |
 |---|---|---|---|
-| CH1 | A1 (AD6) | ADCL0.7 (66.04, -2.54) | PA24; PGA pair partner of A0 (`docs/afe.md`) |
-| CH2 | A0 (AD7) | ADCL0.8 (68.58, -2.54) | PA16 |
+| CH1 | A6 (AD1) | ADCL0.7 (66.04, -2.54) | PA3; `docs/afe.md` names A1 for CH1, which is ADCL0.2 (PA24) |
+| CH2 | A7 (AD0) | ADCL0.8 (68.58, -2.54) | PA2; `docs/afe.md` names A0 for CH2, which is ADCL0.1 (PA16) |
 | AWG | DAC0 | ADCH0.5 (83.82, -2.54) | PB15; DAC1 stays the bench trigger (CLAUDE.md) |
-| ladder taps | A2..A7, six taps, A2 lowest (0.188 V) to A7 the 3.0 V top (the REF3030E output itself) | ADCL0.6..1 x 63.5..50.8 | `docs/afe.md` PA-9; A8..A11 stay free |
+| ladder taps | A0..A5, six points, A0 the 3.0 V top (the REF3030E output itself) to A5 the lowest (0.207 V on AFE-1, 0.5 V on AFE-2) | ADCL0.1..6 x 50.8..63.5 | `docs/afe.md` PA-9; A8..A11 stay free |
 | reference to AREF | AREF | PWMH0.8 (23.876, -50.8) | through an unfitted 0R (PA-7); floats on a stock Due, section 4 |
 | 3.3 V sense | 3.3V | POWER0.4 (35.56, -2.54) | the scope Vmid sense, microamps (PW-1) |
 | 5 V in | 5V | POWER0.5 (38.10, -2.54); XIO0.1/.2 | PW-1 |

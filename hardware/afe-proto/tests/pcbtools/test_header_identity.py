@@ -27,8 +27,6 @@ FLOOR = 15                                  # netted header pads on either board
 
 KNOWN_DEFECT = {'AFE-1': 'J602 pin order: the reference ladder sits on A0..A5 and the scope channels on A6/A7',
                 'AFE-2': 'J602 pin order: the reference ladder sits on A0..A5 and the scope channels on A6/A7'}
-KNOWN_TABLE_DEFECT = 'docs/due-header-table.md ADCL0 Arduino column is reversed (corrected by the table/silk commit)'
-KNOWN_SILK_DEFECT = {'AFE-1': 'pin labels are generated from the reversed table', 'AFE-2': 'pin labels are generated from the reversed table'}
 
 # the corrected J602, one allocation of the plan's section 2 (the mirror); any allocation with /A0, /A1 on pins 1, 2 passes
 MIRROR = {'1': '/A0', '2': '/A1', '3': '/TAP1', '4': '/TAP2', '5': '/TAP3', '6': '/TAP4', '7': '/TAP5', '8': '/VREF'}
@@ -119,15 +117,12 @@ def test_shield_pads_land_on_their_dues_pins(name, texts, due, request):
 
 
 @pytest.mark.parametrize('name', sorted(BOARDS))
-def test_printed_pin_labels_equal_the_pins(name, texts, due, request):
-    if name in KNOWN_SILK_DEFECT:
-        request.applymarker(pytest.mark.xfail(strict=True, reason=KNOWN_SILK_DEFECT[name]))
+def test_printed_pin_labels_equal_the_pins(name, texts, due):
     examined, bad = H.silk_audit(texts[name], due)
     assert examined >= 9, (name, examined)                                          # eight ADCL0 pads and DAC0
     assert not bad, bad
 
 
-@pytest.mark.xfail(strict=True, reason=KNOWN_TABLE_DEFECT)
 def test_every_table_row_agrees_with_the_pin_it_names(due):
     """the Arduino column of docs/due-header-table.md, row by row, against the pin resolved by port name"""
     text = TABLE.read_text()

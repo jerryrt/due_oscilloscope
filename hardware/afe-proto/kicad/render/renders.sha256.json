@@ -1,5 +1,5 @@
 {
- "board_sha256": "bf5690dfdb7e72a1f7a0d9f34093e82065ab5409caae3c08f73a461d4661d29a",
+ "board_sha256": "d39b9057c93ee6f36af5e4877cb041944e048deb1d7f85b13749b1a8da156775",
  "models": {
   "checked": 111,
   "missing": [],
@@ -9,10 +9,10 @@
   "afe-iso.png": "de2a248919bcfa5e0548b83705eb0a0bc62c353a1b364708f357cb9bb3ae042e",
   "afe-top.png": "a72fbd0fe5ae75b88238434eeea573da0c5ad198676bcd82565eeff12ef73427",
   "v1-3d-bottom.png": "8478a207b5902f7fbc62d619005e184d91542c7435230764c86f74f69ad6c4b8",
-  "v1-3d.png": "505278a745218349b27dc3857a5510c9a65db5b22933a728136d68f772a3045e",
+  "v1-3d.png": "61092cf16dcdb6ada2c33ccb0c30f54b45ed64b2d1a5a0fed82293a6c9dd6ece",
   "v1-band-north.png": "fec067d4ce3793f960e8a8501dc1eb1b3ce0c5e54c477c6841e87751c6cd4d3c",
-  "v1-band-south.png": "79c0cd4aeb3363a3ea6f316abb5136ac26184d4fa16bb50442d0bb9f7ec1afe7",
+  "v1-band-south.png": "4b82bc95c144a60edec371a9bef339c43aa5de75df10a7cf6ed726d1ee4311da",
   "v1-bottom.png": "62f772a86ac1e3537144b5ca5da83bccf5e439a1894fdbe377845280d490fa26",
-  "v1-top.png": "173acde56eaeba519b2b810d49aae7a879b0f7be142de7ca98eb1d5c762f337e"
+  "v1-top.png": "69763cb0a85db2c79c027ebc8a0541bad18879eb800eb2c1e75bc083b0bc1432"
  }
 }

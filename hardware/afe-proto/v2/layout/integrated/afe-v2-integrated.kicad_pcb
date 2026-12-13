@@ -22576,8 +22576,8 @@
 			)
 		)
 	)
-	(gr_text "A7"
-		(at 100.8 153.215 90)
+	(gr_text "A0"
+		(at 100.8 153.238 90)
 		(layer "F.SilkS")
 		(uuid "07e34764-935a-5834-a540-276ef3afc20e")
 		(effects
@@ -22587,7 +22587,7 @@
 			)
 		)
 	)
-	(gr_text "A6"
+	(gr_text "A1"
 		(at 103.34 153.238 90)
 		(layer "F.SilkS")
 		(uuid "f33e0aee-e40f-524d-a563-2833bfa29d04")
@@ -22598,7 +22598,7 @@
 			)
 		)
 	)
-	(gr_text "A5"
+	(gr_text "A2"
 		(at 105.88 153.238 90)
 		(layer "F.SilkS")
 		(uuid "c8d1bc11-9278-53b4-9622-f590551bf231")
@@ -22609,8 +22609,8 @@
 			)
 		)
 	)
-	(gr_text "A4"
-		(at 108.42 153.215 90)
+	(gr_text "A3"
+		(at 108.42 153.238 90)
 		(layer "F.SilkS")
 		(uuid "ce9d40f1-1c5e-5c3e-afaa-3f9ad9dd2a3f")
 		(effects
@@ -22620,8 +22620,8 @@
 			)
 		)
 	)
-	(gr_text "A3"
-		(at 110.96 153.238 90)
+	(gr_text "A4"
+		(at 110.96 153.215 90)
 		(layer "F.SilkS")
 		(uuid "c0579efc-fd75-57d4-8c8e-0af6e698a440")
 		(effects
@@ -22631,7 +22631,7 @@
 			)
 		)
 	)
-	(gr_text "A2"
+	(gr_text "A5"
 		(at 113.5 153.238 90)
 		(layer "F.SilkS")
 		(uuid "bd8e5a40-475c-5187-8ab0-9fcd56663f52")
@@ -22642,7 +22642,7 @@
 			)
 		)
 	)
-	(gr_text "A1"
+	(gr_text "A6"
 		(at 116.04 153.238 90)
 		(layer "F.SilkS")
 		(uuid "ce1c367e-581a-54ae-a1ab-b5bcdc5698b1")
@@ -22653,8 +22653,8 @@
 			)
 		)
 	)
-	(gr_text "A0"
-		(at 118.58 153.238 90)
+	(gr_text "A7"
+		(at 118.58 153.215 90)
 		(layer "F.SilkS")
 		(uuid "8210e228-c264-5702-96ab-66ef4b32208f")
 		(effects
