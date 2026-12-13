@@ -5,7 +5,7 @@ guard resolves by chip pin and shares nothing with it. Text only, so it runs in 
 
 KNOWN_DEFECT marks what is wrong today. Each entry is a strict expected failure: the suite is green while the defect stands and goes red the
 moment it is fixed unnoticed. AFE-1 is a failed design the owner will not correct (2026-12-13), so its entry stays. AFE-2 is corrected in place and
-becomes AFE-3 (docs/j602-correction-plan.md); the commit that does it deletes the AFE-2 entry and the board must then pass.
+becomes AFE-2 rev B (docs/j602-correction-plan.md); the commit that does it deletes the AFE-2 entry and the board must then pass.
 
 Broken on purpose, kept as tests: the unmodified boards fail; a copy with J602 corrected passes; a mirrored frame fails; the original channel
 reading re-applied fails the corrected copy; DAC0 moved one pin over fails.
