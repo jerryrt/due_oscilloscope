@@ -227,32 +227,47 @@ middle pin                                                  middle pin
               gnd    gnd        gnd    gnd
 ```
 
-| Part | l1 | l2 | l3 | lt1 | lt2 | lp | ct1 | ct2 | c1 | c2 | ce |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| LOW | 560 nH | 820 nH | 560 nH | 120 nH | 330 nH | 1 uH | 240 pF | 180 pF | 330 pF | 510 pF | 22 pF |
-| HIGH | 470 nH | 560 nH | 470 nH | 82 nH | 270 nH | 1 uH | 82 pF | 56 pF | 150 pF | 270 pF | 22 pF |
+**Two types of coil, 220 and 560 nH, and Basic C0G capacitors make every value**,
+because at the assembler a new Extended type costs more than extra parts do
+([afe.md](afe.md), MC-12). Coils add in series, capacitors in parallel:
+
+| | LOW | HIGH |
+|---|---|---|
+| l1 | 220 + 560 nH | 220 + 220 nH |
+| l2 | 560 + 560 nH | 220 + 560 nH |
+| l3 | 560 + 560 nH | 560 + 560 nH |
+| lt1, ct1 | 220 nH; 22 + 33 + 100 pF | 220 + 220 nH; 12 + 22 pF |
+| lt2, ct2 | 560 nH; 12 + 47 + 47 pF | 220 nH; 12 + 30 pF |
+| c1 | 100 + 100 pF | 22 + 22 + 30 pF |
+| lp | 560 + 560 nH | 560 + 560 nH |
+| c2 | 100 + 100 + 330 pF | 12 + 100 pF |
+| ce | 22 pF | 22 pF |
 
 | Worst of three switch timings, 1 ns of skew, seven boards | LOW, six carriers | HIGH, seven carriers |
 |---|---|---|
-| Harmonics at the connector | -41.8 dB | -42.6 dB |
-| Response at 3 x the LO on receive | -38.0 dB | -39.2 dB |
-| Receive loss against an ideal switch | 3.6 dB at 14.35 MHz | 4.9 dB at 29.7 MHz |
-| Transmit level at the 0.75 V drive | -2.1 to +0.4 dBm | -2.8 to +0.4 dBm |
-| AM broadcast band between 50 ohm ends, 101 boards | 32.2 dB down | 44.8 dB down |
+| Harmonics at the connector | -43.2 dB | -41.3 dB |
+| Response at 3 x the LO on receive | -39.7 dB | -38.4 dB |
+| Receive loss against an ideal switch | 4.4 dB at 14.35 MHz | 5.8 dB at 29.7 MHz |
+| Transmit level at the 0.75 V drive | -3.1 to -1.1 dBm | -3.4 to -0.5 dBm |
+| AM broadcast band between 50 ohm ends, 101 boards | 34.4 dB down | 57.2 dB down |
 
-0.82 V of drive brings the weakest case to -2 dBm, of the DAC's 1.09 V. ngspice
-agrees with the solver within 0.03 dB on loss and 0.02 dB on level, five cases.
+0.88 V of drive brings the weakest case to -2 dBm, of the DAC's 1.09 V. ngspice
+agrees with the solver within 0.02 dB on loss and on level, five cases.
 
 | Finding | Consequence |
 |---|---|
-| The filter that is not chosen carries harmonics past the chosen one through its two empty pin pairs: -27 dB at the connector instead of -40, near 30 MHz | **ce, 22 pF from each filter's connector end to ground**, stops it, and still does with 4 pF across an empty pair |
-| HIGH fails by 2 dB when its values are the best ones on 50 ohm alone | candidates are ranked with the switch in place |
+| The filter that is not chosen carries harmonics past the chosen one through its two empty pin pairs: -32 dB at the connector instead of -47, at 24.9 MHz | **ce, 22 pF from each filter's connector end to ground**, stops it |
+| Candidates that are equal on 50 ohm alone differ by several dB with the switch, and some fail | they are ranked with the switch in place |
+| 29.7 MHz keeps only 0.2 dB of the receive loss limit | a better coil of the same two values is the remedy, at a higher price |
 
-Parts are 5% inductors of Q 40, 2% capacitors, 2 pF across an empty pin pair and
-10 nH in a fitted one; the Q and the pair are assumptions. Below its range a
-filter fades: LOW is 3.7 dB down at 5 MHz, HIGH 6.7 dB down at 6 MHz. The
-capacitors block DC from the connector, but nothing there drains static, so it
-needs a bleed resistor (with PR-1).
+Parts are 5% coils and 5% capacitors, 2 pF across an empty pin pair and 10 nH in a
+fitted one; the pair is an assumption. A coil's Q is 20 at 25 MHz and falls as the
+square root of frequency: 20 is the lowest the 220 nH part is sold with, and the fall
+is an assumption. The board's own capacitance is not in the model, and the smallest
+trap capacitors are 34 and 42 pF, so layout must allow for it. Below its range a filter
+fades: LOW is 4.9 dB down at 5 MHz, HIGH 12.4 dB down at 7.3 MHz. The capacitors block
+DC from the connector, but nothing there drains static, so it needs a bleed resistor
+(with PR-1).
 
 Open for PR-1: the shield's regulator and the Due's 3.3 V rail come up at
 different times from the same 5 V, so the ADC pins need a series resistor and
@@ -278,5 +293,7 @@ symbol clock share one crystal, and here the carrier has its own.
 ## Step 4: review
 
 The report lists each requirement with its result, the model gaps with the bench
-test that closes each, and the parts with their current price. Whether there is
+test that closes each, and the parts with their current price. The price is
+computed already, from the simulated values and by the AFE's rules:
+[cost.md](../hardware/sdr-shield/bom/cost.md). Whether there is
 a board is the owner's decision.

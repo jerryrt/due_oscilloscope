@@ -89,7 +89,7 @@ def netlist(parts):
     return out
 
 
-def solve(s, parts, f_in, orders, mode, term=None):
+def solve(s, parts, f_in, orders, mode, term=None, q_l=Q_L):
     """`parts` is a ladder, or any netlist between "switch" and "far".
 
     One LO cycle's steady state with the ladder in place.
@@ -97,7 +97,8 @@ def solve(s, parts, f_in, orders, mode, term=None):
     mode "rx": 1 V exp(j 2 pi f_in t) behind 50 ohm at the connector; returns
     {n: the four holds' component at f_in - n f_lo}. mode "tx": the same source
     on each phase in turn; returns {n: the connector's component at
-    f_in + n f_lo, per phase}. `term` is a resistor across the switch side."""
+    f_in + n f_lo, per phase}. `term` is a resistor across the switch side and `q_l`
+    the coils' Q at the LO."""
     T, t = 1 / s.f_lo, rx_switch.grid(s)
     g = rx_switch.drive(s, t) / s.ron + 1e-9
     w, w0 = 2 * np.pi * f_in, 2 * np.pi * s.f_lo
@@ -136,7 +137,7 @@ def solve(s, parts, f_in, orders, mode, term=None):
     for k, (_, p, q, v) in enumerate(coils):
         i, a, b = nodes + k, at[p], at.get(q)
         C[i, i] = v
-        A[:, i, i] = w0 * v / Q_L
+        A[:, i, i] = w0 * v / q_l
         A[:, i, a], A[:, a, i] = -1, 1
         if b is not None:
             A[:, i, b], A[:, b, i] = 1, -1
@@ -170,16 +171,16 @@ def solve(s, parts, f_in, orders, mode, term=None):
     return H
 
 
-def rx_figures(s, parts, f_if=15e3, term=None):
-    want, image = rx_switch.iq(solve(s, parts, s.f_lo + f_if, [1], "rx", term)[1])
-    three = rx_switch.iq(solve(s, parts, 3 * s.f_lo + f_if, [3], "rx", term)[3])[0]
+def rx_figures(s, parts, f_if=15e3, term=None, q_l=Q_L):
+    want, image = rx_switch.iq(solve(s, parts, s.f_lo + f_if, [1], "rx", term, q_l)[1])
+    three = rx_switch.iq(solve(s, parts, 3 * s.f_lo + f_if, [3], "rx", term, q_l)[3])[0]
     return dict(loss_db=-db(want / rx_switch.sinc(0.25)), image_db=min(db(want / image), 99),
                 x3_db=db(three / want))
 
 
-def tx_figures(s, parts, f_if=15e3):
+def tx_figures(s, parts, f_if=15e3, q_l=Q_L):
     orders = (1, 2, 3, 5)
-    plus, minus = (solve(s, parts, f, orders, "tx") for f in (f_if, -f_if))
+    plus, minus = (solve(s, parts, f, orders, "tx", q_l=q_l) for f in (f_if, -f_if))
     up = np.array([0.5, -0.5j, -0.5, 0.5j]) * tx_mix.SWING
     amp = {n: max(2 * abs(plus[n] @ up), 2 * abs(minus[n] @ up.conj())) for n in orders}
     return dict(level_dbm=db(amp[1] / tx_mix.DBM0), harmonic_db=max(db(amp[n] / amp[1]) for n in orders[1:]))

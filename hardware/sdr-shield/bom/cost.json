@@ -1,0 +1,867 @@
+{
+ "read": [
+  "2026-12-13"
+ ],
+ "usd_cny": 6.6912,
+ "volumes": [
+  5,
+  20,
+  100
+ ],
+ "cases": {
+  "chosen": {
+   "5": {
+    "per_board": 15.73,
+    "order": 78.63,
+    "blocks": {
+     "receive": 3.06,
+     "transmit": 1.93,
+     "filters": 2.37,
+     "clock": 1.81,
+     "switching": 0.89,
+     "supply": 0.6,
+     "protection": 0.07,
+     "setup": 1.49,
+     "pcb": 0.98,
+     "owner": 2.53
+    },
+    "parts": 5.72,
+    "loading": 4.18,
+    "joints": 0.82,
+    "allowances": 0.73,
+    "overseas_per_board": 16.88,
+    "extended": 7,
+    "types": 36,
+    "placements": 213,
+    "unpriced": []
+   },
+   "20": {
+    "per_board": 10.17,
+    "order": 203.39,
+    "blocks": {
+     "receive": 2.07,
+     "transmit": 1.22,
+     "filters": 1.35,
+     "clock": 1.23,
+     "switching": 0.39,
+     "supply": 0.51,
+     "protection": 0.07,
+     "setup": 0.37,
+     "pcb": 0.53,
+     "owner": 2.42
+    },
+    "parts": 4.98,
+    "loading": 1.05,
+    "joints": 0.82,
+    "allowances": 0.66,
+    "overseas_per_board": 10.83,
+    "extended": 7,
+    "types": 36,
+    "placements": 213,
+    "unpriced": []
+   },
+   "100": {
+    "per_board": 8.44,
+    "order": 843.55,
+    "blocks": {
+     "receive": 1.73,
+     "transmit": 0.99,
+     "filters": 1.05,
+     "clock": 0.99,
+     "switching": 0.28,
+     "supply": 0.44,
+     "protection": 0.07,
+     "setup": 0.15,
+     "pcb": 0.44,
+     "owner": 2.3
+    },
+    "parts": 4.3,
+    "loading": 0.42,
+    "joints": 0.82,
+    "allowances": 0.58,
+    "overseas_per_board": 8.95,
+    "extended": 7,
+    "types": 36,
+    "placements": 213,
+    "unpriced": []
+   }
+  },
+  "one part per value": {
+   "5": {
+    "per_board": 24.25,
+    "order": 121.26,
+    "blocks": {
+     "receive": 3.68,
+     "transmit": 2.48,
+     "filters": 9.1,
+     "clock": 1.81,
+     "switching": 0.89,
+     "supply": 1.23,
+     "protection": 0.07,
+     "setup": 1.49,
+     "pcb": 0.98,
+     "owner": 2.53
+    },
+    "parts": 4.85,
+    "loading": 13.75,
+    "joints": 0.65,
+    "allowances": 0.76,
+    "overseas_per_board": 25.57,
+    "extended": 23,
+    "types": 46,
+    "placements": 156,
+    "unpriced": []
+   },
+   "20": {
+    "per_board": 11.74,
+    "order": 234.83,
+    "blocks": {
+     "receive": 1.9,
+     "transmit": 1.32,
+     "filters": 2.81,
+     "clock": 1.23,
+     "switching": 0.39,
+     "supply": 0.7,
+     "protection": 0.07,
+     "setup": 0.37,
+     "pcb": 0.53,
+     "owner": 2.42
+    },
+    "parts": 4.33,
+    "loading": 3.44,
+    "joints": 0.65,
+    "allowances": 0.69,
+    "overseas_per_board": 12.4,
+    "extended": 23,
+    "types": 46,
+    "placements": 156,
+    "unpriced": []
+   },
+   "100": {
+    "per_board": 8.67,
+    "order": 866.77,
+    "blocks": {
+     "receive": 1.44,
+     "transmit": 1.0,
+     "filters": 1.46,
+     "clock": 0.99,
+     "switching": 0.28,
+     "supply": 0.52,
+     "protection": 0.07,
+     "setup": 0.15,
+     "pcb": 0.44,
+     "owner": 2.3
+    },
+    "parts": 3.75,
+    "loading": 1.37,
+    "joints": 0.65,
+    "allowances": 0.6,
+    "overseas_per_board": 9.15,
+    "extended": 23,
+    "types": 46,
+    "placements": 156,
+    "unpriced": []
+   }
+  },
+  "gain by jumper": {
+   "5": {
+    "per_board": 15.6,
+    "order": 78.01,
+    "blocks": {
+     "receive": 3.06,
+     "transmit": 1.93,
+     "filters": 2.37,
+     "clock": 1.81,
+     "switching": 0.69,
+     "supply": 0.6,
+     "protection": 0.07,
+     "setup": 1.49,
+     "pcb": 0.98,
+     "owner": 2.6
+    },
+    "parts": 5.55,
+    "loading": 4.18,
+    "joints": 0.8,
+    "allowances": 0.56,
+    "overseas_per_board": 16.74,
+    "extended": 7,
+    "types": 36,
+    "placements": 211,
+    "unpriced": []
+   },
+   "20": {
+    "per_board": 10.09,
+    "order": 201.89,
+    "blocks": {
+     "receive": 2.07,
+     "transmit": 1.22,
+     "filters": 1.35,
+     "clock": 1.23,
+     "switching": 0.25,
+     "supply": 0.51,
+     "protection": 0.07,
+     "setup": 0.37,
+     "pcb": 0.53,
+     "owner": 2.49
+    },
+    "parts": 4.85,
+    "loading": 1.05,
+    "joints": 0.8,
+    "allowances": 0.53,
+    "overseas_per_board": 10.75,
+    "extended": 7,
+    "types": 36,
+    "placements": 211,
+    "unpriced": []
+   },
+   "100": {
+    "per_board": 8.36,
+    "order": 835.92,
+    "blocks": {
+     "receive": 1.73,
+     "transmit": 0.99,
+     "filters": 1.05,
+     "clock": 0.99,
+     "switching": 0.14,
+     "supply": 0.44,
+     "protection": 0.07,
+     "setup": 0.15,
+     "pcb": 0.44,
+     "owner": 2.37
+    },
+    "parts": 4.18,
+    "loading": 0.42,
+    "joints": 0.8,
+    "allowances": 0.46,
+    "overseas_per_board": 8.86,
+    "extended": 7,
+    "types": 36,
+    "placements": 211,
+    "unpriced": []
+   }
+  },
+  "gain by jumper, transmit or receive by the mixers' own enable pins": {
+   "5": {
+    "per_board": 14.91,
+    "order": 74.54,
+    "blocks": {
+     "receive": 3.06,
+     "transmit": 1.93,
+     "filters": 2.37,
+     "clock": 1.81,
+     "switching": 0.0,
+     "supply": 0.6,
+     "protection": 0.07,
+     "setup": 1.49,
+     "pcb": 0.98,
+     "owner": 2.6
+    },
+    "parts": 5.46,
+    "loading": 3.59,
+    "joints": 0.79,
+    "allowances": 0.47,
+    "overseas_per_board": 16.02,
+    "extended": 6,
+    "types": 35,
+    "placements": 210,
+    "unpriced": []
+   },
+   "20": {
+    "per_board": 9.85,
+    "order": 196.96,
+    "blocks": {
+     "receive": 2.07,
+     "transmit": 1.22,
+     "filters": 1.35,
+     "clock": 1.23,
+     "switching": 0.0,
+     "supply": 0.51,
+     "protection": 0.07,
+     "setup": 0.37,
+     "pcb": 0.53,
+     "owner": 2.49
+    },
+    "parts": 4.76,
+    "loading": 0.9,
+    "joints": 0.79,
+    "allowances": 0.44,
+    "overseas_per_board": 10.49,
+    "extended": 6,
+    "types": 35,
+    "placements": 210,
+    "unpriced": []
+   },
+   "100": {
+    "per_board": 8.22,
+    "order": 821.84,
+    "blocks": {
+     "receive": 1.73,
+     "transmit": 0.99,
+     "filters": 1.05,
+     "clock": 0.99,
+     "switching": 0.0,
+     "supply": 0.44,
+     "protection": 0.07,
+     "setup": 0.15,
+     "pcb": 0.44,
+     "owner": 2.37
+    },
+    "parts": 4.11,
+    "loading": 0.36,
+    "joints": 0.79,
+    "allowances": 0.38,
+    "overseas_per_board": 8.71,
+    "extended": 6,
+    "types": 35,
+    "placements": 210,
+    "unpriced": []
+   }
+  },
+  "LOW filter only": {
+   "5": {
+    "per_board": 15.07,
+    "order": 75.33,
+    "blocks": {
+     "receive": 3.06,
+     "transmit": 1.93,
+     "filters": 1.78,
+     "clock": 1.81,
+     "switching": 0.89,
+     "supply": 0.6,
+     "protection": 0.07,
+     "setup": 1.49,
+     "pcb": 0.98,
+     "owner": 2.46
+    },
+    "parts": 5.2,
+    "loading": 4.18,
+    "joints": 0.75,
+    "allowances": 0.73,
+    "overseas_per_board": 16.17,
+    "extended": 7,
+    "types": 35,
+    "placements": 192,
+    "unpriced": []
+   },
+   "20": {
+    "per_board": 9.55,
+    "order": 191.1,
+    "blocks": {
+     "receive": 2.07,
+     "transmit": 1.22,
+     "filters": 0.81,
+     "clock": 1.23,
+     "switching": 0.39,
+     "supply": 0.51,
+     "protection": 0.07,
+     "setup": 0.37,
+     "pcb": 0.53,
+     "owner": 2.35
+    },
+    "parts": 4.5,
+    "loading": 1.05,
+    "joints": 0.75,
+    "allowances": 0.66,
+    "overseas_per_board": 10.17,
+    "extended": 7,
+    "types": 35,
+    "placements": 192,
+    "unpriced": []
+   },
+   "100": {
+    "per_board": 7.94,
+    "order": 793.88,
+    "blocks": {
+     "receive": 1.74,
+     "transmit": 0.99,
+     "filters": 0.59,
+     "clock": 0.99,
+     "switching": 0.28,
+     "supply": 0.44,
+     "protection": 0.07,
+     "setup": 0.15,
+     "pcb": 0.44,
+     "owner": 2.24
+    },
+    "parts": 3.93,
+    "loading": 0.42,
+    "joints": 0.75,
+    "allowances": 0.58,
+    "overseas_per_board": 8.42,
+    "extended": 7,
+    "types": 35,
+    "placements": 192,
+    "unpriced": []
+   }
+  },
+  "MS5351M for the Si5351A": {
+   "5": {
+    "per_board": 15.47,
+    "order": 77.33,
+    "blocks": {
+     "receive": 3.06,
+     "transmit": 1.93,
+     "filters": 2.37,
+     "clock": 1.55,
+     "switching": 0.89,
+     "supply": 0.6,
+     "protection": 0.07,
+     "setup": 1.49,
+     "pcb": 0.98,
+     "owner": 2.53
+    },
+    "parts": 5.46,
+    "loading": 4.18,
+    "joints": 0.82,
+    "allowances": 0.73,
+    "overseas_per_board": 16.6,
+    "extended": 7,
+    "types": 36,
+    "placements": 213,
+    "unpriced": []
+   },
+   "20": {
+    "per_board": 9.9,
+    "order": 198.07,
+    "blocks": {
+     "receive": 2.07,
+     "transmit": 1.22,
+     "filters": 1.35,
+     "clock": 0.96,
+     "switching": 0.39,
+     "supply": 0.51,
+     "protection": 0.07,
+     "setup": 0.37,
+     "pcb": 0.53,
+     "owner": 2.42
+    },
+    "parts": 4.71,
+    "loading": 1.05,
+    "joints": 0.82,
+    "allowances": 0.66,
+    "overseas_per_board": 10.54,
+    "extended": 7,
+    "types": 36,
+    "placements": 213,
+    "unpriced": []
+   },
+   "100": {
+    "per_board": 8.22,
+    "order": 822.48,
+    "blocks": {
+     "receive": 1.73,
+     "transmit": 0.99,
+     "filters": 1.05,
+     "clock": 0.78,
+     "switching": 0.28,
+     "supply": 0.44,
+     "protection": 0.07,
+     "setup": 0.15,
+     "pcb": 0.44,
+     "owner": 2.3
+    },
+    "parts": 4.09,
+    "loading": 0.42,
+    "joints": 0.82,
+    "allowances": 0.58,
+    "overseas_per_board": 8.72,
+    "extended": 7,
+    "types": 36,
+    "placements": 213,
+    "unpriced": []
+   }
+  }
+ },
+ "parts": [
+  {
+   "lcsc": "C504891",
+   "value": "Si5351A",
+   "mfr": "SI5351A-B-GTR",
+   "qty": 1,
+   "library": "expand",
+   "stock": 9292,
+   "boards_in_stock": 9292,
+   "usd_at_5": 1.1893
+  },
+  {
+   "lcsc": "C105246",
+   "value": "SN74CBTLV3253",
+   "mfr": "SN74CBTLV3253PWR",
+   "qty": 2,
+   "library": "expand",
+   "stock": 1994,
+   "boards_in_stock": 997,
+   "usd_at_5": 0.4542
+  },
+  {
+   "lcsc": "C496551",
+   "value": "SMA",
+   "mfr": "BWSMA-KWE-Z001",
+   "qty": 2,
+   "library": "expand",
+   "stock": 121748,
+   "boards_in_stock": 60874,
+   "usd_at_5": 0.4036
+  },
+  {
+   "lcsc": "C398355",
+   "value": "TLV9062",
+   "mfr": "TLV9062IDR",
+   "qty": 7,
+   "library": "expand",
+   "stock": 169326,
+   "boards_in_stock": 24189,
+   "usd_at_5": 0.1141
+  },
+  {
+   "lcsc": "C275383",
+   "value": "560nH",
+   "mfr": "MLF2012DR56JT000",
+   "qty": 13,
+   "library": "expand",
+   "stock": 1928,
+   "boards_in_stock": 148,
+   "usd_at_5": 0.0491
+  },
+  {
+   "lcsc": "C350561",
+   "value": "SN74LVC74A",
+   "mfr": "SN74LVC74APWR",
+   "qty": 2,
+   "library": "expand",
+   "stock": 2237,
+   "boards_in_stock": 1118,
+   "usd_at_5": 0.3072
+  },
+  {
+   "lcsc": "C1664",
+   "value": "330pF",
+   "mfr": "CL10C331JB8NNNC",
+   "qty": 37,
+   "library": "base",
+   "stock": 817767,
+   "boards_in_stock": 22101,
+   "usd_at_5": 0.0154
+  },
+  {
+   "lcsc": "C76740",
+   "value": "220nH",
+   "mfr": "MLF2012DR22JT000",
+   "qty": 8,
+   "library": "expand",
+   "stock": 2105,
+   "boards_in_stock": 263,
+   "usd_at_5": 0.0406
+  },
+  {
+   "lcsc": "C10426",
+   "value": "SN74LVC1G3157",
+   "mfr": "SN74LVC1G3157DBVR",
+   "qty": 3,
+   "library": "expand",
+   "stock": 1305,
+   "boards_in_stock": 435,
+   "usd_at_5": 0.0963
+  },
+  {
+   "lcsc": "C5446",
+   "value": "XC6206 3.3 V",
+   "mfr": "XC6206P332MR-G",
+   "qty": 1,
+   "library": "base",
+   "stock": 730334,
+   "boards_in_stock": 730334,
+   "usd_at_5": 0.1296
+  },
+  {
+   "lcsc": "C14858",
+   "value": "100pF",
+   "mfr": "CL10C101JB8NNNC",
+   "qty": 20,
+   "library": "base",
+   "stock": 5785637,
+   "boards_in_stock": 289281,
+   "usd_at_5": 0.006
+  },
+  {
+   "lcsc": "C15850",
+   "value": "10uF",
+   "mfr": "CL21A106KAYNNNE",
+   "qty": 5,
+   "library": "base",
+   "stock": 9367090,
+   "boards_in_stock": 1873418,
+   "usd_at_5": 0.0221
+  },
+  {
+   "lcsc": "C9006",
+   "value": "25 MHz crystal",
+   "mfr": "X322525MOB4SI",
+   "qty": 1,
+   "library": "base",
+   "stock": 343341,
+   "boards_in_stock": 343341,
+   "usd_at_5": 0.0927
+  },
+  {
+   "lcsc": "C14663",
+   "value": "100nF",
+   "mfr": "CC0603KRX7R9BB104",
+   "qty": 14,
+   "library": "base",
+   "stock": 37330736,
+   "boards_in_stock": 2666481,
+   "usd_at_5": 0.0051
+  },
+  {
+   "lcsc": "C49257",
+   "value": "1x3 pins",
+   "mfr": "2.54-1*3PPin",
+   "qty": 2,
+   "library": "expand",
+   "stock": 347558,
+   "boards_in_stock": 173779,
+   "usd_at_5": 0.029
+  },
+  {
+   "lcsc": "C38523",
+   "value": "12pF",
+   "mfr": "CL10C120JB8NNNC",
+   "qty": 4,
+   "library": "base",
+   "stock": 681149,
+   "boards_in_stock": 170287,
+   "usd_at_5": 0.0127
+  },
+  {
+   "lcsc": "C1653",
+   "value": "22pF",
+   "mfr": "CL10C220JB8NNNC",
+   "qty": 6,
+   "library": "base",
+   "stock": 2302109,
+   "boards_in_stock": 383684,
+   "usd_at_5": 0.008
+  },
+  {
+   "lcsc": "C1648",
+   "value": "20pF",
+   "mfr": "CL10C200JB8NNNC",
+   "qty": 6,
+   "library": "base",
+   "stock": 2056212,
+   "boards_in_stock": 342702,
+   "usd_at_5": 0.0077
+  },
+  {
+   "lcsc": "C2500",
+   "value": "BAV99",
+   "mfr": "BAV99,215",
+   "qty": 4,
+   "library": "base",
+   "stock": 1595026,
+   "boards_in_stock": 398756,
+   "usd_at_5": 0.0108
+  },
+  {
+   "lcsc": "C22975",
+   "value": "2k",
+   "mfr": "0603WAF2001T5E",
+   "qty": 16,
+   "library": "base",
+   "stock": 9033375,
+   "boards_in_stock": 564585,
+   "usd_at_5": 0.0016
+  },
+  {
+   "lcsc": "C1644",
+   "value": "15pF",
+   "mfr": "CL10C150JB8NNNC",
+   "qty": 2,
+   "library": "base",
+   "stock": 1124913,
+   "boards_in_stock": 562456,
+   "usd_at_5": 0.0111
+  },
+  {
+   "lcsc": "C1002",
+   "value": "ferrite bead",
+   "mfr": "GZ1608D601TF",
+   "qty": 2,
+   "library": "base",
+   "stock": 939487,
+   "boards_in_stock": 469743,
+   "usd_at_5": 0.0106
+  },
+  {
+   "lcsc": "C100114",
+   "value": "shunt",
+   "mfr": "2.54Short Circuit Cap Closed",
+   "qty": 2,
+   "library": "expand",
+   "stock": 476465,
+   "boards_in_stock": 238232,
+   "usd_at_5": 0.0097
+  },
+  {
+   "lcsc": "C25804",
+   "value": "10k",
+   "mfr": "0603WAF1002T5E",
+   "qty": 9,
+   "library": "base",
+   "stock": 45628195,
+   "boards_in_stock": 5069799,
+   "usd_at_5": 0.0017
+  },
+  {
+   "lcsc": "C57112",
+   "value": "10nF",
+   "mfr": "0603B103K500NT",
+   "qty": 4,
+   "library": "base",
+   "stock": 4306528,
+   "boards_in_stock": 1076632,
+   "usd_at_5": 0.0038
+  },
+  {
+   "lcsc": "C21190",
+   "value": "1k",
+   "mfr": "0603WAF1001T5E",
+   "qty": 10,
+   "library": "base",
+   "stock": 34953041,
+   "boards_in_stock": 3495304,
+   "usd_at_5": 0.0015
+  },
+  {
+   "lcsc": "C23140",
+   "value": "33R",
+   "mfr": "0603WAF330JT5E",
+   "qty": 8,
+   "library": "base",
+   "stock": 3857195,
+   "boards_in_stock": 482149,
+   "usd_at_5": 0.0018
+  },
+  {
+   "lcsc": "C1634",
+   "value": "10pF",
+   "mfr": "CL10C100JB8NNNC",
+   "qty": 2,
+   "library": "base",
+   "stock": 1875984,
+   "boards_in_stock": 937992,
+   "usd_at_5": 0.0065
+  },
+  {
+   "lcsc": "C1671",
+   "value": "47pF",
+   "mfr": "CL10C470JB8NNNC",
+   "qty": 2,
+   "library": "base",
+   "stock": 709833,
+   "boards_in_stock": 354916,
+   "usd_at_5": 0.006
+  },
+  {
+   "lcsc": "C1622",
+   "value": "47nF",
+   "mfr": "CL10B473KB8NNNC",
+   "qty": 2,
+   "library": "base",
+   "stock": 1681059,
+   "boards_in_stock": 840529,
+   "usd_at_5": 0.0054
+  },
+  {
+   "lcsc": "C1658",
+   "value": "30pF",
+   "mfr": "0603CG300J500NT",
+   "qty": 2,
+   "library": "base",
+   "stock": 417576,
+   "boards_in_stock": 208788,
+   "usd_at_5": 0.005
+  },
+  {
+   "lcsc": "C1663",
+   "value": "33pF",
+   "mfr": "CL10C330JB8NNNC",
+   "qty": 1,
+   "library": "base",
+   "stock": 1192263,
+   "boards_in_stock": 1192263,
+   "usd_at_5": 0.0089
+  },
+  {
+   "lcsc": "C22962",
+   "value": "220R",
+   "mfr": "0603WAF2200T5E",
+   "qty": 4,
+   "library": "base",
+   "stock": 3111234,
+   "boards_in_stock": 777808,
+   "usd_at_5": 0.0016
+  },
+  {
+   "lcsc": "C22775",
+   "value": "100R",
+   "mfr": "0603WAF1000T5E",
+   "qty": 4,
+   "library": "base",
+   "stock": 13778173,
+   "boards_in_stock": 3444543,
+   "usd_at_5": 0.0016
+  },
+  {
+   "lcsc": "C23345",
+   "value": "22R",
+   "mfr": "0603WAF220JT5E",
+   "qty": 4,
+   "library": "base",
+   "stock": 5858233,
+   "boards_in_stock": 1464558,
+   "usd_at_5": 0.0014
+  },
+  {
+   "lcsc": "C22984",
+   "value": "30k",
+   "mfr": "0603WAF3002T5E",
+   "qty": 2,
+   "library": "base",
+   "stock": 2412523,
+   "boards_in_stock": 1206261,
+   "usd_at_5": 0.0017
+  },
+  {
+   "lcsc": "C22950",
+   "value": "20R",
+   "mfr": "0603WAF200JT5E",
+   "qty": 2,
+   "library": "base",
+   "stock": 1267386,
+   "boards_in_stock": 633693,
+   "usd_at_5": 0.0017
+  },
+  {
+   "lcsc": "C22843",
+   "value": "1.5k",
+   "mfr": "0603WAF1501T5E",
+   "qty": 2,
+   "library": "base",
+   "stock": 2849959,
+   "boards_in_stock": 1424979,
+   "usd_at_5": 0.0015
+  },
+  {
+   "lcsc": "C25803",
+   "value": "100k",
+   "mfr": "0603WAF1003T5E",
+   "qty": 1,
+   "library": "base",
+   "stock": 18241339,
+   "boards_in_stock": 18241339,
+   "usd_at_5": 0.002
+  }
+ ]
+}

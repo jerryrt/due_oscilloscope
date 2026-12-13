@@ -5,14 +5,15 @@ LOW passes 6.765 to 14.35 MHz and HIGH 13.553 to 29.7 MHz, each for both
 directions and each with the AM broadcast band kept out. Two jumpers, one at each
 end, choose between them. From the switch to the connector a filter is a five-pole
 low-pass whose two shunt arms are traps, then a three-part high-pass. The values
-are searched for on 50 ohm loads, over standard values and part tolerances
-together, and then the whole board is solved with the switching circuit, the
-filter that is not chosen included.
+are searched for on 50 ohm loads, over sums of two coil types and
+the assembler's Basic capacitors, with part tolerances, and then the whole board is
+solved with the switching circuit, the filter that is not chosen included.
 
     .venv/bin/python hardware/sdr-shield/sim/rf_module.py --design HIGH
     .venv/bin/python hardware/sdr-shield/sim/rf_module.py --write
 """
 import argparse
+import itertools
 import json
 import re
 import sys
@@ -33,19 +34,37 @@ AM = (0.53e6, 1.705e6)
 CARRIERS = {"LOW": (6.78e6, 7.15e6, 10.125e6, 13.56e6, 14.0e6, 14.35e6),
             "HIGH": (13.56e6, 14.2e6, 18.1e6, 21.2e6, 24.9e6, 28.5e6, 29.7e6)}
 NAMES = ("l1", "l2", "l3", "lt1", "lt2", "ct1", "ct2", "c1", "lp", "c2")
-TOL_L, TOL_C = 0.05, 0.02
+TOL_L, TOL_C = 0.05, 0.05               # the coils' grade; Basic C0G capacitors
+Q_25M = 20.0                            # the lowest Q a 5 % 0805 coil of 330 nH is sold with, at 25 MHz
 C_EMPTY, L_FITTED = 2e-12, 10e-9        # a 2.54 mm pin pair, open and with its shunt: assumed
 # What the search asks for on 50 ohm: the top of the passband, dB down from 3 x the
 # bottom, dB down above 1.35 x that, and dB down in the AM band. They were chosen by
 # the result with the switch; the limits that count are in verdicts().
-GOALS = {"LOW": (14.35e6, 35.0, 35.0, 32.0), "HIGH": (30.5e6, 34.0, 40.0, 40.0)}
+GOALS = {"LOW": (14.35e6, 37.0, 36.0, 31.5), "HIGH": (30.5e6, 33.0, 38.0, 35.0)}
 # From each filter's connector end to ground. Without it the filter that is not
 # chosen carries harmonics past the chosen one, through its two empty pin pairs.
-C_END = 22e-12
-PARTS = {"LOW": dict(l1=560e-9, l2=820e-9, l3=560e-9, lt1=120e-9, lt2=330e-9, ct1=240e-12, ct2=180e-12,
-                     c1=330e-12, lp=1e-6, c2=510e-12, ce=C_END),
-         "HIGH": dict(l1=470e-9, l2=560e-9, l3=470e-9, lt1=82e-9, lt2=270e-9, ct1=82e-12, ct2=56e-12,
-                      c1=150e-12, lp=1e-6, c2=270e-12, ce=C_END)}
+C_END = 22
+# Two types of coil, nH, and capacitors from the assembler's Basic list, pF. A value
+# is one or two coils in series, or up to three capacitors in parallel, because at
+# the assembler a new Extended type costs more than the extra parts do.
+COILS = (220, 560)
+CAPS = (10, 12, 15, 18, 20, 22, 30, 33, 47, 100, 330)
+BUILD = {"LOW": dict(l1=(220, 560), l2=(560, 560), l3=(560, 560), lt1=(220,), lt2=(560,), ct1=(22, 33, 100),
+                     ct2=(12, 47, 47), c1=(100, 100), lp=(560, 560), c2=(100, 100, 330), ce=(C_END,)),
+         "HIGH": dict(l1=(220, 220), l2=(220, 560), l3=(560, 560), lt1=(220, 220), lt2=(220,), ct1=(12, 22),
+                      ct2=(12, 30), c1=(22, 22, 30), lp=(560, 560), c2=(12, 100), ce=(C_END,))}
+
+
+def henry_or_farad(name, pieces):
+    return sum(pieces) * (1e-9 if name[0] == "l" else 1e-12)
+
+
+PARTS = {n: {k: henry_or_farad(k, v) for k, v in b.items()} for n, b in BUILD.items()}
+
+
+def q_coil(f):
+    """A coil's Q at f: its resistance grows as the square root of frequency."""
+    return Q_25M * np.sqrt(f / 25e6)
 
 
 def net(p, near="switch", far="far", tag=""):
@@ -77,7 +96,7 @@ def nodal(elements, f):
     for n in ("switch", "far"):
         y[at[n], at[n]] += 1 / 50
     for kind, p, q, v in elements:
-        g = 1j * w * v if kind == "C" else 1 / (w * v * (1j + 1 / rf.Q_L))
+        g = 1j * w * v if kind == "C" else 1 / (w * v * (1j + 1 / q_coil(f)))
         for a, b in ((p, q), (q, p)):
             if a:
                 y[at[a], at[a]] += g
@@ -94,7 +113,7 @@ def loss(p, f):
     v = {k: np.asarray(x, float)[..., None] for k, x in p.items()}
 
     def coil(x):
-        return jw * x * (1 - 1j / rf.Q_L)
+        return jw * x * (1 - 1j / q_coil(np.asarray(f, float)))
 
     a, b, c, d = 1, 0, 0, 1
     steps = [("z", coil(v["l1"])), ("y", 1 / (coil(v["lt1"]) + 1 / (jw * v["ct1"]))),
@@ -127,32 +146,40 @@ def score(p, name):
     return w["pass_db"] + 3 * sum(max(0, goal - w[k]) for k, goal in zip(("near_db", "far_db", "am_db"), GOALS[name][1:]))
 
 
-def design(name, starts=12, seed=4):
-    """Step single values and pairs through the standard series until none helps."""
-    rng, best, first = np.random.default_rng(seed), None, PARTS[name]
-    series = {k: sorted(m * 10.0 ** e for m in (rf.E12 if k[0] == "l" else rf.E24)
-                        for e in (range(-8, -5) if k[0] == "l" else range(-11, -8))) for k in NAMES}
+def design(name, starts=4, seed=3):
+    """Step the values through every sum the coils and capacitors allow, until
+    nothing helps."""
+    def sums(stock, most):
+        out = {}
+        for n in range(1, most + 1):
+            for c in itertools.combinations_with_replacement(stock, n):
+                out.setdefault(sum(c), c)
+        return [out[v] for v in sorted(out)]
+
+    rng, best = np.random.default_rng(seed), None
+    series = {k: sums(COILS, 2) if k[0] == "l" else sums(CAPS, 3) for k in NAMES}
+
+    def val(at):
+        return {**{k: henry_or_farad(k, series[k][i]) for k, i in at.items()}, "ce": C_END * 1e-12}
+
     for s in range(starts):
-        at = {k: int(np.argmin(np.abs(np.log(np.array(series[k]) / first[k])))) for k in NAMES}
+        at = {k: min(range(len(v)), key=lambda i, k=k, v=v: abs(sum(v[i]) - sum(BUILD[name][k]))) for k, v in series.items()}
+        now, fails = score(val(at), name) if not s else 1e9, 0
         if s:
-            at = {k: i + int(rng.integers(-3, 4)) for k, i in at.items()}
-
-        def val(a):
-            return {**{k: series[k][min(max(i, 0), len(series[k]) - 1)] for k, i in a.items()}, "ce": C_END}
-
-        now, fails = score(val(at), name), 0
-        while fails < 900:
+            at = {k: int(np.clip(i + rng.integers(-25, 26), 0, len(series[k]) - 1)) for k, i in at.items()}
+        while fails < 600:
             new = dict(at)
             for k in rng.choice(NAMES, int(rng.integers(1, 4)), replace=False):
-                new[k] += int(rng.choice((-2, -1, 1, 2)))
+                step = rng.choice((-1, 1)) * (1 if k[0] == "l" else 2 ** rng.integers(0, 6))
+                new[k] = int(np.clip(new[k] + step, 0, len(series[k]) - 1))
             sc = score(val(new), name)
             if sc < now:
                 at, now, fails = new, sc, 0
             else:
                 fails += 1
         if best is None or now < best[0]:
-            best = now, val(at)
-            print(f"start {s}: {now:.2f}", {k: float(f"{v:.3g}") for k, v in best[1].items()}, worst(best[1], name, 400, 9), flush=True)
+            best = now, {k: series[k][i] for k, i in at.items()}
+            print(f"start {s}: {now:.2f}", best[1], worst(val(at), name, 400, 9), flush=True)
     return best[1]
 
 
@@ -169,8 +196,8 @@ def with_switch(chosen, n=6, seed=2):
         rx, tx = [], []
         for tim in TIMING.values():
             for e in nets:
-                rx.append(rf.rx_figures(rx_switch.Switch(f_lo=f, skew=NS, **tim), e))
-                tx.append(rf.tx_figures(tx_mix.Mixer(f_lo=f, skew=NS, **tim), e))
+                rx.append(rf.rx_figures(rx_switch.Switch(f_lo=f, skew=NS, **tim), e, q_l=q_coil(f)))
+                tx.append(rf.tx_figures(tx_mix.Mixer(f_lo=f, skew=NS, **tim), e, q_l=q_coil(f)))
         rows.append(dict(f_mhz=f / 1e6,
                          rx_loss_db=[round(min(r["loss_db"] for r in rx), 1), round(max(r["loss_db"] for r in rx), 1)],
                          rx_x3_db=round(max(r["x3_db"] for r in rx), 1),
@@ -203,7 +230,7 @@ def into_deck(f_lo, elements, ground="0"):
             if kind == "C":
                 new.append(f"Cf{k} {p} {q} {v:.6g}")
             else:
-                new += [f"Lf{k} {p} r{k} {v:.6g}", f"Rf{k} r{k} {q} {2 * np.pi * f_lo * v / rf.Q_L:.6g}"]
+                new += [f"Lf{k} {p} r{k} {v:.6g}", f"Rf{k} r{k} {q} {2 * np.pi * f_lo * v / q_coil(f_lo):.6g}"]
         return "\n".join(out[:1] + new + out[1:]) + "\n"
     return rework
 
@@ -218,7 +245,7 @@ def spice_checks(work):
         s, m = rx_switch.Switch(f_lo=f, skew=skew, **TIMING[tim]), tx_mix.Mixer(f_lo=f, skew=skew, **TIMING[tim])
         a = rx_switch.spice(s, 100e3, work, "rx_" + tag, rework=into_deck(f, e, "bias"))
         b = tx_mix.spice(m, 100e3, work, "tx_" + tag, rework=into_deck(f, e))
-        r, t = rf.rx_figures(s, e, 100e3), rf.tx_figures(m, e, 100e3)
+        r, t = (g(x, e, 100e3, q_l=q_coil(f)) for g, x in ((rf.rx_figures, s), (rf.tx_figures, m)))
         out.append(dict(case=tag, rx_loss_db=[round(a["loss_db"], 2), round(r["loss_db"], 2)],
                         rx_image_db=[round(a["image_db"], 1), round(r["image_db"], 1)],
                         tx_dbm=[round(b["level_dbm"], 2), round(t["level_dbm"], 2)]))
@@ -234,7 +261,7 @@ def verdicts(d):
 
 
 def run():
-    d = dict(block="2d module", parts=PARTS, empty_pair_f=C_EMPTY, fitted_pair_h=L_FITTED,
+    d = dict(block="2d module", build=BUILD, parts=PARTS, q_coil_25m=Q_25M, tol=[TOL_L, TOL_C], empty_pair_f=C_EMPTY, fitted_pair_h=L_FITTED,
              filters={c: dict(on_50_ohm=on_50_ohm(c), rows=with_switch(c)) for c in PARTS})
     d["swing_needed_v"] = rf.swing_needed(list(d["filters"].values()))
     d["verdicts"] = verdicts(d)

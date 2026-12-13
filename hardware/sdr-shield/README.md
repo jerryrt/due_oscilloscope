@@ -14,6 +14,7 @@ or simulates it. **Nothing is laid out or built.**
 | `sim/tx_drive.py` | block 2c: from the DAC pin to the mixer, with TI's model |
 | `sim/rf_filter.py` | block 2d: the RF low-pass, solved together with the switch |
 | `sim/rf_module.py` | block 2d: the first board's two filters, 6.765 to 14.35 and 13.553 to 29.7 MHz, chosen by jumpers, AM band blocked |
+| `bom/cost.py` | what a board costs, by the AFE's rules; writes `cost.md` and `cost.json` from `prices.csv` |
 | `results/` | what the simulations wrote; never edited by hand |
 
 A figure quoted in the document comes from a script here, so that it can be run

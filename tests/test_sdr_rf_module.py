@@ -1,5 +1,6 @@
 """Block 2d of the HF shield, the plug-in filter: its formula against the general
 solver, its stored results against the code, and its limits."""
+import csv
 import json
 import os
 import sys
@@ -20,10 +21,21 @@ def test_the_formula_and_the_netlist_are_one_filter(name, f):
 
 
 @pytest.mark.parametrize("name", list(m.PARTS))
-def test_the_parts_are_standard_values_and_an_inductor_faces_the_switch(name):
-    for k, v in m.PARTS[name].items():
-        assert v == pytest.approx(m.rf.nearest(v, m.rf.E12 if k[0] == "l" else m.rf.E24), rel=1e-9)
+def test_the_filter_is_built_from_two_coils_and_basic_capacitors(name):
+    for k, pieces in m.BUILD[name].items():
+        stock, most = (m.COILS, 2) if k[0] == "l" else (m.CAPS, 3)
+        assert 1 <= len(pieces) <= most and set(pieces) <= set(stock)
+        assert m.PARTS[name][k] == pytest.approx(sum(pieces) * (1e-9 if k[0] == "l" else 1e-12))
+    with open(os.path.join(ROOT, "hardware", "afe-proto", "v2", "jlc-basic.csv"), encoding="utf-8", newline="") as f:
+        basic = {r["value"] for r in csv.DictReader(f)
+                 if r["kind"] == "capacitor" and r["package"] == "0603" and r["tempco_or_dielectric"] == "C0G" and r["basic"] == "yes"}
+    assert {f"{c}pF" for c in m.CAPS} <= basic
     assert [e[0] for e in m.net(m.PARTS[name]) if "switch" in e[1:3]] == ["L"]
+
+
+def test_a_coil_is_worse_at_low_frequency():
+    assert m.q_coil(25e6) == m.Q_25M == 20
+    assert m.q_coil(6.25e6) == pytest.approx(10)
 
 
 @pytest.mark.parametrize("name", list(m.PARTS))
@@ -47,10 +59,10 @@ def stored():
 
 
 def test_the_stored_results_are_the_codes(stored):
-    assert stored["parts"] == m.PARTS
+    assert stored["parts"] == m.PARTS and stored["q_coil_25m"] == m.Q_25M
     for name in m.PARTS:
         assert stored["filters"][name]["on_50_ohm"] == m.on_50_ohm(name)
-    now = m.rf.tx_figures(m.tx_mix.Mixer(f_lo=6.78e6), m.board(m.PARTS, "LOW"), 100e3)["level_dbm"]
+    now = m.rf.tx_figures(m.tx_mix.Mixer(f_lo=6.78e6), m.board(m.PARTS, "LOW"), 100e3, m.q_coil(6.78e6))["level_dbm"]
     assert stored["checks_ngspice_then_solver"][0]["tx_dbm"][1] == round(now, 2)
 
 
