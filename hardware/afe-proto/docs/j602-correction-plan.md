@@ -120,14 +120,17 @@ Running A0/A1 across the reference zone is excluded (LR-2, LR-8).
 
 Before drafting, set the stop criteria:
 
-- **Length and capacitance.** A0/A1 are 36/51 mm on AFE-1 and 46/58 mm on
-  AFE-2 today and gain at least about 18 mm (reviewer's figures, to be
-  re-measured). The LR-4 / SC-10 capacitance budget the scope simulation
+- **Length and capacitance.** A0/A1 are 36.2/51.0 mm on AFE-1 and
+  46.4/57.9 mm on AFE-2 today (measured from the boards of record, track
+  segments only, 2026-12-13) and gain at least about 18 mm (reviewer's
+  figure, to be re-measured on a drafted route). The LR-4 / SC-10 capacitance budget the scope simulation
   allows is stated first, from the gate-3 data, and an option above it is
   rejected.
-- **LR-5.** The A pins move from about 29 mm to about 14 mm from the charge
-  pump's flying capacitor (AFE-1 C402, AFE-2 C409), and a west corridor near
-  x 48 would be about 11-13 mm away (reviewer's figures). LR-5's 10 mm is a
+- **LR-5.** J602 pin 1 is 17.0 mm (AFE-1, C402) and 19.7 mm (AFE-2, C409)
+  from the charge pump's flying capacitor, measured footprint origin to
+  origin; the scope outputs' route will pass closer than the pins, and a west
+  corridor near x 48 was put at about 11-13 mm by the reviewer (to be
+  measured on a drafted route). LR-5's 10 mm is a
   design rule, not a simulation, so the margin is shown to the owner.
 
 Each option is scored on `planar.py` crossings and bridges, A-line length and
