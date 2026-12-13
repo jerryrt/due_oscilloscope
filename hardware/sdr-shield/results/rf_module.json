@@ -1,209 +1,238 @@
 {
  "block": "2d module",
  "parts": {
-  "l1": 5.6e-07,
-  "l2": 8.2e-07,
-  "l3": 5.6e-07,
-  "lt1": 1.2e-07,
-  "lt2": 3.3e-07,
-  "ct1": 2.4e-10,
-  "ct2": 1.8e-10,
-  "c1": 3.3e-10,
-  "lp": 1e-06,
-  "c2": 5.1e-10
+  "LOW": {
+   "l1": 5.6e-07,
+   "l2": 8.2e-07,
+   "l3": 5.6e-07,
+   "lt1": 1.2e-07,
+   "lt2": 3.3e-07,
+   "ct1": 2.4e-10,
+   "ct2": 1.8e-10,
+   "c1": 3.3e-10,
+   "lp": 1e-06,
+   "c2": 5.1e-10,
+   "ce": 2.2e-11
+  },
+  "HIGH": {
+   "l1": 4.7e-07,
+   "l2": 5.6e-07,
+   "l3": 4.7e-07,
+   "lt1": 8.2e-08,
+   "lt2": 2.7e-07,
+   "ct1": 8.2e-11,
+   "ct2": 5.6e-11,
+   "c1": 1.5e-10,
+   "lp": 1e-06,
+   "c2": 2.7e-10,
+   "ce": 2.2e-11
+  }
  },
  "empty_pair_f": 2e-12,
  "fitted_pair_h": 1e-08,
- "on_50_ohm": {
-  "jumper_am": {
-   "pass_db": 1.3,
-   "stop_db": 35.5,
-   "am_db": 32.9
+ "filters": {
+  "LOW": {
+   "on_50_ohm": {
+    "pass_db": 1.4,
+    "stop_db": 35.3,
+    "am_db": 32.2
+   },
+   "rows": [
+    {
+     "f_mhz": 6.78,
+     "rx_loss_db": [
+      0.4,
+      2.0
+     ],
+     "rx_x3_db": -46.0,
+     "rx_image_db": 54.3,
+     "tx_dbm": [
+      -0.6,
+      0.0
+     ],
+     "tx_harmonic_db": -46.0
+    },
+    {
+     "f_mhz": 7.15,
+     "rx_loss_db": [
+      0.1,
+      1.5
+     ],
+     "rx_x3_db": -43.6,
+     "rx_image_db": 53.5,
+     "tx_dbm": [
+      -0.5,
+      0.2
+     ],
+     "tx_harmonic_db": -43.7
+    },
+    {
+     "f_mhz": 10.125,
+     "rx_loss_db": [
+      0.1,
+      2.2
+     ],
+     "rx_x3_db": -49.9,
+     "rx_image_db": 36.6,
+     "tx_dbm": [
+      -0.7,
+      0.4
+     ],
+     "tx_harmonic_db": -51.8
+    },
+    {
+     "f_mhz": 13.56,
+     "rx_loss_db": [
+      -1.2,
+      2.2
+     ],
+     "rx_x3_db": -40.0,
+     "rx_image_db": 29.9,
+     "tx_dbm": [
+      -1.3,
+      -0.1
+     ],
+     "tx_harmonic_db": -44.2
+    },
+    {
+     "f_mhz": 14.0,
+     "rx_loss_db": [
+      -0.9,
+      2.8
+     ],
+     "rx_x3_db": -39.3,
+     "rx_image_db": 29.4,
+     "tx_dbm": [
+      -1.5,
+      -0.2
+     ],
+     "tx_harmonic_db": -43.5
+    },
+    {
+     "f_mhz": 14.35,
+     "rx_loss_db": [
+      -0.5,
+      3.6
+     ],
+     "rx_x3_db": -38.0,
+     "rx_image_db": 27.8,
+     "tx_dbm": [
+      -2.1,
+      -0.2
+     ],
+     "tx_harmonic_db": -41.8
+    }
+   ]
   },
-  "jumper_all": {
-   "pass_db": 1.3,
-   "stop_db": 36.9,
-   "am_db": 0.0
+  "HIGH": {
+   "on_50_ohm": {
+    "pass_db": 1.4,
+    "stop_db": 35.3,
+    "am_db": 44.8
+   },
+   "rows": [
+    {
+     "f_mhz": 13.56,
+     "rx_loss_db": [
+      -0.5,
+      2.3
+     ],
+     "rx_x3_db": -42.2,
+     "rx_image_db": 32.7,
+     "tx_dbm": [
+      -1.0,
+      0.4
+     ],
+     "tx_harmonic_db": -44.9
+    },
+    {
+     "f_mhz": 14.2,
+     "rx_loss_db": [
+      -0.7,
+      2.3
+     ],
+     "rx_x3_db": -39.2,
+     "rx_image_db": 30.8,
+     "tx_dbm": [
+      -1.0,
+      0.4
+     ],
+     "tx_harmonic_db": -42.6
+    },
+    {
+     "f_mhz": 18.1,
+     "rx_loss_db": [
+      -2.1,
+      2.1
+     ],
+     "rx_x3_db": -43.4,
+     "rx_image_db": 28.1,
+     "tx_dbm": [
+      -1.5,
+      -0.1
+     ],
+     "tx_harmonic_db": -46.8
+    },
+    {
+     "f_mhz": 21.2,
+     "rx_loss_db": [
+      -2.7,
+      2.2
+     ],
+     "rx_x3_db": -58.0,
+     "rx_image_db": 27.3,
+     "tx_dbm": [
+      -2.2,
+      -0.3
+     ],
+     "tx_harmonic_db": -59.3
+    },
+    {
+     "f_mhz": 24.9,
+     "rx_loss_db": [
+      -2.0,
+      3.2
+     ],
+     "rx_x3_db": -50.5,
+     "rx_image_db": 32.3,
+     "tx_dbm": [
+      -2.0,
+      -0.2
+     ],
+     "tx_harmonic_db": -51.1
+    },
+    {
+     "f_mhz": 28.5,
+     "rx_loss_db": [
+      -1.2,
+      4.4
+     ],
+     "rx_x3_db": -49.5,
+     "rx_image_db": 25.9,
+     "tx_dbm": [
+      -2.4,
+      -0.3
+     ],
+     "tx_harmonic_db": -49.8
+    },
+    {
+     "f_mhz": 29.7,
+     "rx_loss_db": [
+      -0.4,
+      4.9
+     ],
+     "rx_x3_db": -48.4,
+     "rx_image_db": 30.9,
+     "tx_dbm": [
+      -2.8,
+      -0.3
+     ],
+     "tx_harmonic_db": -48.6
+    }
+   ]
   }
  },
- "jumper_am": [
-  {
-   "f_mhz": 6.78,
-   "rx_loss_db": [
-    0.5,
-    2.1
-   ],
-   "rx_x3_db": -46.3,
-   "rx_image_db": 57.7,
-   "tx_dbm": [
-    -0.6,
-    0.0
-   ],
-   "tx_harmonic_db": -46.0
-  },
-  {
-   "f_mhz": 7.15,
-   "rx_loss_db": [
-    0.2,
-    1.6
-   ],
-   "rx_x3_db": -44.3,
-   "rx_image_db": 55.6,
-   "tx_dbm": [
-    -0.5,
-    0.2
-   ],
-   "tx_harmonic_db": -44.2
-  },
-  {
-   "f_mhz": 10.125,
-   "rx_loss_db": [
-    -0.1,
-    2.1
-   ],
-   "rx_x3_db": -55.6,
-   "rx_image_db": 37.0,
-   "tx_dbm": [
-    -0.7,
-    0.4
-   ],
-   "tx_harmonic_db": -52.0
-  },
-  {
-   "f_mhz": 13.56,
-   "rx_loss_db": [
-    -0.9,
-    2.4
-   ],
-   "rx_x3_db": -40.3,
-   "rx_image_db": 29.7,
-   "tx_dbm": [
-    -1.4,
-    -0.0
-   ],
-   "tx_harmonic_db": -44.3
-  },
-  {
-   "f_mhz": 14.0,
-   "rx_loss_db": [
-    -0.7,
-    2.9
-   ],
-   "rx_x3_db": -39.4,
-   "rx_image_db": 29.3,
-   "tx_dbm": [
-    -1.6,
-    -0.1
-   ],
-   "tx_harmonic_db": -43.6
-  },
-  {
-   "f_mhz": 14.35,
-   "rx_loss_db": [
-    -0.4,
-    3.6
-   ],
-   "rx_x3_db": -38.6,
-   "rx_image_db": 28.9,
-   "tx_dbm": [
-    -1.9,
-    -0.2
-   ],
-   "tx_harmonic_db": -43.0
-  }
- ],
- "jumper_all": [
-  {
-   "f_mhz": 6.78,
-   "rx_loss_db": [
-    -0.8,
-    0.7
-   ],
-   "rx_x3_db": -48.6,
-   "rx_image_db": 46.0,
-   "tx_dbm": [
-    0.0,
-    0.4
-   ],
-   "tx_harmonic_db": -48.2
-  },
-  {
-   "f_mhz": 7.15,
-   "rx_loss_db": [
-    -0.7,
-    0.8
-   ],
-   "rx_x3_db": -46.0,
-   "rx_image_db": 45.9,
-   "tx_dbm": [
-    -0.1,
-    0.5
-   ],
-   "tx_harmonic_db": -46.1
-  },
-  {
-   "f_mhz": 10.125,
-   "rx_loss_db": [
-    0.8,
-    2.8
-   ],
-   "rx_x3_db": -55.8,
-   "rx_image_db": 36.1,
-   "tx_dbm": [
-    -0.7,
-    0.6
-   ],
-   "tx_harmonic_db": -52.5
-  },
-  {
-   "f_mhz": 13.56,
-   "rx_loss_db": [
-    -0.3,
-    2.9
-   ],
-   "rx_x3_db": -40.7,
-   "rx_image_db": 29.7,
-   "tx_dbm": [
-    -1.6,
-    -0.1
-   ],
-   "tx_harmonic_db": -44.7
-  },
-  {
-   "f_mhz": 14.0,
-   "rx_loss_db": [
-    -0.9,
-    2.6
-   ],
-   "rx_x3_db": -40.4,
-   "rx_image_db": 29.4,
-   "tx_dbm": [
-    -1.6,
-    -0.2
-   ],
-   "tx_harmonic_db": -44.4
-  },
-  {
-   "f_mhz": 14.35,
-   "rx_loss_db": [
-    -1.0,
-    2.7
-   ],
-   "rx_x3_db": -39.9,
-   "rx_image_db": 29.1,
-   "tx_dbm": [
-    -1.7,
-    -0.3
-   ],
-   "tx_harmonic_db": -43.9
-  }
- ],
- "am_at_holds_db": {
-  "0.53": 75.8,
-  "1.705": 46.6,
-  "1": 57.8
- },
- "swing_needed_v": 0.74,
+ "swing_needed_v": 0.82,
  "verdicts": {
   "RX-2": true,
   "RX-8": true,
@@ -212,48 +241,78 @@
  },
  "checks_ngspice_then_solver": [
   {
-   "case": "6.78 typical",
+   "case": "LOW_6.78_typical",
    "rx_loss_db": [
-    1.19,
-    1.18
+    1.06,
+    1.07
    ],
    "rx_image_db": [
-    87.2,
+    97.8,
     99
    ],
    "tx_dbm": [
-    -0.2,
-    -0.21
+    -0.22,
+    -0.24
    ]
   },
   {
-   "case": "14.35 overlap, 1 ns skew",
+   "case": "LOW_14.35_overlap",
    "rx_loss_db": [
-    3.76,
-    3.73
+    3.77,
+    3.8
    ],
    "rx_image_db": [
     34.4,
-    34.4
+    35.5
    ],
    "tx_dbm": [
-    -0.31,
-    -0.31
+    -0.4,
+    -0.4
    ]
   },
   {
-   "case": "14.35 gap, 1 ns skew",
+   "case": "HIGH_13.56_typical",
    "rx_loss_db": [
-    1.49,
-    1.5
+    0.99,
+    0.99
    ],
    "rx_image_db": [
-    28.3,
-    28.3
+    98.2,
+    99
    ],
    "tx_dbm": [
-    -1.76,
-    -1.74
+    0.34,
+    0.34
+   ]
+  },
+  {
+   "case": "HIGH_29.7_overlap",
+   "rx_loss_db": [
+    5.04,
+    5.01
+   ],
+   "rx_image_db": [
+    38.6,
+    38.6
+   ],
+   "tx_dbm": [
+    -1.07,
+    -1.07
+   ]
+  },
+  {
+   "case": "HIGH_29.7_gap",
+   "rx_loss_db": [
+    0.91,
+    0.92
+   ],
+   "rx_image_db": [
+    23.6,
+    23.4
+   ],
+   "tx_dbm": [
+    -2.78,
+    -2.77
    ]
   }
  ]
