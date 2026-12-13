@@ -4,7 +4,8 @@ The J602 (ADCL0) pin order was wrong on both boards for weeks because every chec
 guard resolves by chip pin and shares nothing with it. Text only, so it runs in the numpy tier.
 
 KNOWN_DEFECT marks what is wrong today. Each entry is a strict expected failure: the suite is green while the defect stands and goes red the
-moment it is fixed unnoticed. The commit that corrects a board deletes that board's entry (docs/j602-correction-plan.md).
+moment it is fixed unnoticed. AFE-1 and AFE-2 are failed designs the owner will not correct (2026-12-13), so their entries stay; the corrected
+board is AFE-3 (docs/j602-correction-plan.md), which has no entry and must pass.
 
 Broken on purpose, kept as tests: the unmodified boards fail; a copy with J602 corrected passes; a mirrored frame fails; the original channel
 reading re-applied fails the corrected copy; DAC0 moved one pin over fails.

@@ -1,8 +1,8 @@
 # AFE version 2: the fabrication set for JLC
 
-> **Do not order this board.** Its ADCL0 socket (J602) is in the wrong pin order: the reference ladder sits on the Due's A0..A5 and the scope
-> channels on A6 and A7, while the firmware reads A0 and A1. The correction is planned in `docs/j602-correction-plan.md`; the guard
-> `tests/pcbtools/test_header_identity.py` holds the defect as a strict expected failure until it lands. This note comes off with it.
+> **Do not order this board (owner, 2026-12-13).** Its ADCL0 socket (J602) is in the wrong pin order: the reference ladder sits on the Due's
+> A0..A5 and the scope channels on A6 and A7, while the firmware reads A0 and A1. The corrected board is AFE-3, made from this one
+> (`docs/j602-correction-plan.md`). The guard `tests/pcbtools/test_header_identity.py` keeps this board's defect as a permanent expected failure.
 
 One command, in the pinned image, from the repository root:
 
