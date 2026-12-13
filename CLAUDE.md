@@ -710,6 +710,15 @@ Check here before reasoning from general Arduino knowledge.
   AD7..AD0, descending. A8..A11 then map to AD10..AD13 ascending. Code
   assuming `A0 == AD0` reads the wrong pin, and sequencer conversion
   order follows channel index, so it is not label order either.
+- **The V03 EAGLE net names `AD0`..`AD7` on the analog header are Arduino
+  labels, not ADC channels.** Net `AD0` is the pin next to VIN, which is
+  `A0`, PA16, chip channel AD7. Reading the token as a channel put the
+  AFE's reference ladder on the Due's A0 on both boards, and every check
+  shared the table that held the error. Name a Due pin from its SAM3X
+  port (`docs/hardware.md`), never from a table or a net token;
+  `hardware/afe-proto/pcbtools/header_identity.py` does, and its test
+  holds the owner's reading of a real board.
+
 - **`DAC0`/`DAC1` pins have no ADC channel.** Arduino's `variant.cpp`
   lists `ADC12`/`ADC13` against them, which is misleading; the device
   header assigns those to PB19/PB20 (A10/A11). Trust the CMSIS device

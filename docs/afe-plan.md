@@ -90,7 +90,7 @@ them.
 | Work | Evidence |
 |---|---|
 | A new KiCad 10.x project under `hardware/afe-proto`, a shield in the Mega/Due form factor stacked on the Due through stacking headers | The project, with the Due V03 reference as its mating model |
-| Header pin positions taken from the Due V03 reference and checked by continuity on the owner's boards (MC-4) | Written confirmation, before a round is ordered |
+| Header pin positions and pin identities (A0 is PA16) taken from the Due V03 reference and checked by continuity on the owner's boards (MC-4) | Written confirmation, before a round is ordered |
 | Every net's header pin in a table, and the unused Due pins left through unchanged (MC-5, MC-9); AREF listed as used (PA-7) | The table, and KiCad's electrical and design rule checks clean |
 | Optional parts as unfitted footprints, and choices as Due-pin switches (MC-11) | The BOM marks each as fitted or unfitted for the round |
 | Parasitics extracted from the layout, not estimated, added as sensitivity cases | The affected step 2 blocks rerun and passing |
@@ -166,7 +166,7 @@ with the contractor.
 | Write the **client data sheet**: ADC input model (sample-and-hold capacitance, series resistance), DAC output impedance, noise and window per board, AREF and 3.3 V values and noise, ADC acquisition settings. Give each value its source | The contractor cannot simulate the ADC driver or the AWG output without it |
 | Take the measurements the data sheet needs (DAC noise DC to 1 MHz, per-board AREF and DAC window for all three Dues, ADC noise at 90 MHz, channel memory and crosstalk, DAC output during reset and boot) | They need a Due. Only you can |
 | Verify the `(check)` items: which pin is IN+, the 0.054 ns per ohm plus 205 ns track time, the differential-mode common-mode window, the pin absolute maximum | The design is based on them |
-| Check the Due's header pin positions by continuity on each of the owner's boards | `MC-4` takes them from the Due V03 reference, a converted board file |
+| Check the Due's header pin positions and which chip pin each analog socket reaches, by continuity on each of the owner's boards | `MC-4` takes them from the Due V03 reference, a converted board file |
 | Add a BOM cost target per board at 20 and at 100 (MC-12) | The contractor does not know the budget |
 | Remove or inline references to files you are not sending (`docs/noise.md`, `docs/hardware.md`, `docs/datasheets/`, `records/`, `tools/phase0.py`, `calibration.json`) and explain the 22.5 MHz out-of-spec ADC clock | The documents cite them |
 | Decide the review turnaround you promise | The loop runs at your speed |
