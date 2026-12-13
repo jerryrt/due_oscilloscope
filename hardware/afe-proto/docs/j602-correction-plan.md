@@ -140,6 +140,25 @@ and the fence and interface table. One mock-up of the preferred option per
 board is rendered with 2x crops, and the owner chooses by eye before any
 routing.
 
+### 5.1 First two mock-ups on AFE-2 (scratch copies, 2026-12-13): both fail
+
+Both were routed on a scratch copy and measured; neither is a candidate.
+
+- **Mirror allocation, A lines north and west around REF/CAL.** CH1's source
+  (y 33-41) is north of CH2's (y 27), so the outside line is CH1 and it must
+  land on pin 2 while CH2 lands on pin 1: one A/A crossing, which LR-1
+  forbids. As drawn: A0 79.5 mm and A1 115.8 mm (46.4 and 57.9 today), 7 and 9
+  crossings including VREF twice, 7.8-9.2 mm from C409 (LR-5 wants 10), 19 DRC
+  errors.
+- **Shift allocation, REF/CAL 5.08 mm east, CH1 on A0.** The moved fence
+  swallows CH2's source and CH1's D101, and CH2 cannot leave towards the north
+  west; with CH2 sent south and under the fence: 104.3 and 63.2 mm, 9 and 8
+  crossings including all six ladder stubs, 92 DRC errors.
+- **Conclusion.** A west route is not a fix: it costs 30 to 60 mm per line and
+  crosses the reference zone or the power lanes. Remaining candidates: A lines
+  through the overhang band under the pin-name labels (needs the owner's
+  leave, LR-11), a block move, or reopening decision 1 (scope on A6/A7).
+
 ## 6. Steps 4 and 5: one atomic commit per board
 
 Each board lands in one commit, because its schematic, board and checks must
