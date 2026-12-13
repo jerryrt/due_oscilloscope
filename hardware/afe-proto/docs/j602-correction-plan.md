@@ -18,8 +18,12 @@ until this plan is complete.
   the Due: VREF on A0, TAP5..TAP1 on A1..A5, CH1 on A6, CH2 on A7.
 - Firmware captures A0 alone, A0 with a partner, or A0..A2 (`drivers/acq.c`,
   all three tracks), the host labels channels 7/6/5 as A0/A1/A2, and
-  `docs/afe.md` section 4.1 puts CH1 on A1 and CH2 on A0. The shield is the
-  one artifact that disagrees, so the shield is what changes.
+  the shield is the one artifact that disagrees, so the shield is what changes.
+- Which channel is on A0 was settled by the owner on 2026-12-13: **CH1 on A0,
+  CH2 on A1**. `docs/afe.md` had said the reverse since its first version
+  (fa7ba547, 2026-11-03), a choice tied to the differential pair's IN+ pin and
+  never recorded as a decision; `design.py` (`ADCPIN`) copied it. The spec is
+  corrected; `design.py` and the nets change with each board's commit.
 - A read-only audit of every netted header pad on both boards (shield pad,
   Due pad under it, U1 pad, SAM3X port pin) found only ADCL0 wrong. DAC0,
   SDA1/SCL1, AREF, +5 V and GND land where intended.
@@ -43,8 +47,8 @@ section 5 and the owner chooses:
 
 | J602 pin | Due | mirror | shift |
 |---|---|---|---|
-| 1 | A0 (PA16) | /A0 = CH2 | /A0 = CH2 |
-| 2 | A1 (PA24) | /A1 = CH1 | /A1 = CH1 |
+| 1 | A0 (PA16) | /A0 = CH1 | /A0 = CH1 |
+| 2 | A1 (PA24) | /A1 = CH2 | /A1 = CH2 |
 | 3 | A2 | TAP1 (lowest) | VREF |
 | 4..7 | A3..A6 | TAP2..TAP5 | TAP5..TAP2 |
 | 8 | A7 (PA2) | VREF | TAP1 |

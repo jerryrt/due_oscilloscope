@@ -214,8 +214,8 @@ Updated to the pins the round-1 design uses (`../kicad/design.py`, FR-01).
 
 | function | pin | header.pin, absolute (x, y) | reason |
 |---|---|---|---|
-| CH1 | A6 (AD1) | ADCL0.7 (66.04, -2.54) | PA3; `docs/afe.md` names A1 for CH1, which is ADCL0.2 (PA24) |
-| CH2 | A7 (AD0) | ADCL0.8 (68.58, -2.54) | PA2; `docs/afe.md` names A0 for CH2, which is ADCL0.1 (PA16) |
+| CH1 | A6 (AD1) | ADCL0.7 (66.04, -2.54) | PA3; `docs/afe.md` names A0 for CH1, which is ADCL0.1 (PA16) |
+| CH2 | A7 (AD0) | ADCL0.8 (68.58, -2.54) | PA2; `docs/afe.md` names A1 for CH2, which is ADCL0.2 (PA24) |
 | AWG | DAC0 | ADCH0.5 (83.82, -2.54) | PB15; DAC1 stays the bench trigger (CLAUDE.md) |
 | ladder taps | A0..A5, six points, A0 the 3.0 V top (the REF3030E output itself) to A5 the lowest (0.207 V on AFE-1, 0.5 V on AFE-2) | ADCL0.1..6 x 50.8..63.5 | `docs/afe.md` PA-9; A8..A11 stay free |
 | reference to AREF | AREF | PWMH0.8 (23.876, -50.8) | through an unfitted 0R (PA-7); floats on a stock Due, section 4 |
