@@ -23,5 +23,15 @@
     "board_sha256_at_inspection": "04954a77407424eff54446491aa896778d2b4a241f0654368a29600b785bf219",
     "preview_sha256_at_inspection": "de66d2006c9fbd1f00014a8d48aebe8e1ff8fd03c6595bca17f1fd9145427eb0"
   },
-  "verification_limit": "Power-layout observations and the owner's first visual inspection support the V03 reference. Full-board equivalence, measured dimensions, actual JR1/BR1 assembly and physical continuity have not been established. R3 silkscreen alone does not prove the CAD revision."
+  "verification_limit": "Power-layout observations and the owner's first visual inspection support the V03 reference. Full-board equivalence, measured dimensions, actual JR1/BR1 assembly and physical continuity have not been established. R3 silkscreen alone does not prove the CAD revision.",
+  "analog_header": {
+    "reported_date_local": "2026-12-11",
+    "source": "Owner read the silkscreen on a physical Due R3 against the board's own labels; no meter reading.",
+    "observation": "The analog header pin next to VIN is printed A0.",
+    "header": "ADCL0",
+    "pin": 1,
+    "neighbour": "POWER0 pin 8 (VIN)",
+    "label": "A0",
+    "scope": "One board. Consistent with the V03 CAD: ADCL0 pin 1 joins U1 pad 78, PA16, which docs/hardware.md gives as A0 (chip channel AD7)."
+  }
 }
