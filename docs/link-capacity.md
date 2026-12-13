@@ -342,6 +342,60 @@ the stream it is. Training decides its whole window at once, about
 next 0.4-0.6 s. A frame sequence gap is passed on as missing samples;
 a symbol with no sample repeats the one before it.
 
+## PSK and QAM on a carrier
+
+`tools/qam_link.py` sends a modulated carrier from one board to the other
+and decodes the capture afterwards; `host/qam.py` is the modem. It is the
+wire rehearsal of a radio link ([rf-link.md](rf-link.md)): the signal sits
+in a band of its own and the receiver recovers carrier and timing itself.
+
+dut2 DAC0 -> dut1 A0, linux-x1, 2026-12-12, Track B `69736a66` on both
+boards, the scope probes not verified removed, ADC RC 44, two 3 s captures
+a row after one dropped by index, `records/link/qam-cross-linux-x1.jsonl`.
+
+| modulation | DAC RC 57: 197 ksym/s in 227 kHz | DAC RC 67: 224 ksym/s in 257 kHz | DAC RC 57: 263 ksym/s in 303 kHz |
+|---|---|---|---|
+| BPSK to 64-QAM | 0 errors, 0.20 to 1.18 Mb/s | - | - |
+| 256-QAM | 4e-6, then 0 of 9.0e6 | 0 of 1.0e7, 1.79 Mb/s | 1.9e-4 |
+| 1024-QAM | 6e-7 and 8e-7 | **0 of 1.3e7, 2.24 Mb/s** | 3.3e-4 |
+| 4096-QAM | 2.9e-5 | 1.6e-5, 2.69 Mb/s | 1.3e-3, 3.16 Mb/s |
+
+The error vector is -48 to -49 dB at the first two rates. PAM is the faster
+code on this wire (PAM16, 3.16 Mb/s without errors): it carries a symbol on
+every DAC sample, and it does not have QAM's 9 dB of peaks to leave room
+for. QAM carries more in a hertz, 8.7 b/s/Hz here, and can sit on a carrier.
+
+| what limits it | evidence |
+|---|---|
+| the staircase's images, folded onto the band by an ADC with no filter before it | in simulation they hold the error vector at -32 dB or worse, and it falls by 18 dB when the two clocks agree. The receiver avoids them by taking one settled ADC sample from each DAC step, which needs 1.25 samples a step |
+| steps too large to settle before that sample | at DAC RC 57 the sample can be 11 ticks after the edge. The simulation makes errors there with the DAC's slew limit and none without; on the boards the same rate at two thirds of the swing made 1 error against 7 and 9, and RC 67 made none |
+| rare noise samples, probably | a capture of a still DAC has 1.6 codes rms and about 420 samples a second beyond 12 codes. 4096-QAM is the first to notice; that they are its errors is not shown |
+
+### A stored clock correction, with and without tracking
+
+One board's carrier and symbol clock come from one crystal, so the receiver
+has a single clock error to find and one loop corrects both. QPSK at 123
+kHz, two 20 s captures, the loop stopped after its 41 ms of training and
+the clock held at a stored figure:
+
+| clock held at | first error, two captures | bit error rate over 20 s |
+|---|---|---|
+| nothing stored, 0 ppm | 0.06 and 0.06 s | 0.50 |
+| -3.200 ppm, the 15.9-day mean | 4.2 and 4.3 s | 0.11 |
+| -3.131 ppm, the mean of an hour earlier | 16.6 and 14.7 s | 8e-6 and 5e-5 |
+| tracked (read -3.139 and -3.141) | none | 0 of 1.6e7 |
+
+The stored figure is the pair's, measured the same evening
+([hardware.md](hardware.md)). What ends a held run is the timing: the
+receiver's settled sample slips a few tenths of a microsecond into the next
+DAC step, long before the carrier itself has turned 45 degrees at the small
+residual. Every transmission still needs its start for the phase, which no
+calibration stores.
+
+A transmitter whose previous run was killed has played a whole run with DAC0
+still, every byte accounted for and no underrun. The receiver refuses such a
+capture, as it must; the cause is not established.
+
 ## Noise on each path
 
 The equalized error at PAM128, in ADC codes rms (0.806 mV):
@@ -371,6 +425,8 @@ two-board path needs DAC0 of each board on A0 of the other.
 
 | question | what would answer it |
 |---|---|
+| how close does a carrier system get to PAM's rate? | many narrow carriers over the whole 0 to 395 kHz (OFDM); not tried |
+| the QAM link live, as the PAM link is | the block loop of `host/qam.py` fed from `pam_link.py`'s reader |
 | is the DAC0/DAC1 noise gap the probe? | the same ladder with the probes off, then swapped between the DACs |
 | how close can a phase-aware decoder get to 1 Msym/s? | the tracker gives each sample's place in its symbol; an equalizer indexed by it, or two interleaved receivers |
 | does PAM64-128 hold at 600 k? | the two missing rows |
