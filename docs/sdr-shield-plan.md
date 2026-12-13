@@ -1,0 +1,151 @@
+# Building the HF SDR shield
+
+The plan that meets [the HF SDR shield notes](sdr-shield.md): what is worked
+out, in what order, and what must be true before the next step. **Steps 0 to 3
+are simulation, host work and tests on the Due alone. Layout, ordering and
+transmitting need the owner's word, and this plan does not give it.**
+
+A failed simulation changes the circuit, the limit or the plan, in the open: a
+limit that moves is changed in the table below with the reason in the commit,
+never in a script.
+
+## The sequence
+
+| Step | Work | Gate: what must be true to leave it |
+|---|---|---|
+| **0** Inputs | Datasheet limits of the candidate parts, the simulator, the models | **G0**: every input in the table below has a value and a source, or is marked as a model gap |
+| **1** Budgets | Receive levels, then transmit levels and the image budget | **G1**: every requirement below has a number to aim at and no budget is negative |
+| **2** Simulation | 2a receive switch and clocks, 2b receive amplifiers and low-pass, 2c transmit, 2d RF filters and protection, 2e the whole link through the modem | **G2**: a report per block, each case against its limit |
+| **3** The Due alone | Independent data on DAC0 and DAC1; two-channel capture beside it | **G3**: both streams proven on a board, with the rate ceiling measured |
+| **4** Review | What passed, the model gaps, the parts list and cost | **G4**: the owner decides whether there is a layout |
+
+## Where it stands
+
+| Step | State |
+|---|---|
+| 0 | done for 2a; the transmit op-amp, regulator and clamps are not chosen |
+| 1 | receive levels done (`hardware/sdr-shield/budget/level_budget.py`) |
+| 2 | 2a passed; 2b next |
+| 3 | not started; needs no parts |
+
+## Requirements
+
+Working limits, set here so that a simulation has something to fail. The owner
+may change any of them.
+
+| ID | Requirement | Closed by |
+|---|---|---|
+| RX-1 | Carrier range 1 to 30 MHz, judged at 1, 13.56 and 30 MHz | 2a |
+| RX-2 | The switch loses at most 2 dB against an ideal one with typical parts, and at most 6 dB at the datasheet's worst timing | 2a |
+| RX-3 | Image rejection at least 40 dB after correction on the host, over 10 to 100 kHz from the LO | 2a, 2e |
+| RX-4 | Noise floor at most -100 dBm in 25 kHz at the high gain | 1, 2b |
+| RX-5 | Two gains, near 30 and 60 dB, each usable to full scale without slewing | 2b |
+| RX-6 | Nothing above 400 kHz reaches the ADC within 40 dB of full scale: it would fold onto the signal | 2b |
+| RX-7 | The amplifiers recover from a transmit-level overload within 1 ms | 2b |
+| TX-1 | 0 dBm, within 2 dB, into 50 ohm | 2c |
+| TX-2 | Carrier leakage at least 40 dB below the signal after the host's null | 2c |
+| TX-3 | Harmonics at least 40 dB below the signal at the connector | 2c, 2d |
+| TX-4 | At least 5 kOhm and at most 50 pF on each DAC pin *(check, SAM3X datasheet)* | 2c |
+| CK-1 | Every clock and control input inside its rated frequency at the top carrier | 0 |
+| PR-1 | No pin of the Due leaves 0 to 3.3 V with the shield powered and the Due not, or the input overdriven | 2d |
+| LK-1 | 16-QAM without bit errors through the simulated pair of shields, with two free-running clocks | 2e |
+
+A 40 dB image allows 2% of gain error or 1.1 degrees of phase error. What
+matters after correction is how far the circuit **drifts** from where the
+correction was measured, not how large the error was.
+
+## Step 0: inputs
+
+From the TI and Skyworks datasheets, 3.3 V, over the industrial temperature
+range. Datasheets are not committed; the revision identifies them.
+
+| Part | Figure | Source |
+|---|---|---|
+| SN74CBTLV3253 | on-resistance 5 ohm typical, 7 maximum near 0 V; about 10 typical at the 1.65 V bias; 15 maximum at 2.4 V | SCDS039K, 5.5 and figure 5-2 |
+| | off capacitance 20.5 pF on the common pin, 5.5 pF on each channel, typical | 5.5 |
+| | from a select input: enable 1 to 4 ns, disable 1 to 5.5 ns | 5.7 |
+| | no rated switching frequency, and no promise of break before make | |
+| SN74CB3Q3253 | on-resistance 4 ohm typical, 10 maximum; 13 pF typical when on | SCDS145D, 5.5 |
+| | **select inputs rated to 20 MHz** | 5.7 |
+| SN74LVC74A | 150 MHz clock to 85 C, 100 MHz to 125 C; output skew at most 1 ns | SCAS287W, 5.7 to 5.10 |
+| TLV9062 | 10 MHz gain-bandwidth, 10 nV/rtHz at 10 kHz, 6.5 V/us, overload recovery 0.2 us, typical at 5 V | SBOS839N |
+| Si5351 | to 200 MHz; 50 ohm output; edge 1 ns typical, 1.5 maximum; period jitter 70 ps typical, 155 maximum, peak to peak, all outputs of the 10-pin part running | Si5351-B |
+
+| Consequence | |
+|---|---|
+| Each select line toggles at the carrier frequency, so the SN74CB3Q3253 is out of its rating above 20 MHz | it is dropped as the alternative for the full band, and stays possible for a board limited to 20 MHz (CK-1) |
+| The SN74CBTLV3253's enable and disable limits overlap | at 30 MHz each channel is on for 8.3 ns; two channels may both be on for up to 4.5 ns, or none for up to 3 ns. 2a decides |
+| The divider's loop takes up to 5.2 ns through one flip-flop and 3 ns of setup at the next, 8.2 ns, and the clock gives 8.33 ns at 30 MHz | it closes with 0.1 ns to spare at the worst limits, before any trace delay: 30 MHz is the edge of the divider too |
+
+| Model gap | Closed by |
+|---|---|
+| No vendor model of the switch, the divider or the synthesizer: they are built from the limits above | the first board |
+| Charge injection and on-capacitance of the SN74CBTLV3253 are not specified | a sensitivity case in 2a, then the first board |
+| How far the clock skew drifts with temperature | the first board |
+
+## Step 1: budgets
+
+| Budget | Requirements | State |
+|---|---|---|
+| Receive gain, noise, overload | RX-4, RX-5 | done; results in [sdr-shield.md](sdr-shield.md) section 5 |
+| Transmit level, from DAC code to 50 ohm | TX-1, TX-2 | with 2c |
+| Image: gain, phase, ADC skew, what correction leaves | RX-3 | with 2e |
+
+## Step 2: simulation
+
+Run in this order: each block takes its source and load from the one before.
+
+| Block | Cases | Requirements |
+|---|---|---|
+| **2a** Receive switch and clocks | 1, 13.56 and 30 MHz; enable and disable delays typical and at both worst ends; on-resistance typical and maximum; clock skew 0 and 1 ns; the response at 3 x and 5 x the LO; charge injection as a sensitivity | RX-1, RX-2, RX-3 |
+| **2b** Receive amplifiers and low-pass | both gains; noise as a density; response to 5 MHz; large signal; recovery from overload; supply 3.2 to 3.4 V | RX-4 to RX-7 |
+| **2c** Transmit | level; carrier null by DAC code; harmonics; DAC pin load; candidate op-amps | TX-1 to TX-4 |
+| **2d** RF filters and protection | low-pass with part tolerances; which carriers need a band filter; clamps with the Due unpowered | TX-3, PR-1 |
+| **2e** The link | `host/qam.py` through gain and phase error, the 0.95 us ADC skew, DC, clock error and noise from 2a to 2c | RX-3, LK-1 |
+
+### 2a: result
+
+**Passes, with a 100 ohm resistor and a 1 nF capacitor on each channel.**
+`hardware/sdr-shield/sim/rx_switch.py`; every case is in
+`hardware/sdr-shield/results/rx_switch.json`. Loss against an ideal switch,
+typical on-resistance, signal 15 kHz from the LO:
+
+| Carrier | Typical timing | Both channels on, worst | Neither on, worst |
+|---|---|---|---|
+| 1 MHz | 0.6 dB | 0.7 dB | 0.6 dB |
+| 13.56 MHz | 1.1 dB | 2.4 dB | 0.5 dB |
+| 30 MHz | 1.8 dB | 4.5 dB | 0.5 dB |
+
+| Finding | Consequence |
+|---|---|
+| Two channels on at once join their hold capacitors through two switches. Without the resistor 30 MHz loses 3.6 dB typical and 12.9 dB at worst | the resistor is part of the design, not an option |
+| The datasheet gives no typical delays; "typical" here is an assumed 2.0 ns on and 2.5 ns off | the first board measures it; the limits hold at both ends anyway |
+| Skew between the flip-flops moves I and Q by the same time, so it changes their gain and not their 90 degrees. 1 ns at 30 MHz leaves 37 dB uncorrected at 15 kHz | the host corrects little here |
+| At 100 kHz from the LO the uncorrected image is 24 dB at worst, against 37 dB at 15 kHz | the correction must depend on frequency; a single gain and phase is not enough across the band |
+| After correction, a further 0.5 ns of skew leaves 43 dB at 15 kHz and 36 dB at 100 kHz | RX-3 holds if the skew drifts less than about 0.3 ns; the rest is for 2e |
+| 3 x the LO is received 6 to 17 dB below the wanted signal at 30 MHz, 5 x 15 to 30 dB | the low-pass filter carries this, 2d |
+| 2 pF of assumed charge injection costs 0.2 dB and moves all four outputs by 11 mV together | it cancels in I and Q; the amplifier must accept it |
+| ngspice and a separate numerical solver agree within 0.02 dB of loss and 0.1 dB of image | neither was tuned to the other |
+
+2e needs one change to the modem first: its single loop assumes carrier and
+symbol clock share one crystal, and here the carrier has its own.
+
+| Rule | Why |
+|---|---|
+| Runs of record use the pinned PCB image: `docker/pcb/run.sh` | a result names its simulator, not the bench |
+| The AFE's `hardware/afe-proto/simtools` runs every deck | one runner: memory and time capped, named vectors only |
+| A block is checked against something that is not ngspice: theory, or a second solver | a deck can be wrong and converge |
+| Results are written by the script to `hardware/sdr-shield/results/`, beside the circuit and the versions | the number in a document can be run again |
+
+## Step 3: the Due alone
+
+| Test | Why |
+|---|---|
+| Two independent signals on DAC0 and DAC1, read back | I/Q transmit depends on it and it has not been shown |
+| The same with two channels captured, rate raised until frames are lost | sets the rates in [sdr-shield.md](sdr-shield.md) section 12 |
+
+## Step 4: review
+
+The report lists each requirement with its result, the model gaps with the bench
+test that closes each, and the parts with their current price. Whether there is
+a board is the owner's decision.

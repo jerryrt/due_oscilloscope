@@ -38,6 +38,7 @@ missing FPU on the Cortex-M3 stops mattering.
 | [docs/link-capacity.md](docs/link-capacity.md) | Bits per second across the DAC -> ADC wire, on one board and from one board to another, why two clocks carry half, and the live PAM4 to PAM64 link between two boards |
 | [docs/rf-link.md](docs/rf-link.md) | Radio and optical link options for the Due, none built: what the converters allow, the 27 MHz and 915 MHz designs, existing protocols and other media |
 | [docs/sdr-shield.md](docs/sdr-shield.md) | HF I/Q transceiver shield, nothing built: decisions, why not VHF, mixer chips, related devices, test signals and modes, rules, a Pi-hosted standalone box. Its scripts are in `hardware/sdr-shield/` |
+| [docs/sdr-shield-plan.md](docs/sdr-shield-plan.md) | Building the HF shield: the steps and their gates, the working limits, the simulation blocks, datasheet inputs and model gaps |
 | [docs/sdr-shield-vhf.md](docs/sdr-shield-vhf.md) | The VHF/UHF companion shield, nothing built: I/Q chip pair, synthesizer, board, a satellite use case, rules |
 | [docs/ets-pam.md](docs/ets-pam.md) | ETS PAM4 to PAM256: the pattern for each level count, the levels, the pass and fail gates fixed in advance, and how the two benches split and check each other |
 | [docs/noise.md](docs/noise.md) | How much of the converter this board leaves you |

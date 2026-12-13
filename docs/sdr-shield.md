@@ -2,7 +2,8 @@
 
 A shield that turns the Due into a narrowband I/Q transceiver for HF. The Due
 converts and streams; the host does all the DSP. **Nothing is designed,
-simulated or built.** Prices and ranges come from searches and from memory;
+simulated or built.** The work, its order and its gates are in
+[sdr-shield-plan.md](sdr-shield-plan.md). Prices and ranges come from searches and from memory;
 *(check)* marks a figure not verified at its source. Other link designs are in
 [rf-link.md](rf-link.md).
 
@@ -88,8 +89,8 @@ LO: Si5351 - CLK0 - divide by 4 - RX switch
 | block | requirement | candidate part |
 |---|---|---|
 | Synthesizer | I2C, under 1 Hz steps, own crystal. Output 2.5 kHz to 200 MHz, but only two different frequencies above 112.5 MHz at once: a 120 MHz LO for a 30 MHz carrier uses both (RX and TX), so the spare output stays at or below 112.5 MHz. An external reference needs the Si5351C | Si5351A |
-| Quadrature clocks | divide-by-4 flip-flops; 400 kHz to 120 MHz. The part is rated 150 MHz up to 85 C but only 100 MHz up to 125 C. Output skew is up to 1 ns, which is 10.8 degrees at 30 MHz and limits image rejection to about 20 dB before correction, so the 90 degrees is corrected on the host | 74LVC74, one per direction |
-| Mixers | 3.3 V dual 4:1 analog switch (Tayloe) | SN74CBTLV3253, or the SN74CB3Q3253 (500 MHz bandwidth stated, 4 ohm, 13 pF on-capacitance, charge-pump gate drive that may add charge injection; simulate both) |
+| Quadrature clocks | divide-by-4 flip-flops; 400 kHz to 120 MHz. The part is rated 150 MHz up to 85 C but only 100 MHz up to 125 C. Output skew is up to 1 ns. It moves I and Q together, so it costs gain balance and not the 90 degrees: about 37 dB of image rejection before correction at 30 MHz, from simulation ([plan](sdr-shield-plan.md), 2a) | 74LVC74, one per direction |
+| Mixers | 3.3 V dual 4:1 analog switch (Tayloe) | SN74CBTLV3253. The SN74CB3Q3253 is faster through the channel (500 MHz stated, 4 ohm) but its select inputs are rated to 20 MHz, and they toggle at the carrier frequency |
 | RX amplifier | low noise, rail to rail, centred at mid-supply, at least second-order low-pass | TLV9062 is the cheapest candidate, but its 10 MHz gain-bandwidth leaves about 316 kHz per 30 dB stage, thin against the 130 kHz low-pass plan; use more stages of lower gain, or the 3PEAK TPH2502 (120 MHz) if it falls short; the AD8656 is the expensive option |
 | TX drive | all four phases (I, Q and their inverses), DC-coupled so DAC codes can null the carrier; at least 5 kOhm and at most 50 pF on each DAC pin *(check, SAM3X datasheet)* | op-amps, open |
 | RF filters | 5th-order low-pass, C0G capacitors, one each way | |
@@ -126,7 +127,7 @@ before layout.
 
 | chip | contents | range | LO | finding |
 |---|---|---|---|---|
-| SN74CBTLV3253 | dual 4:1 switch | bandwidth and charge injection are not specified; to be proven | 4 x | RX and TX; 0.77 USD at quantity one; chosen. Its enable and disable times (1 to 5.5 ns) take a large part of the 8.3 ns phase window at 30 MHz, so the top of the band is the corner to simulate and test first |
+| SN74CBTLV3253 | dual 4:1 switch | bandwidth and charge injection are not specified; to be proven | 4 x | RX and TX; 0.77 USD at quantity one; chosen. Its enable and disable times (1 to 5.5 ns) take a large part of the 8.3 ns phase window at 30 MHz, so each channel carries a series resistor: simulated, it works to 30 MHz ([plan](sdr-shield-plan.md), 2a) |
 | AD8333 | two I/Q demodulators | DC to 50 MHz | 4 x *(check)* | RX only; current outputs and dual supplies *(check)*; about 10.67 USD in one listing |
 | ADL5387 | I/Q demodulator | 30 MHz to 2 GHz | 2 x | no low HF; the Si5351 limits it to about 100 MHz |
 | LTC5598 | I/Q modulator | 5 MHz to 1.6 GHz | | listed last-time-buy |
@@ -260,33 +261,13 @@ filters.
 | 4 | One shield to another on a second Due: frequency error, two independent clocks | two shields, attenuator |
 | 5 | The transmitted signal seen by an RTL-SDR V4 | attenuator |
 
-## 14. Proposed work before any layout
-
-Not approved; simulation and host work only.
-
-| step | what | settles |
-|---|---|---|
-| 1 | Receive level budget | gain settings, attenuation: done, section 5 |
-| 2 | Receive switch and clocks in ngspice at 1, 13.56 and 30 MHz | loss, responses at 3 x and 5 x the LO, whether the switch's enable time fits at 30 MHz. No vendor model of the switch or the divider is in the tree, so they are built from datasheet limits: an estimate, not proof |
-| 3 | Receive amplifiers and low-pass in ngspice | noise, bandwidth, recovery from overload, whether the TLV9062 is enough |
-| 4 | Transmit in ngspice | level, carrier null, harmonics, the op-amp, the filters |
-| 5 | The modem in `host/qam.py` through imbalance, skew, offset and clock error | whether the host correction is enough, and for which constellation. Its one loop for carrier and symbol clock must first be split: here the carrier has its own crystal |
-| any time | Independent host-fed data on DAC0 and DAC1, on a Due | the transmit path's one undemonstrated step; the playback driver already feeds both outputs |
-
-| target, proposed | value |
-|---|---|
-| Image rejection after correction | at least 40 dB |
-| Transmit level | 0 dBm, within 2 dB |
-| Carrier leakage | at least 40 dB below the signal |
-| First frequency to get right | 13.56 MHz; the licence-free slot there is 14 kHz wide |
-
-## 15. Open
+## 14. Open
 
 | item | to decide or set |
 |---|---|
-| Cost | **Chips from the assembler's catalogue, cheapest adequate part per line, about 5.5 USD (LCSC search results, not verified at the pages):** Si5351A 2.62, two SN74CB3Q3253 at 0.625, two 74LVC74 at 0.54, three TLV9062 at 0.13, one AP2112K-3.3 at 0.13. The same chips at DigiKey retail are about 17 USD with the TLV9062 and about 29 with the AD8656. Everything else comes to about 3.25 USD per board: two right-angle SMA connectors at 3.49 CNY each, the crystal at 0.29 CNY, filter parts at about 0.5 CNY per filter, and the stacking headers at 11.49 CNY, the largest line. Assembly adds about 18.5 USD per order plus 3.07 USD per Extended part type, so a five-board order comes to about 13 USD a board and ten boards to about 11, before shipping to Canada *(calculated from unverified inputs; stock was not readable)*. The 20 USD of [rf-link.md](rf-link.md) holds only if these prices hold |
+| Cost | **Chips from the assembler's catalogue, cheapest adequate part per line, about 5.5 USD (LCSC search results, not verified at the pages):** Si5351A 2.62, two SN74CB3Q3253 at 0.625 (no longer the choice; the SN74CBTLV3253 is 0.77 in section 6), two 74LVC74 at 0.54, three TLV9062 at 0.13, one AP2112K-3.3 at 0.13. The same chips at DigiKey retail are about 17 USD with the TLV9062 and about 29 with the AD8656. Everything else comes to about 3.25 USD per board: two right-angle SMA connectors at 3.49 CNY each, the crystal at 0.29 CNY, filter parts at about 0.5 CNY per filter, and the stacking headers at 11.49 CNY, the largest line. Assembly adds about 18.5 USD per order plus 3.07 USD per Extended part type, so a five-board order comes to about 13 USD a board and ten boards to about 11, before shipping to Canada *(calculated from unverified inputs; stock was not readable)*. The 20 USD of [rf-link.md](rf-link.md) holds only if these prices hold |
 | Filters | band-switched filters, since one fixed low-pass cannot remove 3 x and 5 x responses of low carriers; if the 30 MHz corner of the switch fails, restrict to about 20 MHz or use faster switches |
-| Targets | agree or change those proposed in sections 5 and 14; set spurs and pass limits for section 13 |
+| Targets | agree or change the working limits in [the plan](sdr-shield-plan.md) |
 | Parts | op-amps for transmit, regulator, protection, crystal; stock and price at the assembler |
 | Layout | continuous ground under RF, SMA ports away from the Due's USB sockets and switching regulator; two layers *(check)* |
 | Receive sensitivity | whether weak signals such as WSPR need a preamplifier |

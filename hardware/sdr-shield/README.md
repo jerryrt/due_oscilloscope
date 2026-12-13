@@ -1,13 +1,17 @@
 # HF SDR shield
 
 The working files of the HF I/Q shield. What is known, decided and open is in
-[docs/sdr-shield.md](../../docs/sdr-shield.md); this folder holds what computes
+[docs/sdr-shield.md](../../docs/sdr-shield.md), and the work and its gates in
+[docs/sdr-shield-plan.md](../../docs/sdr-shield-plan.md); this folder holds what computes
 or simulates it. **Nothing is laid out or built.**
 
 | path | what |
 |---|---|
 | `budget/level_budget.py` | receive gain, noise, overload and loopback attenuation, by arithmetic |
+| `sim/rx_switch.py` | block 2a: the receive switch, in numpy and in ngspice |
+| `results/` | what the simulations wrote; never edited by hand |
 
 A figure quoted in the document comes from a script here, so that it can be run
-again when a part changes. `tests/test_sdr_level_budget.py` holds the budget to
-a switch and a noise source simulated separately.
+again when a part changes. The tests are `tests/test_sdr_*.py`:
+they hold each script to closed forms or a second method, and the stored results
+to the code.
