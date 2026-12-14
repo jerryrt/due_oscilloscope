@@ -19,7 +19,7 @@ circuit. [design-workflow.md](design-workflow.md) says who reads it.
 | RF_TX | transmit port, SMA | loaded with 50 Ω |
 | one shared port | | receive attaches only the source, transmit only the load |
 | controls | any other header pins, listed by the design | 3.3 V logic; in reset and until firmware runs they are inputs with about 100 kΩ pull-ups |
-| jumpers | the filter choice | a parameter of the circuit, `LOW`, `HIGH` or, for a design with a third filter, `BASE`, set by the drive file |
+| jumpers | the filter choice | a parameter of the circuit set by the drive file: `LOW`, `HIGH` or, with a third filter, `BASE` |
 
 The board is a shield on the Due V03 that passes unused pins through. A
 reviewer checks the source impedance at A0 and A1, and that 3V3 and AREF are
@@ -42,87 +42,110 @@ not loaded.
 |---|---|
 | Full scale | 1.6 V peak about 1.65 V at an ADC pin |
 | Gain, G | peak voltage at A1 or A0 over the peak voltage the source would put on a matched 50 Ω load |
-| Host correction | measured on the same unit at 25 °C and 5.0 V, one for each carrier, and on receive for each gain. Transmit: one DC offset for each DAC, chosen to make the LO line smallest. For each offset size f: a gain and phase applied to Q, chosen on the tone at +f to make its unwanted sideband or image smallest; −f uses the conjugate, as a real filter would, and each sign is judged separately |
 | Transmit drive | one amplitude the design states, at most 0.9 V peak about 1.65 V after correction |
-| I and Q | either sense of Q against I is allowed; the test finds it once per design from a nominal run, separately for receive and transmit, and uses it for every case; signals have a non-zero offset from the LO, except in LK-1 |
+| I and Q | either sense of Q against I is allowed, found once per design from a nominal run, separately for receive and transmit, and used in every case |
+| Offsets | signals have a non-zero offset from the LO, except in LK-1 |
 | Clipping | a receive figure measured while A0 or A1 leaves 0.05 to 3.15 V is `not run`, except in RX-5 and RX-6; RX-7 is checked only in its measuring windows, not during the overload |
 | Modes | the drive file gives receive at each gain, transmit, idle and reset; in receive the DACs sit at their idle values |
-| Settling | a steady transient figure is taken from at least 1 ms after its state starts, over two successive windows of at least 200 µs; both must give the same verdict, or it is `not run`. RX-7 and PR-1 are judged continuously instead |
-| Offsets swept | RX-10 and TX-7: every 5 kHz from 10 to 100 kHz, each sign. TX-6: those and 1, 2 and 5 kHz. After the sweep, the two points halfway beside the worst one are added |
+| Settling | a steady transient figure is taken from at least 1 ms after its state starts, over two successive windows of at least 200 µs; both must give the same verdict, or it is `not run`. RX-7 and PR-1 are judged continuously |
+| Unchecked datasheet figures (TX-4, the reference range) | taken as written until a source replaces them |
+
+### Host correction
+
+It is measured on the same unit at 25 °C and 5.0 V, one for each carrier, and
+on receive for each gain.
+
+- Transmit has one DC offset for each DAC, chosen to make the LO line smallest.
+- For each offset size f, a gain and phase are applied to Q, chosen on the tone
+  at +f to make its unwanted sideband or image smallest.
+- −f uses the conjugate, as a real filter would, and each sign is judged
+  separately.
+
+### Each limit
+
+| ID | Reading |
+|---|---|
 | RX-1 | passes where, at each of the three carriers, the gain holds as in RX-5 and `lo_hz` as in RX-9 |
 | RX-3 | each signed offset is judged at each gain |
-| RX-5 full scale | a 100 kHz tone at the level that the small-signal gain says reaches full scale, at both gains; residue is the rms of everything at the pin but DC and that tone |
+| RX-5 | the full-scale case is a 100 kHz tone at the level the small-signal gain says reaches full scale, at both gains; residue is the rms of everything at the pin but DC and that tone |
 | RX-6 | offsets of 400 kHz, 500 kHz, 1, 2 and 5 MHz, each sign; the waveform at the pin less the waveform with no input, its largest excursion, not sampled |
 | RX-7 | the recovery tone is at 30 kHz from the LO and starts as the 0 dBm tone stops; its level is fitted over each 66.7 µs window from 1 to 2 ms after, against the same tone with no 0 dBm tone before it |
-| RX-8 | tones at 0.53, 0.75, 1.0, 1.35 and 1.705 MHz, and halfway beside the worst, each against the carrier at the same input level, by transient, amplitudes fitted over 1 ms. LOW is judged at 6.765 MHz and HIGH at 29.7 MHz. BASE, where there is one, is also judged at 6.765 MHz. At 13.56 MHz only the filter `design.json` states is judged |
-| RX-9 | for each of the LOW and HIGH ranges, ask for `low`, `high − 2000` and 20 carriers from `default_rng(3).integers(low, high − 2000, 20)`. For each carrier f also ask f + 500, f + 1000, f + 1500 and f + 2000 Hz. Every `lo_hz` is within 500 Hz of what was asked, and successive values differ by at most 1000 Hz. A reviewer checks the synthesizer's step against its datasheet |
-| TX-3 sidebands | every line within 2 MHz of each harmonic of the carrier |
+| RX-8 | by transient, amplitudes fitted over 1 ms; tones and filters as below |
+| RX-9 | requests as below; every `lo_hz` is within 500 Hz of what was asked, and successive values differ by at most 1000 Hz. A reviewer checks the synthesizer's step against its datasheet |
+| RX-10, TX-7 | every 5 kHz from 10 to 100 kHz, each sign; then the two points halfway beside the worst one |
+| TX-3 | sidebands are every line within 2 MHz of each harmonic of the carrier |
 | TX-4 | the small-signal admittance Y of each DAC pin at 1.65 V, 1 to 250 kHz, in receive and in transmit: 1/Re(Y) and Im(Y)/2πf |
 | TX-5 | signal offsets f of 10, 30 and 100 kHz, each sign; the images are the lines at k × 500 kHz ± f from the LO, k from 1, up to 2 MHz either side; the signal itself is not one |
+| TX-6 | the offsets of TX-7 and 1, 2 and 5 kHz; then the two points halfway beside the worst one |
 | TX-8 | each antenna port loaded with a silent 50 Ω; the summed line power over at least 1 ms after the state has settled; switch-on transients are not judged |
-| V5 current | the average over the simulated time, switching included, in reset, idle, receive at each gain and transmit; at most 100 mA; reported in the results under the ID `V5` |
-| Unchecked datasheet figures (TX-4, the reference range) | taken as written until a source replaces them |
+| V5 | the current averaged over the simulated time, switching included, in reset, idle, receive at each gain and transmit; at most 100 mA; reported under the ID `V5` |
+
+RX-8 tones are 0.53, 0.75, 1.0, 1.35 and 1.705 MHz, and halfway beside the
+worst, each against the carrier at the same input level. LOW is judged at 6.765
+MHz and HIGH at 29.7 MHz. BASE, where there is one, is also judged at 6.765 MHz.
+At 13.56 MHz only the filter `design.json` states is judged.
+
+RX-9 asks, for each of the LOW and HIGH ranges, for `low`, `high − 2000` and 20
+carriers from `default_rng(3).integers(low, high − 2000, 20)`. For each carrier
+f it also asks f + 500, f + 1000, f + 1500 and f + 2000 Hz.
 
 ### Worst case, temperature and supply
 
-A value in `parts.csv` lies anywhere from `min` to `max` at 25 °C, and drifts
-as `value × (1 + tc_ppm_c × (T − 25) / 1e6)`, where the drift coefficient may
-be either sign. Where a datasheet gives only a typical value, the test uses it;
+A value in `parts.csv` lies anywhere from `min` to `max` at 25 °C, and drifts as
+`value × (1 + tc_ppm_c × (T − 25) / 1e6)`, where the drift coefficient may have
+either sign. Where a datasheet gives only a typical value, the test uses it;
 `models/README.md` lists each such value and the results repeat the list. Each
-value and coefficient sign is independent of the others. A test runs, for every
-limit. Nominal means every value nominal, no drift, 25 °C and 5.0 V.
+value and coefficient sign is independent of the others. Nominal means every
+value nominal, no drift, 25 °C and 5.0 V. A test runs, for every limit:
 
 1. Nominal.
-2. Screening, at the three carriers. Each value alone at `min` and at `max`,
-   at 25 °C and 5.0 V, with no drift. Then each coefficient sign alone, at 35 °C
+2. Screening, at the three carriers. Each value alone at `min` and at `max`, at
+   25 °C and 5.0 V, with no drift. Then each coefficient sign alone, at 35 °C
    and 5.0 V, with every value nominal and every other coefficient zero.
-   Offset-swept limits screen at 10, 30 and 100 kHz only.
+   Offset-swept limits (RX-10, TX-6, TX-7) screen at 10, 30 and
+   100 kHz only.
 3. For each figure, pin, band, side of its limit, carrier and gain, note the
-   worse end of each value and the worse sign; where the two ends give the
-   same figure, or neither is worse than nominal, take `max` and the positive
-   sign.
+   worse end of each value and the worse sign. Where the two ends give the same
+   figure, or neither is worse than nominal, take `max` and the positive sign.
 4. All together at those ends, at 15, 25 and 35 °C (`.temp`) and at 4.50, 5.0
-   and 5.25 V, with the full offset sweep. At 15 °C the signs are the opposite
-   of those at 35 °C. Equal sets of ends are run once.
-5. For RX-4 and TX-4 only, 200 combinations. For each, from one
-   `numpy.random.default_rng(1)`, draw for every row of `parts.csv` in file
-   order its end, `integers(2)`, and its coefficient sign, `integers(2)`; then
-   the temperature, the carrier and the supply, each `integers(3)` among the
-   three above.
+   and 5.25 V, with the full offset sweep. At 15 °C the signs are the opposite of
+   those at 35 °C. Equal sets of ends are run once.
+5. For RX-4 and TX-4 only, 200 combinations from one
+   `numpy.random.default_rng(1)`. For each, draw for every row of `parts.csv`
+   in file order its end, `integers(2)`, and its coefficient sign,
+   `integers(2)`; then the temperature, the carrier and the supply, each
+   `integers(3)` among the three above.
 
 In the 200 combinations of RX-4 only `noise.cir` is run: `GI` and `GQ` are the
-smallest found in steps 1 to 4 at high gain, at the same carrier and offset,
-and the 1 dB check is not repeated.
+smallest found in steps 1 to 4 at high gain, at the same carrier and offset, and
+the 1 dB check is not repeated.
 
 One simulation serves every limit it can. Before a full run, the runner times
-one case of each kind and prints the hours the run is expected to take.
-
-A pass is marked `sampled`, and `method` says `with random` or `without
-random`. A limit whose steps did not all finish is `not run`. The nominal case
-and each figure's worst case are repeated at half the time step; if the verdict
-changes, the limit is `not run`.
+one case of each kind and prints the hours the run is expected to take. A pass is
+marked `sampled`, and `method` says `with random` or `without random`. A limit
+whose steps did not all finish is `not run`. The nominal case and each figure's
+worst case are repeated at half the time step; if the verdict changes, the limit
+is `not run`.
 
 ### PR-1
 
-The shield is judged in four states: V5 on or off, each with the Due powered
-or unpowered. V5 off is 0 V from a source of no impedance. Where V5 is on, or
-the Due powered, V5 and the Due's DAC and control voltages also ramp between
-0 and their values, 1 ms each way, in both orders. A powered
-Due drives its controls and DACs as in reset, as in receive at each gain and as
-in transmit at the stated amplitude. Pin voltages are judged at every instant,
-ramps included.
-Each antenna port in turn
-carries a tone of 2.0 V peak open circuit behind 50 Ω (+10 dBm), at each
-carrier and 10 kHz above it.
+The shield is judged in four states: V5 on or off, each with the Due powered or
+unpowered.
 
-An unpowered Due drives nothing, and each of its pins has two anti-parallel
-diodes to ground, `.model` D with `IS=1e-14`
-*(check)*.
-
-- Pin voltages are judged without the diodes, each pin loaded by 1 MΩ.
-- The current into an unpowered Due is judged with them: the currents through
-  the diodes of A0, A1, DAC0, DAC1 and every control, as magnitudes, summed and
-  averaged over every 100 µs of the run, ramps included; no such average is
+- V5 off is 0 V from a source of no impedance.
+- Where V5 is on, or the Due powered, V5 and the Due's DAC and control voltages
+  also ramp between 0 and their values, 1 ms each way, in both orders.
+- A powered Due drives its controls and DACs as in reset, as in receive at each
+  gain and as in transmit at the stated amplitude.
+- Each antenna port in turn carries a tone of 2.0 V peak open circuit behind
+  50 Ω (+10 dBm), at each carrier and 10 kHz above it.
+- An unpowered Due drives nothing, and each of its pins has two anti-parallel
+  diodes to ground, `.model` D with `IS=1e-14` *(check)*.
+- Pin voltages are judged at every instant, ramps included, without the diodes,
+  each pin loaded by 1 MΩ.
+- The current into an unpowered Due is judged with the diodes: the currents
+  through those of A0, A1, DAC0, DAC1 and every control, as magnitudes, summed
+  and averaged over every 100 µs of the run, ramps included; no such average is
   above 100 µA.
 
 ### Noise (RX-4)
@@ -134,43 +157,48 @@ carrier`. The mixer's noise, with what folds into it from the RF side, is a
 source whose density is a `.param`; `models/README.md` gives its datasheet and
 page. Every value that `parts.csv` varies has the same `.param` name here, and
 the test moves it together with `circuit.cir`. A reviewer checks every noise
-source against its datasheet.
+source against its datasheet. In each case run, a test first checks that G in
+`noise.cir` is within 1 dB of G in `circuit.cir` at 10, 30 and 100 kHz, for I
+and for Q.
 
-In each case run, a test first checks that G in `noise.cir` is within 1 dB of
-G in `circuit.cir` at 10, 30 and 100 kHz, for I and for Q.
-
-The bands are 10 to 35, 35 to 60, 60 to 85 and 75 to 100 kHz. The ADC samples
-at 500 kHz, so for a band from f1 to f2 the noise at a pin is the root of the
-summed squares of `.noise` over f1 to f2 and over every k × 500 kHz − f2 to
-k × 500 kHz − f1 and k × 500 kHz + f1 to k × 500 kHz + f2 up to 10 MHz, with
-the converter's 0.38 mV in 25 kHz then added once, in quadrature. Call these `vI`
-and `vQ`. `GI` and `GQ` are G in `circuit.cir` at 30 kHz from the LO for the two
-lower bands and 100 kHz for the two upper ones, the smaller of the two signs.
-The noise of I and Q is taken as uncorrelated and alike in the two sidebands.
-The noise at the port is
-`10 log10(((vI / GI)² + (vQ / GQ)²) / (4 × 50)) + 30` dBm.
+- The bands are 10 to 35, 35 to 60, 60 to 85 and 75 to 100 kHz.
+- The ADC samples at 500 kHz, so for a band from f1 to f2 the noise at a pin is
+  the root of the summed squares of `.noise` over f1 to f2 and over every
+  k × 500 kHz − f2 to k × 500 kHz − f1 and k × 500 kHz + f1 to k × 500 kHz + f2
+  up to 10 MHz.
+- The converter's 0.38 mV in 25 kHz is then added once, in quadrature. Call the
+  results `vI` and `vQ`.
+- `GI` and `GQ` are G in `circuit.cir` at 30 kHz from the LO for the two lower
+  bands and 100 kHz for the two upper ones, the smaller of the two signs.
+- The noise of I and Q is taken as uncorrelated and alike in the two sidebands.
+  The noise at the port is
+  `10 log10(((vI / GI)² + (vQ / GQ)²) / (4 × 50)) + 30` dBm.
 
 ### Link test (LK-1)
 
 The test may run on a model of gain, phase, noise, image and distortion taken
-from the circuit, with the clock errors LK-1 states. It is run twice for each carrier and
-gain: from a nominal unit to a nominal unit, and between two worst units. The
-transmitting worst unit takes its gain error, image and distortion each as the
-largest found in any transmit case run at that carrier; the receiving one
-takes its gain error, image, distortion and noise each as the largest found in
-any receive case. The level is set so that the larger of the peaks at A1
-and A0 is 0.8 V. The distortion is a third-order term that reproduces the
-third harmonic of a 30 kHz tone measured on `circuit.cir` at that level. The transmitter and receiver software is the test writers',
-the same for every design. Bits come from `default_rng(1)`, Gray coded, root
-raised cosine 8 symbols long. The receiver estimates carrier, phase, gain, DC
-and symbol timing from what it receives, and may use a known preamble of at
-most 1000 symbols. The noise is the highest of the four band figures,
-worked out as for RX-4 at the gain under test (RX-4's limit itself applies at
-high gain only), taken as the noise in each 25 kHz of the complex signal and
-white over the 500 kHz that the sampling spans, so 13 dB more in all; it comes
-from `default_rng(2)`. The model's gain, image and
-distortion come from runs of `circuit.cir` at 30 kHz, and the test reports
-them.
+from the circuit, with the clock errors LK-1 states. The transmitter and
+receiver software is the test writers', the same for every design.
+
+- It is run twice for each carrier and gain: from a nominal unit to a nominal
+  unit, and between two worst units.
+- The transmitting worst unit takes its gain error, image and distortion each as
+  the largest found in any transmit case run at that carrier. The receiving one
+  takes its gain error, image, distortion and noise each as the largest found in
+  any receive case.
+- The level is set so that the larger of the peaks at A1 and A0 is 0.8 V.
+- The distortion is a third-order term that reproduces the third harmonic of a
+  30 kHz tone measured on `circuit.cir` at that level. The model's gain, image
+  and distortion come from runs of `circuit.cir` at 30 kHz, and the test reports
+  them.
+- Bits come from `default_rng(1)`, Gray coded, root raised cosine 8 symbols
+  long.
+- The receiver estimates carrier, phase, gain, DC and symbol timing from what it
+  receives, and may use a known preamble of at most 1000 symbols.
+- The noise is the highest of the four band figures, worked out as for RX-4 at
+  the gain under test (RX-4's limit itself applies at high gain only), taken as
+  the noise in each 25 kHz of the complex signal and white over the 500 kHz that
+  the sampling spans, so 13 dB more in all. It comes from `default_rng(2)`.
 
 ## What a design delivers
 
@@ -179,17 +207,22 @@ One directory, which a test takes from the environment variable `SDR_DESIGN`.
 | File | Holds |
 |---|---|
 | `circuit.cir` | an ngspice subcircuit `sdr` with ports `RF_RX RF_TX FILT A1 A0 DAC0 DAC1 V5 GND` and then its controls in the order of `header.csv`, and a parameter `jumper` that `drive.py` sets |
-| `drive.py` | the drive file; see below |
-| `design.json` | `tx_amplitude_v`, the drive's peak; `antenna_ports`, 1 or 2; `filter_13p56`, `LOW` or `HIGH`; `filter_6p765`, `LOW` (when absent) or `BASE`, the filter used at 6.765 MHz |
-| `noise.cir` | the receive path as a linear circuit that `.noise` can run, with the mixer replaced by its equivalent: a subcircuit `sdr_noise` with ports `RF_RX A1 A0 V5 GND` and then the controls, and the parameter `jumper`; see Noise |
-| `clocks.csv` | every clock and switched control input on the shield: `net,ref,freq_hz,rated_min_hz,rated_max_hz,source`, one row for each input a net drives, with every control the Due drives among them (a static one at 0 Hz); the frequency at the 29.7 MHz carrier and the datasheet page of the rating, or of the figures a derived rating comes from; a reviewer checks the list against the circuit and the datasheets |
-| `cost.csv` | `item,usd_board_5,usd_board_20,source` for the items `parts`, `part_type_fees`, `assembly`, `setup`, `bare_board` and `connectors`; CO-1 is their sum. `parts` equals the sum of the unit prices in `parts.csv` within 1 %; a reviewer checks prices and fees against their sources |
+| `drive.py` | the drive file, below |
+| `design.json` | `tx_amplitude_v`, the drive's peak; `antenna_ports`, 1 or 2; `filter_13p56`, `LOW` or `HIGH`; `filter_6p765`, the filter used at 6.765 MHz: `LOW` (also when absent) or `BASE` |
+| `noise.cir` | the receive path as a linear circuit `.noise` can run, the mixer replaced by its equivalent: a subcircuit `sdr_noise` with ports `RF_RX A1 A0 V5 GND` and then the controls, and the parameter `jumper`; see Noise |
+| `clocks.csv` | every clock and switched control input on the shield, below |
+| `cost.csv` | the cost by item, below |
 | `models/` | each model and the datasheet or vendor file behind it |
-| `parts.csv` | one row for each value of a part that varies, or one row for a part with none: `ref,distributor_no,param,nominal,min,max,tc_ppm_c,price5,price20,stock`; `param` names the circuit's `.param` for a value that varies, and `min` and `max` are its tolerance extremes at 25 °C and `tc_ppm_c` the magnitude of its drift coefficient, blank where nothing varies; `price5` and `price20` are the price in USD of one part when buying for 5 and 20 boards; rows of one part repeat its `ref`, and price and stock stand on the first alone |
+| `parts.csv` | every part value that varies, below |
 | `header.csv` | every control pin and its direction: `net,due_pin,header_pad,direction` |
 
-The drive file runs as `python3 drive.py --mode rx|tx|idle|reset --carrier HZ
---gain low|high [--jumper LOW|HIGH|BASE]`. It prints:
+Every value a figure depends on is a `.param` in `circuit.cir`, so that a test
+can set it to an extreme; a test sets the temperature with `.temp`.
+
+### The drive file
+
+It runs as `python3 drive.py --mode rx|tx|idle|reset --carrier HZ --gain
+low|high [--jumper LOW|HIGH|BASE]`. It prints:
 
 - the ngspice sources for the control ports and the clocks, where a modelled
   clock carries its datasheet's edge times and skew;
@@ -199,20 +232,41 @@ The drive file runs as `python3 drive.py --mode rx|tx|idle|reset --carrier HZ
 
 In reset it puts no source on a control port, only 100 kΩ from each to 3.3 V.
 
-Every value a figure depends on is a `.param` in `circuit.cir`, so that a test
-can set it to an extreme; a test sets the temperature with `.temp`.
+### clocks.csv
+
+Columns `net,ref,freq_hz,rated_min_hz,rated_max_hz,source`, one row for each
+input a net drives, with every control the Due drives among them (a static one at
+0 Hz). The frequency is the one at the 29.7 MHz carrier. `source` is the
+datasheet page of the rating, or of the figures a derived rating comes from. A
+reviewer checks the list against the circuit and the datasheets.
+
+### cost.csv
+
+Columns `item,usd_board_5,usd_board_20,source`, for the items `parts`,
+`part_type_fees`, `assembly`, `setup`, `bare_board` and `connectors`. CO-1 is
+their sum. `parts` equals the sum of the unit prices in `parts.csv` within 1 %.
+A reviewer checks prices and fees against their sources.
+
+### parts.csv
+
+Columns `ref,distributor_no,param,nominal,min,max,tc_ppm_c,price5,price20,stock`:
+one row for each value of a part that varies, or one row for a part with none.
+
+- `param` names the circuit's `.param` for a value that varies.
+- `min` and `max` are its tolerance extremes at 25 °C, and `tc_ppm_c` the
+  magnitude of its drift coefficient; all blank where nothing varies.
+- `price5` and `price20` are the price in USD of one part when buying for 5 and
+  20 boards.
+- Rows of one part repeat its `ref`, and price and stock stand on the first
+  alone.
 
 ## The results form
 
-One file for each design, written by the test runner: for each requirement,
-pass, fail or not run, the worst figure, the case that gave it and the command;
-the cost of one board at 5 and at 20; the number of part types; the number of
-boards the stock of each part builds; the current from V5.
-
-The file is `results.json`: one object for each requirement ID with `status`
-(`pass`, `fail` or `not run`), `worst`, `case`, `command`, `sampled` and `method`,
-one object `V5` of the same form, and top-level
-`cost5`, `cost20`, `part_types`, `boards_from_stock` and `v5_ma`; a runner may add
-keys. The runner does the quickest tests first, and can be stopped and resumed
-without losing finished cases. A test chooses its time step, under the half-step
-check above.
+The test runner writes `results.json`, one for each design. It holds one object
+for each requirement ID with `status` (`pass`, `fail` or `not run`), `worst`,
+`case` (that gave the worst figure), `command`, `sampled` and `method`; one
+object `V5` of the same form; and top-level `cost5` and `cost20` (one board, in a batch of 5 or 20),
+`part_types`, `boards_from_stock` (how many the stock of each part builds) and
+`v5_ma`. A runner may add keys. The runner does the quickest tests first, and can
+be stopped and resumed without losing finished cases. A test chooses its time
+step, under the half-step check above.
