@@ -7,7 +7,7 @@ for n in ('boundary','over','underquote'):
     p=root/'parts.csv'
     p.write_text(p.read_text().replace(',0,0,10',',10,10,10'))
     p=root/'cost.csv'
-    p.write_text(p.read_text().replace('parts,0,0,','parts,'+('9.90' if n=='underquote' else '10')+',10,').replace('setup,0,0,','setup,'+('10' if n=='boundary' else '10.01')+',10,'))
+    p.write_text(p.read_text().replace('parts,0,0,','parts,'+('9.90' if n=='underquote' else '10')+',10,').replace('setup,0,0,','setup,'+('15' if n=='boundary' else '15.01')+',10,'))
     d=design(n)
     r={'worst':None}
     summary={}

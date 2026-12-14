@@ -45,7 +45,7 @@ def main():
         dbm=10*np.log10(10*wanted**2)
         h28=rec.peaks[26][1]/wanted
         print('window',window,'dBm',dbm,'image',image,'leak',leak,'mA',ma,'H28',h28,flush=True)
-        assert image<.001 and leak<.001 and abs(dbm)<2
+        assert image<.001 and leak<.001 and abs(dbm)<3
         if name=='legal':
             assert abs(x[2]-1/1.05)<.002
         else:

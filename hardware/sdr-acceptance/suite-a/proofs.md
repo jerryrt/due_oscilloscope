@@ -115,7 +115,7 @@ order test compares all model records and payload counts for each order.
 | DAC boundary | A 5% excess Q gain requires a multiplier of 1 / 1.05 ≈ 0.952381. I remains at the 0.9 V excursion limit. |
 | CK-1 and RX-9 | The 500 ns period is 2 MHz, twice the rating. 6769000 − 6766000 = 3000 Hz. |
 | LK-1 | The seed, signs, coefficients and draw are fixed. Each invocation must recreate the same worst floor of −70 dBm and match all payload records. |
-| CO-1 | 9.90 + 10.01 = 19.91 but 10.00 + 10.01 = 20.01. The arithmetic agrees within the allowed parts discrepancy. The verdict awaits reconciliation. |
+| CO-1 | 9.90 + 15.01 = 24.91 but 10.00 + 15.01 = 25.01. The arithmetic agrees within the allowed parts discrepancy. The verdict awaits reconciliation. |
 
 regress.py also injects two same-side readings whose change exceeds the
 margin at a non-nominal corner. Separate variants exercise step, length
@@ -260,7 +260,7 @@ sources, not interconnected hardware.
 
 | ID | Passing calculation | Failing calculation |
 |---|---|---|
-| CO-1 | Assembly 20 plus five zero entries gives USD 20 at five boards. Both declared parts cost zero. | Add one cent for USD 20.01. |
+| CO-1 | Assembly 25 plus five zero entries gives USD 25 at five boards. Both declared parts cost zero. | Add one cent for USD 25.01. |
 | CK-1 | Both static Due outputs are listed at the inclusive lower bound of 0 Hz. | 1,000,001 Hz exceeds the 1 MHz rating by 1 Hz. |
 | RX-9 | Rounding to the nearest kHz gives errors at most 500 Hz and steps at most 1 kHz. | Shift by 2 kHz. A rounded-up half step has 2,500 Hz error. |
 | RX-1 | At each named LO the tuning error is zero. The smallest matched divider gain factor is 2 × 49.4505 / 99.4505, or −0.04813 dB relative to either target. | The same LO shift gives 2,000 Hz error at the three named carriers, outside 500 Hz. |
@@ -392,7 +392,7 @@ report a voltage ratio in one run and a compression error in another.
 
 | ID | Good | Broken |
 |---|---:|---:|
-| CO-1 | USD 20.00 | USD 20.01 |
+| CO-1 | USD 25.00 | USD 25.01 |
 | CK-1 | 0 Hz | 1,000,001 Hz |
 | RX-1 | −0.04813 dB | 2,000 Hz |
 | RX-3 | <10⁻¹² | 0.0243902 |

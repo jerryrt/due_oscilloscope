@@ -90,7 +90,7 @@ while keeping all tests and the same journal.
   firmware source rates are cross-checked in code. The synthesizer step,
   source impedance, 3V3 and AREF, stock, prices, fees and model parameters
   still require independent review. If a permitted price discrepancy
-  changes which side of USD 20 the board occupies, the suite waits for
+  changes which side of USD 25 the board occupies, the suite waits for
   reconciliation. The owner has not chosen which quote takes precedence.
 * A trusted delivery has deterministic drive output and self-contained
   models. The parameter override handles unambiguous .param assignments

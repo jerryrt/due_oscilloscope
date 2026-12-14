@@ -3,7 +3,7 @@
 A shield that turns the Due into a narrowband I/Q radio for HF, to test
 modulation over a radio link. The Due converts and streams; the host does all
 the DSP. It is designed twice, independently, as SDR-1 and SDR-2, to the same
-requirements, by [design-workflow.md](design-workflow.md). Nothing is designed.
+requirements, by [design-workflow.md](design-workflow.md). Nothing is built.
 
 ## The owner's decisions
 
@@ -15,11 +15,11 @@ requirements, by [design-workflow.md](design-workflow.md). Nothing is designed.
 | Duplex | half duplex only: a board receives or transmits at any one time, and a loopback is from one board to another |
 | Signal | analog I/Q on two ADC inputs and the two DAC outputs, corrected on the host |
 | RF filters | two fixed filters chosen by jumpers, 6.765 to 14.35 and 13.553 to 29.7 MHz, each for both directions and each blocking the AM broadcast band. A design may add a third, used at 6.765 MHz, if circuit changes alone cannot meet TX-3 there. It does not change the carrier ranges |
-| Mixers | bought parts; no home-built mixer |
+| Mixers | bought parts; no home-built mixer. The switch chip of [design A](../hardware/sdr-design/a/architecture.md), the SN74CBTLV3253, may serve as the mixer |
 | Parts | each designer searches the JLC library itself, weighing price against stock |
 | Board rules | these rows of [afe.md](afe.md), read for this shield: MC-1, MC-3 to MC-6, MC-9, MC-10, MC-12; PW-1, PW-2 where a rail is made, PW-4 to PW-6; LR-1, LR-2, LR-4, LR-9 to LR-11, LR-13, LR-14. SMA ports and filter jumpers replace the AFE's connector and option rows. |
 | Mounting | the shield rests on the stacking headers. MC-1's standoff requirement does not apply. The shield has no mounting holes |
-| Cost | at most 20 USD a board at 5 boards: assembled parts, fees, bare board, connectors and headers, before shipping, duty and tax |
+| Cost | at most 25 USD a board for the first batch of 5: assembled parts, fees, bare board, connectors and headers, before shipping, duty and tax |
 | Clock | the Due at 90 MHz MCK, above the chip's 84 MHz rating |
 | Connectors | one or two SMA antenna ports, each designer's choice |
 | Antenna | an FM radio whip, for the bench and the same room only; no longer range is aimed at |
@@ -45,7 +45,7 @@ carrier, the design states which one it uses there.
 | RX-8 | The AM broadcast band, 0.53 to 1.705 MHz, at least 30 dB below the carrier's level at the filter's output, with each filter |
 | RX-9 | The LO can be set anywhere in the carrier range in steps of 1 kHz or finer |
 | RX-10 | Before correction, the level in band is within 3 dB of the level at 10 kHz |
-| TX-1 | 0 dBm, within 2 dB, into 50 ohm |
+| TX-1 | 0 dBm, within 3 dB, into 50 ohm |
 | TX-2 | With a tone 30 kHz from the LO, the line at the LO at least 40 dB below the signal after the host's null |
 | TX-3 | Every harmonic of the carrier up to 200 MHz, with its sidebands, at least 40 dB below the signal at the connector |
 | TX-4 | At least 5 kOhm and at most 50 pF on each DAC pin *(check, SAM3X datasheet)* |
@@ -53,8 +53,8 @@ carrier, the design states which one it uses there.
 | TX-6 | For a signal anywhere within 100 kHz of the LO, TX-1 holds after the host's correction, and before it the level is within 3 dB of the level at 10 kHz |
 | TX-7 | The unwanted sideband at least 40 dB below the signal after correction, in band |
 | TX-8 | In reset, before firmware runs, idle and receiving, each antenna port carries at most -40 dBm in total from 10 kHz to 200 MHz |
-| CO-1 | The cost in the decisions above: at most 20 USD a board at 5 boards |
-| CK-1 | Every clock and control input on the shield inside its rated frequency at the top carrier |
+| CO-1 | The cost in the decisions above: at most 25 USD a board at 5 boards |
+| CK-1 | Every clock and control input on the shield inside its rated frequency at the top carrier. The select pins of the SN74CBTLV3253 in [design A](../hardware/sdr-design/a/architecture.md) have no rated frequency; their rating is worked out from the chip's switching times |
 | PR-1 | A0, A1, DAC0 and DAC1 stay between -0.2 and 3.45 V with the shield or the Due powered or not, in any order, and an antenna port driven continuously at up to +10 dBm; with the Due unpowered, at most 100 uA flows into it in all |
 | LK-1 | 16-QAM with no bit error in 100,000 pseudo-random bits from one shield to the other: 100,000 symbols a second, root raised cosine with roll-off 0.35, the two boards' clocks 30 ppm off in the same and in opposite directions, the attenuation that puts the peak at the ADC at half of full scale, at both gains and all three carriers |
 

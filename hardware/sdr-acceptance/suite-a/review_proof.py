@@ -49,7 +49,7 @@ def static():
 
 
 def cost():
-    for name,expected in [('boundary',20.),('over',20.01),('underquote',19.91)]:
+    for name,expected in [('boundary',25.),('over',25.01),('underquote',24.91)]:
         d=board(name)
         r=start()
         summary={}

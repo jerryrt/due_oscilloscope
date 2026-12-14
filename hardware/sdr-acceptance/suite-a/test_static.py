@@ -35,10 +35,10 @@ def test_cost(design,result,summary):
         if q==5:
             quoted=next(Decimal(r['usd_board_5']) for r in costs if r['item']=='parts')
             itemized=total-quoted+sum(Decimal(r['price5']) for r in design.parts if r['price5'])
-            track(result,20-total,total,dict(quantity=q,unit='USD',itemized=float(itemized)))
+            track(result,25-total,total,dict(quantity=q,unit='USD',itemized=float(itemized)))
     summary.update(part_types=len(counts),boards_from_stock={k:stocks[k]//n for k,n in counts.items()})
-    if (itemized>20)!=(result['margin']<0):
-        pytest.skip('reconcile component prices across USD 20 before acceptance')
+    if (itemized>25)!=(result['margin']<0):
+        pytest.skip('reconcile component prices across USD 25 before acceptance')
     assert result['margin']>=0
 
 

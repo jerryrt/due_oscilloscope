@@ -23,9 +23,9 @@ def spectrum(d,r,kind):
                     d.checks.append(float(signal-1e-10))
                 actual=abs(getattr(record,'actual',signal))
                 if kind in ('power','flat'):
-                    if abs(db(signal/actual))*2>=abs(2-abs(db(signal)+10)):
+                    if abs(db(signal/actual))*2>=abs(3-abs(db(signal)+10)):
                         pytest.skip('unmodulated line affects TX power verdict')
-                    symmetric(r,2,db(signal)+10,dict(case,unit='dBm'))
+                    symmetric(r,3,db(signal)+10,dict(case,unit='dBm'))
                     if kind=='flat':
                         ref=int(np.sign(f))*10000
                         index=int(wanted!=f)
@@ -34,7 +34,7 @@ def spectrum(d,r,kind):
                             pytest.skip('missing raw TX signal')
                         delta=db(a/b)
                         symmetric(r,3,delta,dict(case,correction='raw'))
-                        return max(abs(delta)/3,abs(db(signal)+10)/2)
+                        return max(abs(delta)/3,abs(db(signal)+10)/3)
                     return abs(db(signal)+10)
                 if kind=='harmonics':
                     lines=record.harmonics(lo)

@@ -172,7 +172,7 @@ reported review_fingerprint and rerun the clock check. This is an attestation,
 not authentication. On the stand-in, the interface, cost and tuning passed. CK-1
 reported `not run` with the fingerprint and no attestation.
 The price test withholds a decision if the two allowed
-cost calculations straddle USD 20.
+cost calculations straddle USD 25.
 
 ## Stop and resume
 

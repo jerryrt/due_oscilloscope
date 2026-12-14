@@ -29,10 +29,10 @@ def prepare(path,bad):
     if bad:
         change('noise.cir','{r_out}','{r_out*1e8}')
         change('drive.py','round(a.carrier','2000+round(a.carrier')
-        change('cost.csv','assembly,0,','assembly,20.01,')
+        change('cost.csv','assembly,0,','assembly,25.01,')
         change('clocks.csv','R1,0,','R1,1000001,')
     else:
-        change('cost.csv','assembly,0,','assembly,20,')
+        change('cost.csv','assembly,0,','assembly,25,')
 
 
 def install(bad):
@@ -145,7 +145,7 @@ def install(bad):
 
 def verify(report,bad,ids):
     assert report['quick'] is False
-    answers={'CO-1':20.01 if bad else 20,'CK-1':1000001 if bad else 0,
+    answers={'CO-1':25.01 if bad else 25,'CK-1':1000001 if bad else 0,
              'RX-9':2500 if bad else 500,'TX-4':1/(990*.999) if bad else 25e-12,
              'RX-3':.05/2.05 if bad else 0,'RX-6':.032 if bad else .0016,
              'RX-7':20*np.log10(.5) if bad else 0,'RX-8':.1 if bad else .01,
