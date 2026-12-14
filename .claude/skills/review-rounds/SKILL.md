@@ -38,6 +38,10 @@ priority list the owner has already written; if none covers it, ask the owner.
     Review <files> against <requirements>. The owner reads only your review.
     Judge: <what matters here>. Report wording and typos that make the text
     hard to read. Invent no figure; mark what you could not check.
+    For every limit that a result misses, trace its figure to the requirement
+    and the decision that set it, and say whether it is a need, a floor or a
+    margin (a word for why it was chosen, not a class of requirement), and
+    what it was set for.
     Output, plain English, under <n> words:
     - Verdict: approve / approve with changes / reject.
     - Findings, worst first, each BLOCKING or not, with its fix.
@@ -46,6 +50,10 @@ priority list the owner has already written; if none covers it, ask the owner.
 Round 2 and 3 add: the author's numbered positions, "say AGREE or DISAGREE
 (with the change you need) to each", and "list only BLOCKING findings still
 open".
+
+The author traces each missed limit the same way before working to meet it or
+proposing a workaround, and asks the owner, yes or no with a recommendation,
+whether the limit must be met. Changing a limit is the owner's alone.
 
 ## Launching
 
