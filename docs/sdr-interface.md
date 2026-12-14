@@ -212,6 +212,7 @@ boards the stock of each part builds; the current from V5.
 The file is `results.json`: one object for each requirement ID with `status`
 (`pass`, `fail` or `not run`), `worst`, `case`, `command`, `sampled` and `method`,
 one object `V5` of the same form, and top-level
-`cost5`, `cost20`, `part_types`, `boards_from_stock` and `v5_ma`. A full run on
-one design takes at most 12 hours on the bench PC, cheap layers first; a test chooses its time step
-and shows that halving it does not change the verdict.
+`cost5`, `cost20`, `part_types`, `boards_from_stock` and `v5_ma`. A full run has no
+time limit: the runner does the quickest tests first, and can be stopped and resumed
+without losing finished cases. A test chooses its time step and shows that
+halving it does not change the verdict.
