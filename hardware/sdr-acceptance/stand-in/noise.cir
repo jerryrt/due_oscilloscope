@@ -1,0 +1,11 @@
+* Stand-in for noise.cir: the receive path as a linear circuit. It meets no
+* requirement.
+.param jumper=0 carrier=13.56e6
+.subckt sdr_noise RF_RX A1 A0 V5 GND TXEN GAIN
+Rin    RF_RX GND 50
+Ei     ni    GND RF_RX GND 31.6
+Eq     nq    GND RF_RX GND 31.6
+Ri     ni    A1  1k
+Rq     nq    A0  1k
+Rsup   V5    GND 1k
+.ends sdr_noise

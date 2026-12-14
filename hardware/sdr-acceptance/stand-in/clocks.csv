@@ -1,0 +1,2 @@
+net,ref,freq_hz,rated_min_hz,rated_max_hz,source
+TXEN,R1,0,0,1000000,stand-in

@@ -20,7 +20,10 @@ requirements, by [design-workflow.md](design-workflow.md). Nothing is designed.
 | Board rules | these rows of [afe.md](afe.md), read for this shield: MC-1, MC-3 to MC-6, MC-9, MC-10, MC-12; PW-1, PW-2 where a rail is made, PW-4 to PW-6; LR-1, LR-2, LR-4, LR-9 to LR-11, LR-13, LR-14. SMA ports and filter jumpers replace the AFE's connector and option rows |
 | Cost | at most 20 USD a board at 5 boards: assembled parts, fees, bare board, connectors and headers, before shipping, duty and tax |
 | Clock | the Due at 90 MHz MCK, above the chip's 84 MHz rating |
-| Connectors | one or two antenna ports, each designer's choice |
+| Connectors | one or two SMA antenna ports, each designer's choice |
+| Antenna | an FM radio whip, for the bench and the same room only; no longer range is aimed at |
+| Builder | a beginner; the design, its tests and its bring-up stay beginner friendly |
+| On air | low power only |
 | Not to be done without the owner's word | layout, ordering parts, transmitting |
 
 ## Limits
@@ -33,7 +36,7 @@ carrier, the design states which one it uses there.
 | RX-1 | Carrier range 6.765 to 29.7 MHz, judged at 6.765, 13.56 and 29.7 MHz |
 | RX-3 | Image rejection at least 40 dB after correction on the host, for a tone 20 dB below full scale at 10, 30 and 100 kHz either side of the LO |
 | RX-4 | Noise floor of the complex I/Q signal at most -100 dBm in any 25 kHz in band at the high gain, with the datasheet's worst-case part figures |
-| RX-5 | Two gains, 30 and 60 dB, each within 3 dB at 10 kHz from the LO, usable to full scale without slewing |
+| RX-5 | Two gains, 30 and 60 dB, each within 3 dB at 10 kHz from the LO, usable to full scale without slewing: with a 100 kHz signal at full scale at the pin, gain is within 1 dB of the small-signal gain and everything else there but DC is at least 30 dB below the signal |
 | RX-6 | A tone from 400 kHz to 5 MHz from the LO, at the level a 10 kHz tone needs to reach full scale, reaches the ADC at least 40 dB below full scale, at both gains |
 | RX-7 | After a 0 dBm tone at 20 kHz from the LO has been on for 10 ms and stops, a tone 20 dB below full scale is within 1 dB of its settled level within 1 ms |
 | RX-8 | The AM broadcast band, 0.53 to 1.705 MHz, at least 30 dB below the carrier's level at the filter's output, with each filter |
@@ -51,6 +54,10 @@ carrier, the design states which one it uses there.
 | CK-1 | Every clock and control input on the shield inside its rated frequency at the top carrier |
 | PR-1 | A0, A1, DAC0 and DAC1 stay between -0.2 and 3.45 V with the shield or the Due powered or not, in any order, and an antenna port driven continuously at up to +10 dBm; with the Due unpowered, at most 100 uA flows into it in all |
 | LK-1 | 16-QAM with no bit error in 100,000 pseudo-random bits from one shield to the other: 100,000 symbols a second, root raised cosine with roll-off 0.35, the two boards' clocks 30 ppm off in the same and in opposite directions, the attenuation that puts the peak at the ADC at half of full scale, at both gains and all three carriers |
+
+A limit passes on a sample of the part combinations: each part alone at both
+its extremes, all at their worse ends together, and 200 fixed random
+combinations; the result says it was sampled.
 
 Every limit holds from 15 to 35 degrees C ambient, with parts at their
 datasheet and tolerance extremes. A correction measured on a unit at 25 degrees

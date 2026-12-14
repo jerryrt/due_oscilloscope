@@ -11,6 +11,7 @@ a = p.parse_args()
 
 jumper = a.jumper or ("LOW" if a.carrier < 14.35e6 else "HIGH")
 print(f"* stand-in drive: mode={a.mode} carrier={a.carrier:g} gain={a.gain}")
+print(f"* lo_hz {round(a.carrier / 1000) * 1000}")
 print(f".param jumper={int(jumper == 'HIGH')}")
 if a.mode == "reset":
     # the Due drives nothing: each control sees only its pull-up
