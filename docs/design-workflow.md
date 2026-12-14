@@ -39,6 +39,14 @@ still goes to the owner. Everything else here holds for both.
 | A plan, and any change to its cost, scope, limits or method, is reviewed before work starts | other edits to a plan are not |
 | A decision that could serve later projects is put to the owner: add it here? | a changed workflow is reviewed again |
 
+## Review rounds
+
+Approvals and doubts go through the pattern in
+`.claude/skills/review-rounds/SKILL.md`: up to 3 rounds between the author
+and reviewers who wrote none of the work, then a written rule of the owner's,
+then the owner. It is a skill, so any project can use it by copying that
+directory.
+
 ## Who does what
 
 | Role | Sees | Produces |
