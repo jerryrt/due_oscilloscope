@@ -12,9 +12,9 @@ reads the outcome, not the files.
 
 | Set | How |
 |---|---|
-| The material | an export without history or unrelated work (`git ls-files -z \| xargs -0 tar cf - \| tar xf - -C <dir>`), holding what is judged and what it must satisfy |
+| The material | an export without history or unrelated work (`git ls-files -co --exclude-standard \| while IFS= read -r f; do [ -e "$f" ] && printf '%s\n' "$f"; done \| tar cf - -T - \| tar xf - -C <dir>`, which takes uncommitted and new files and skips deleted ones; on Windows under WSL or Git Bash), holding what is judged and what it must satisfy |
 | Reviewers | two of different models for anything costly, one for small things; none of them wrote the material |
-| What is never settled here | list it from the project's workflow. Default: requirements and scope, a changed limit, cost traded against safety, spending, anything published, ordered or deleted, and what the owner judges by eye. **The owner may delegate named questions; delegation covers those and no others** |
+| What is never settled here | list it from the project's workflow. Default: requirements and scope, a changed limit, cost traded against safety, spending, a push or anything else hard to reverse, anything published, ordered or deleted, and what the owner judges by eye. **The owner may delegate named questions; delegation covers those and no others** |
 
 ## The rounds
 
@@ -58,7 +58,8 @@ other reviewer's output outside the export and say not to look.
 
 ## What the owner gets
 
-One short note: each question, what was decided, which round, who decided
+One short note: each question, what was decided, each round's finding and the
+author's response in a line, which round, who decided
 (both reviewers, a written rule, or the owner), anything left open, and any
 finding the author did not take with the reason. A blocking finding still open
 is said first.

@@ -1,0 +1,19 @@
+* Stand-in for the interface of docs/sdr-interface.md. It is no design and
+* meets no requirement: a test suite runs on it to show that it can.
+* It ignores the jumper.
+.param r_in=50 r_out=1k
+.subckt sdr RF_RX RF_TX FILT A1 A0 DAC0 DAC1 V5 GND TXEN GAIN
+Rin    RF_RX GND {r_in}
+Efilt  FILT  GND RF_RX GND 1
+* receive: the input, scaled 30 or 60 dB, about mid-supply, the same on I and Q
+Bi     ni    GND V = 1.65 + V(FILT,GND) * (V(GAIN,GND) > 1.65 ? 1000 : 31.6)
+Bq     nq    GND V = 1.65 + V(FILT,GND) * (V(GAIN,GND) > 1.65 ? 1000 : 31.6)
+Ri     ni    A1  {r_out}
+Rq     nq    A0  {r_out}
+* transmit: DAC0 to the port while TXEN is high
+Btx    ntx   GND V = V(TXEN,GND) > 1.65 ? (V(DAC0,GND) - 1.65) : 0
+Rtx    ntx   RF_TX 50
+Rd0    DAC0  GND 100k
+Rd1    DAC1  GND 100k
+Rsup   V5    GND 1k
+.ends sdr

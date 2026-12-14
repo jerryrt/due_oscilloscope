@@ -36,7 +36,7 @@ still goes to the owner. Everything else here holds for both.
 | A requirement question comes straight to the owner | never settled between agents |
 | A technical doubt goes to an independent agent first | the owner is asked only if they still differ after 3 rounds |
 | A technical gap gets a proposed answer from what the hardware can do and what it costs | the owner still approves anything that changes a requirement |
-| A plan, and any change to its cost, scope, limits or method, is reviewed before work starts | other edits to a plan are not |
+| A plan, and every revision that changes what gets done, is reviewed before work starts | wording fixes are not |
 | A decision that could serve later projects is put to the owner: add it here? | a changed workflow is reviewed again |
 
 ## Review rounds
@@ -89,11 +89,14 @@ stays first:
 |---|---|
 | 1 | meets every must-pass limit |
 | 2 | cost |
-| 3 | ease of testing on the bench |
+| 3 | ease of validation |
 | 4 | tidiness, which keeps the project maintainable |
 | 5 | performance |
 
-A design that works and can be tested beats a better one that is hard to test.
+Tidiness stands above performance while the trade is reasonable; where it is
+not, a review round decides. A design that works and can be tested beats a
+better one that is hard to test. This order has its one home here: other
+documents point to it.
 
 A measurement that disagrees with a simulation corrects the model, and the
 tests that used it are rerun before the next order. **No large order until
