@@ -30,11 +30,34 @@ file is one row away.
 | The analog front end, one document: requirements, the Due baseline, capture modes, tests, owner decisions | `docs/afe.md` |
 | Building the AFE: steps, simulation gates, bench tests, the owner's side of the loop | `docs/afe-plan.md` |
 | How to write one of these | `docs/writing.md` |
+| How an author and independent reviewers settle a question in up to three rounds; the owner's fixed rules are in "Review and escalation" below | `.claude/skills/review-rounds/SKILL.md` |
 | Versions, tags and releases: the one project version, what it is not, and the release procedure | `CONTRIBUTING.md` (the rule), `docs/versioning.md` |
 | **What is current, and what to pick up** | **standing issues, one per bench: #31 mac-bench, #32 linux-x1, #34 windows-desk, and #71 across all of them** |
 
 `README.md` carries the full document list; this table is the routing
 an agent needs.
+
+## Review and escalation (the owner's rules)
+
+How independent review runs is `.claude/skills/review-rounds/SKILL.md`; this section
+is what the project fixes on top of it, and the skill is not forked.
+
+- When unsure, an independent reviewer sees the question first. If author and
+  reviewer cannot agree in three rounds, the owner's written rule decides, else the
+  owner is asked: yes or no, with a recommendation.
+- **Never settled by review, no default and no exceptions unless the owner names the
+  question in writing:** requirements and scope; cost traded against safety; a change
+  to a limit; anything outward-facing or hard to reverse, including a push, an order
+  and a delete; layout, which the owner judges by eye.
+- **Every plan, and every revision of a plan, is reviewed before it is executed.**
+- The note to the owner records each round's finding and the author's response, as
+  well as the verdict, the round and who decided.
+- A reviewer reads evidence from the code, not from names, and a single reviewer is
+  of a different model from the author where one is available.
+- Choosing between designs: works-and-testable beats better-but-hard-to-test; the
+  order is the project's must-pass rules, cost, ease of validation, tidiness (above
+  performance only when the trade is reasonable, else a review round), then
+  performance; criteria are fixed before results are compared.
 
 ## What this project is
 
