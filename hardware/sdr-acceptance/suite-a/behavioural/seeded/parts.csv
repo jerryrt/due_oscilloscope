@@ -1,0 +1,2 @@
+ref,distributor_no,param,nominal,min,max,tc_ppm_c,price5,price20,stock
+R1,none,probe,5100,4900,5300,100,0,0,0

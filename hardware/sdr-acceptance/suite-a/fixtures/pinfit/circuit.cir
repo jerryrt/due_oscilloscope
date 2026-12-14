@@ -1,0 +1,7 @@
+.subckt sdr RF_RX RF_TX FILT A1 A0 DAC0 DAC1 V5 GND TXEN GAIN jumper=0
+Rin RF_RX GND 50
+Rsup V5 GND 1k
+Vfund A1 n sin(1.65 1.6 100k)
+Vres n GND sin(0 .08 200meg)
+Vq A0 GND sin(1.65 1.6 100k)
+.ends sdr

@@ -1,0 +1,206 @@
+10 kHz boxes 0 n=2 rejection_dB 59.5454
+10 kHz boxes 0 n=3 rejection_dB 63.6794
+10 kHz boxes 0 n=4 rejection_dB 61.9942
+10 kHz boxes 0 n=5 rejection_dB 61.9496
+10 kHz boxes 0 n=6 rejection_dB 62.3336
+10 kHz boxes 0 n=7 rejection_dB 62.9747
+10 kHz boxes 0 n=8 rejection_dB 63.6651
+10 kHz boxes 0 n=9 rejection_dB 64.3345
+10 kHz boxes 0 n=10 rejection_dB 64.9585
+10 kHz boxes 0 n=11 rejection_dB 65.5294
+10 kHz boxes 0 n=12 rejection_dB 66.0463
+10 kHz boxes 0 n=13 rejection_dB 66.5109
+10 kHz boxes 0 n=14 rejection_dB 66.9258
+10 kHz boxes 0 n=15 rejection_dB 67.2941
+10 kHz boxes 0 n=16 rejection_dB 67.6185
+10 kHz boxes 0 n=17 rejection_dB 67.9014
+10 kHz boxes 0 n=18 rejection_dB 68.1451
+10 kHz boxes 0 n=19 rejection_dB 68.3514
+10 kHz boxes 0 n=20 rejection_dB 68.522
+10 kHz boxes 0 n=21 rejection_dB 68.6581
+10 kHz boxes 0 n=22 rejection_dB 68.7607
+10 kHz boxes 0 n=23 rejection_dB 68.8309
+10 kHz boxes 0 n=24 rejection_dB 68.8691
+10 kHz boxes 0 n=25 rejection_dB 68.8651
+10 kHz boxes 0 n=26 rejection_dB 68.8221
+10 kHz boxes 0 n=27 rejection_dB 68.7479
+10 kHz boxes 0 n=28 rejection_dB 68.6421
+10 kHz boxes 0 n=29 rejection_dB 68.5045
+worst 0 at 11.535 MHz 59.5454 dB upper_dBc -42.0852
+10 kHz boxes 1 n=2 rejection_dB 59.9964
+10 kHz boxes 1 n=3 rejection_dB 72.6892
+10 kHz boxes 1 n=4 rejection_dB 66.0276
+10 kHz boxes 1 n=5 rejection_dB 64.563
+10 kHz boxes 1 n=6 rejection_dB 64.3445
+10 kHz boxes 1 n=7 rejection_dB 64.4604
+10 kHz boxes 1 n=8 rejection_dB 64.7549
+10 kHz boxes 1 n=9 rejection_dB 65.0941
+10 kHz boxes 1 n=10 rejection_dB 65.4192
+10 kHz boxes 1 n=11 rejection_dB 65.7032
+10 kHz boxes 1 n=12 rejection_dB 65.9325
+10 kHz boxes 1 n=13 rejection_dB 66.0999
+10 kHz boxes 1 n=14 rejection_dB 66.2008
+worst 1 at 25.125 MHz 59.9964 dB upper_dBc -42.5362
+10 kHz boxes 2 n=2 rejection_dB 67.0994
+10 kHz boxes 2 n=3 rejection_dB 74.7152
+10 kHz boxes 2 n=4 rejection_dB 66.4085
+10 kHz boxes 2 n=5 rejection_dB 64.2852
+10 kHz boxes 2 n=6 rejection_dB 63.475
+worst 2 at 180.195 MHz 63.475 dB upper_dBc -46.0149
+5 kHz boxes 0 n=2 rejection_dB 59.6203
+5 kHz boxes 0 n=3 rejection_dB 63.6934
+5 kHz boxes 0 n=4 rejection_dB 62.0038
+5 kHz boxes 0 n=5 rejection_dB 61.958
+5 kHz boxes 0 n=6 rejection_dB 62.3399
+5 kHz boxes 0 n=7 rejection_dB 62.9797
+5 kHz boxes 0 n=8 rejection_dB 63.6692
+5 kHz boxes 0 n=9 rejection_dB 64.3381
+5 kHz boxes 0 n=10 rejection_dB 64.9617
+5 kHz boxes 0 n=11 rejection_dB 65.5323
+5 kHz boxes 0 n=12 rejection_dB 66.0489
+5 kHz boxes 0 n=13 rejection_dB 66.5133
+5 kHz boxes 0 n=14 rejection_dB 66.9281
+5 kHz boxes 0 n=15 rejection_dB 67.2962
+5 kHz boxes 0 n=16 rejection_dB 67.6205
+5 kHz boxes 0 n=17 rejection_dB 67.9033
+5 kHz boxes 0 n=18 rejection_dB 68.1469
+5 kHz boxes 0 n=19 rejection_dB 68.3531
+5 kHz boxes 0 n=20 rejection_dB 68.5236
+5 kHz boxes 0 n=21 rejection_dB 68.6596
+5 kHz boxes 0 n=22 rejection_dB 68.7623
+5 kHz boxes 0 n=23 rejection_dB 68.8323
+5 kHz boxes 0 n=24 rejection_dB 68.8705
+5 kHz boxes 0 n=25 rejection_dB 68.8664
+5 kHz boxes 0 n=26 rejection_dB 68.8234
+5 kHz boxes 0 n=27 rejection_dB 68.7491
+5 kHz boxes 0 n=28 rejection_dB 68.6433
+5 kHz boxes 0 n=29 rejection_dB 68.5056
+worst 0 at 11.5325 MHz 59.6203 dB upper_dBc -42.1601
+5 kHz boxes 1 n=2 rejection_dB 60.001
+5 kHz boxes 1 n=3 rejection_dB 72.6964
+5 kHz boxes 1 n=4 rejection_dB 66.0324
+5 kHz boxes 1 n=5 rejection_dB 64.5667
+5 kHz boxes 1 n=6 rejection_dB 64.3475
+5 kHz boxes 1 n=7 rejection_dB 64.463
+5 kHz boxes 1 n=8 rejection_dB 64.757
+5 kHz boxes 1 n=9 rejection_dB 65.0959
+5 kHz boxes 1 n=10 rejection_dB 65.4209
+5 kHz boxes 1 n=11 rejection_dB 65.7047
+5 kHz boxes 1 n=12 rejection_dB 65.9339
+5 kHz boxes 1 n=13 rejection_dB 66.1012
+5 kHz boxes 1 n=14 rejection_dB 66.202
+worst 1 at 25.1225 MHz 60.001 dB upper_dBc -42.5408
+5 kHz boxes 2 n=2 rejection_dB 67.1012
+5 kHz boxes 2 n=3 rejection_dB 74.7185
+5 kHz boxes 2 n=4 rejection_dB 66.4107
+5 kHz boxes 2 n=5 rejection_dB 64.2869
+5 kHz boxes 2 n=6 rejection_dB 63.4764
+worst 2 at 180.197 MHz 63.4764 dB upper_dBc -46.0162
+2048 pole=0 divide=28.55 LOW +30 kHz H2 dBc -18.7956
+2048 pole=0 divide=57.1 LOW +30 kHz H2 dBc -18.6969
+2048 pole=8 divide=28.55 LOW +30 kHz H2 dBc -27.053
+2048 pole=8 divide=57.1 LOW +30 kHz H2 dBc -26.0799
+LO 0 min/max 0.373857 0.5366
+2048 band 0 H3 20.395 MHz combined timing and component upper single-path dBc -59.7256
+2048 band 0 H5 33.925 MHz nominal network upper single-path dBc -73.9375 peak coefficient corner duty/tr/tf/span/T/div/jitter 0.5 0 0 3.424 15 28.0027 0
+LO 1 min/max 0.373467 0.5366
+2048 band 1 H5 67.9 MHz combined timing and component upper single-path dBc -68.641
+2048 band 1 H5 67.9 MHz nominal network upper single-path dBc -81.0547 peak coefficient corner duty/tr/tf/span/T/div/jitter 0.5 0 0 3.424 15 28.0027 0
+LO 2 min/max 0.37128 0.5366
+2048 band 2 H5 148.6 MHz combined timing and component upper single-path dBc -69.5336
+2048 band 2 H5 148.6 MHz nominal network upper single-path dBc -84.3122 peak coefficient corner duty/tr/tf/span/T/div/jitter 0.5 0 0 3.424 15 28.0027 0
+4096 pole=0 divide=28.55 LOW +30 kHz H2 dBc -18.7953
+4096 pole=0 divide=57.1 LOW +30 kHz H2 dBc -18.6965
+4096 pole=8 divide=28.55 LOW +30 kHz H2 dBc -27.0524
+4096 pole=8 divide=57.1 LOW +30 kHz H2 dBc -26.0793
+LO 0 min/max 0.373857 0.5366
+4096 band 0 H3 20.395 MHz combined timing and component upper single-path dBc -59.725
+4096 band 0 H5 33.925 MHz nominal network upper single-path dBc -73.9369 peak coefficient corner duty/tr/tf/span/T/div/jitter 0.5 0 0 3.424 15 28.0027 0
+LO 1 min/max 0.373466 0.5366
+4096 band 1 H5 67.9 MHz combined timing and component upper single-path dBc -68.6417
+4096 band 1 H5 67.9 MHz nominal network upper single-path dBc -81.0555 peak coefficient corner duty/tr/tf/span/T/div/jitter 0.5 0 0 3.424 15 28.0027 0
+LO 2 min/max 0.37128 0.5366
+4096 band 2 H5 148.6 MHz combined timing and component upper single-path dBc -69.5336
+4096 band 2 H5 148.6 MHz nominal network upper single-path dBc -84.3122 peak coefficient corner duty/tr/tf/span/T/div/jitter 0.5 0 0 3.424 15 28.0027 0
+0 0.53 nominal/min/max dB 85.189 83.3841 87.0671 masks 5471 256672
+0 0.75 nominal/min/max dB 74.7692 72.75 76.8659 masks 5471 256672
+0 1 nominal/min/max dB 65.5532 63.3478 67.8454 masks 5471 256672
+0 1.35 nominal/min/max dB 55.212 52.8337 57.6937 masks 21855 240288
+0 1.5275 nominal/min/max dB 50.6863 48.2477 53.2378 masks 21855 240288
+0 1.705 nominal/min/max dB 46.4967 44.0115 49.1057 masks 21855 240288
+0 6.765 nominal/min/max dB 5.81784 5.24199 6.67215 masks 30 261033
+0 6.665 nominal/min/max dB 5.77299 5.21349 6.65543 masks 94 257745
+0 6.735 nominal/min/max dB 5.80257 5.23344 6.66173 masks 30 257745
+0 6.755 nominal/min/max dB 5.81257 5.23905 6.66525 masks 30 257745
+0 6.765 nominal/min/max dB 5.81784 5.24199 6.67215 masks 30 261033
+0 6.775 nominal/min/max dB 5.82328 5.24502 6.68643 masks 30 261033
+0 6.795 nominal/min/max dB 5.83472 5.25137 6.71577 masks 30 261033
+0 6.865 nominal/min/max dB 5.88063 5.27669 6.82635 masks 30 261033
+0 11.53 nominal/min/max dB 90.6032 72.3501 100.464 masks 151638 114665
+0 13.53 nominal/min/max dB 95.0935 80.1347 116.585 masks 151636 110506
+0 15.53 nominal/min/max dB 100.683 86.6322 118.732 masks 251221 10922
+1 0.53 nominal/min/max dB 83.9987 82.2836 85.7857 masks 5471 256672
+1 0.75 nominal/min/max dB 72.852 70.9651 74.8153 masks 5471 256672
+1 1 nominal/min/max dB 62.9728 60.9342 65.0969 masks 5471 256672
+1 1.35 nominal/min/max dB 52.1258 49.9505 54.4021 masks 5471 256672
+1 1.5275 nominal/min/max dB 47.5365 45.3196 49.8633 masks 5471 256672
+1 1.705 nominal/min/max dB 43.405 41.1619 45.7675 masks 5471 256672
+1 6.765 nominal/min/max dB 2.65645 2.36089 3.12605 masks 5470 256721
+1 13.46 nominal/min/max dB 2.13368 1.93576 2.67063 masks 4191 231850
+1 13.53 nominal/min/max dB 2.14043 1.94473 2.67808 masks 4191 231850
+1 13.55 nominal/min/max dB 2.14245 1.94737 2.68026 masks 4191 231850
+1 13.56 nominal/min/max dB 2.14347 1.9487 2.68135 masks 4191 231850
+1 13.57 nominal/min/max dB 2.14451 1.95004 2.68246 masks 4191 231850
+1 13.59 nominal/min/max dB 2.14661 1.95274 2.68495 masks 4191 170410
+1 13.66 nominal/min/max dB 2.15433 1.96246 2.7066 masks 4191 170410
+1 25.12 nominal/min/max dB 85.7412 64.3688 111.9 masks 21 262122
+1 27.12 nominal/min/max dB 103.076 81.1526 112.48 masks 151637 114666
+1 29.12 nominal/min/max dB 95.4645 80.8826 117.714 masks 151637 110506
+2 0.53 nominal/min/max dB 83.8925 82.197 85.6603 masks 5471 256672
+2 0.75 nominal/min/max dB 72.6541 70.8022 74.5828 masks 5471 256672
+2 1 nominal/min/max dB 62.6562 60.6699 64.7279 masks 5471 256672
+2 1.35 nominal/min/max dB 51.6457 49.5395 53.85 masks 5471 256672
+2 1.5275 nominal/min/max dB 46.9839 44.8391 49.2328 masks 5471 256672
+2 1.705 nominal/min/max dB 42.7902 40.6181 45.0725 masks 5471 240288
+2 6.765 nominal/min/max dB 2.07426 1.78577 2.4623 masks 5470 125681
+2 29.6 nominal/min/max dB 0.928423 0.802781 1.40679 masks 4191 35114
+2 29.67 nominal/min/max dB 0.926519 0.80399 1.40301 masks 4191 35114
+2 29.69 nominal/min/max dB 0.925997 0.804361 1.40193 masks 4191 35114
+2 29.7 nominal/min/max dB 0.92574 0.80455 1.40138 masks 4191 35114
+2 29.71 nominal/min/max dB 0.925485 0.804743 1.40084 masks 4191 35114
+2 29.73 nominal/min/max dB 0.924983 0.805136 1.39976 masks 4191 35114
+2 29.8 nominal/min/max dB 0.923308 0.806604 1.39595 masks 4191 35114
+2 57.4 nominal/min/max dB 100.247 71.6317 107.566 masks 21 163818
+2 59.4 nominal/min/max dB 119.242 83.8989 129.985 masks 99605 163818
+2 61.4 nominal/min/max dB 101.902 81.3656 126.862 masks 99605 162538
+0 r 0 rs 45 loss -0.439704 1.60513 flat 1.26166
+0 r 0 rs 55 loss 0.431281 2.85823 flat 1.26166
+0 r 1.1 rs 45 loss 4.75326 7.45343 flat 1.26166
+0 r 1.1 rs 55 loss 5.69244 8.22655 flat 1.26166
+0 r 1.3373 rs 45 loss 5.83097 8.73316 flat 1.26166
+0 r 1.3373 rs 55 loss 6.77693 9.52408 flat 1.26166
+band 0 loss -0.439704 9.52408 centre Vpk 1.06694
+1 r 0 rs 45 loss -0.437405 1.13093 flat 1.04633
+1 r 0 rs 55 loss 0.433708 2.32438 flat 1.04633
+1 r 1.1 rs 45 loss 1.4843 3.22823 flat 1.05325
+1 r 1.1 rs 55 loss 2.3697 4.23783 flat 1.05325
+1 r 1.4732 rs 45 loss 2.12837 3.93993 flat 1.0567
+1 r 1.4732 rs 55 loss 3.01873 4.91131 flat 1.0567
+band 1 loss -0.437405 4.91131 centre Vpk 0.818234
+2 r 0 rs 45 loss -0.426946 1.06854 flat 1.03325
+2 r 0 rs 55 loss 0.444634 2.23666 flat 1.0376
+2 r 1.1 rs 45 loss 0.35081 1.84567 flat 1.0376
+2 r 1.1 rs 55 loss 1.23227 2.97567 flat 1.0376
+2 r 1.796 rs 45 loss 0.837527 2.34402 flat 1.0376
+2 r 1.796 rs 55 loss 1.71698 3.46641 flat 1.0376
+band 2 loss -0.426946 3.46641 centre Vpk 0.753385
+rx 9890.0 ohm 33.21000000000001 pF
+tx 9889.960902801959 ohm 45.21000000000001 pF
+1.0 us -0.19798779981334358 3.4324020255694077 V 6.000357678694581e-05 uA fixed Is
+0.5 us -0.19798779981334358 3.4324020255694077 V 6.000357678694581e-05 uA fixed Is
+types, loads, pads 33 11 1243.0
+machine, RC subset, hand 11.2980 2.5091 5.2294
+setup, feeders, placement, board 1.942 6.754 1.98880 0.4
+total, excess 27.61220 2.61220
+with placement review and crystal X-rays 29.34220
+without proxy rows or their feeders or pads 25.02170

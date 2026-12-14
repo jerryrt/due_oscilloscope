@@ -1,76 +1,94 @@
-# Current readings and limitations
+# Remaining limits
 
-## Time and sampling
+A full run on circuit simulations has never finished: `run.py --estimate`
+projected 2,184 hours on two workers, leaving out two kinds of run that did not
+complete, the powered transmit ramp (incomplete transient) and PR-1's
+unpowered clamp probe (ngspice "time step too small"). No candidate design
+or hardware has been tested. Passing every check cannot establish that the
+suite is complete for arbitrary nonlinear models.
 
-* timing.txt times one stand-in deck per kind at 13.56 MHz. The model
-  uses 120 screens, one nominal, one joint vector on nine temperature
-  and rail pairs, and two refinements charged double per carrier.
-  That gives 134 equivalent transient cases per carrier. The 200
-  extra draws apply only to RX-4 and TX-4. For example PR-1 powered
-  ramps alone take 402 × two ports × two frequencies × four drive
-  states × four orders = 25,728 equivalent runs, 11.81 projected hours.
-* The 10, 10 and 5 ns steps give a 4/3 multiplier on the middle carrier
-  for RF work. TX at ±10, 30 and 100 kHz and inactive spectra use 2 ns
-  throughout to reach 200 MHz. Projections sum CPU seconds times counts,
-  divide by 3600, reserve 5/134 serial (1/130 for TX-4), and divide the
-  remainder by eight. This conservatively charges refinements serially
-  although distinct repeats can overlap. 161.02 CPU hours become 25.38
-  wall hours. Substituting elapsed seconds gives 39.16 hours. Both are
-  estimates. Timing included two ADC exports since removed from TX.
-  TX calibration budgets one finite difference Jacobian. More iterations,
-  extra worst vectors, slow models, memory pressure, DSP, fallback,
-  incomplete worker occupancy and cache eviction can change these totals.
-* Cases run concurrently within one limit. Screens finish before combined
-  vectors, then random draws. Shared scalar caches cover both windows of
-  gains, full-scale distortion, blocker excursions, image fits, AM fits,
-  TX lines, inactive power and current. Noise power is independent of
-  referral gains. The short no-overload RX-7 reference starts directly
-  on the wanted tone and is reused across blocker signs. Distinct
-  limits still pick their own adverse vectors. Duplicate concurrent
-  cache misses are possible. Long tests use an estimated incremental
-  cost order. LK-1 is last because it cannot return a sampled verdict.
-* Steady windows start at 1 ms and last 200 µs each, 1 ms for AM,
-  inactive spectra and low TX offsets. Transients request reltol 0.002.
-  Nominal and worst cases repeat at half step. A verdict change
-  withholds completion. No claim of maximal step, optimal tolerance
-  or complete convergence. Finite grids can miss peaks and aliases.
+## Numerical limits
 
-## Signal choices
+* A transient result uses two solver densities crossed with two record lengths.
+  The spread test is empirical. Agreement can miss shared bias, oscillation
+  slower than both records, close unknown lines, transients outside the
+  specified interval or dynamics absent from the deck. An unresolved result
+  is `not run`. Timing limits and solver failures can also leave incomplete
+  campaigns. Read the error and completed flags, including for quick runs.
+* Initial steps account for carrier frequency, declared sine and pulse
+  sources, simple expanded behavioural oscillators and measured bandwidth.
+  PWL knots and ADC apertures are solver breakpoints. This does not infer a
+  strict bandwidth from an arbitrary device equation. Nonlinear edges,
+  autonomous oscillators and component models need independent review.
+  The fixed-duration recovery and protection traces keep their specified
+  endpoints while the steady gain or correction references can lengthen.
+  Recovery scans every grid start. Current integration assumes linear
+  interpolation between native solver points, including current reversals.
+* TX uses coherent rectangular Fourier coefficients and joint fits near
+  explicit off-grid neighbours. A padded Blackman search estimates the
+  strongest line around each harmonic. Explicit edge frequencies can be
+  separated before classification. The unknown residual in TX-8 uses a
+  normalized windowed periodogram and an edge uncertainty check. Neither
+  technique can identify an arbitrary number of unrelated, unresolved
+  tones. The before/after modulation check keeps autonomous power from
+  serving as the wanted signal. The host null is a local projected solve.
+  There is no guarantee of a global minimum. The independent 0.255 ns
+  calibration of the 0.9 V fixture passed both windows. Its split driver
+  uses the known mixer sign checked against the raw sidebands.
+  The combined legal and bias jobs need more than 1,800 seconds a case.
+* TX-4 and RX-4 use expanded ngspice networks. The pole calculation supports
+  linear R, L, C, independent sources and linear E and G sources. A purely
+  algebraic bench can also have behavioural sources and capacitors between
+  stiff nodes. Unsupported dynamics, singular systems or inadequately
+  resolved modes can withhold a result. Pole conditioning and nested
+  numerical refinement are checks, not a mathematical bound for every
+  possible circuit. The AC boundary snaps four floating-point spacings.
+  A reviewer still has to validate the noise sources and their strengths.
+* Very fine transients, especially PR-1 and low-offset TX, can require
+  substantial memory and scratch space. Reduce SDR_WORKERS for the
+  available machine. Per-invocation timeouts are configurable. The old
+  timing projection was made with different steps and fewer conditions.
+  The revised proxy remains an estimate and does not model memory pressure.
 
-* RX-10 batches the 19 equally spaced offsets separately by sign, since
-  opposite offsets coincide at a real pin. RX-8 batches five AM tones.
-  Series sine sources use quadratic phases and 1/√N per-tone scaling.
-  FFT bins are coherent. RX-10 checks the three screen frequencies
-  and the apparent worst against singles. RX-8 checks its apparent
-  worst. Clipping or disagreement beyond 0.1% triggers singles.
-  Near-limit points (0.05 dB or 0.0002 in AM ratio), references and
-  midpoints use singles. These are numerical guards. Undetected
-  intermodulation elsewhere remains possible. RX-10 fractional-cycle
-  singles fit DC, cosine and sine. All level-sensitive, distortion,
-  recovery, blocker and TX tests retain single stimuli.
-* Neighbours are in range only. An endpoint repeats in the score vector
-  for an absent neighbour. Midpoints follow the worst per sign across
-  pins independently per window and step. RX-9 restarts seed 3 per filter.
-  Drift signs reverse at 15 °C. The models README is repeated in full.
-* RX-3 calibrates at +f with a conjugate real-filter response for −f.
-  Singular calibration is not run. A fixed design-wide RX orientation
-  check is missing. TX sense and common biases use +30 kHz. Local
-  bounded Q fitting may reduce amplitude for headroom. Global optimum
-  and the acceptability of this reduction remain open.
-* V5 averages startup too. PR-1 uses both independent ramp orders and
-  separate disconnected voltage and diode runs. Driven zero differs
-  from disconnected. Off intervals during powered transitions and
-  unusual control networks need review. Clamp current is a sliding
-  100 µs sum on the linearized grid.
-* LK-1 has its own 30 kHz screens. It lacks all-campaign worst-unit
-  aggregation, validated third harmonic synthesis and refinement.
-  It stays not run. Noise sources, header wiring, AREF, 3V3, pin
-  impedances, clock ratings, stock and prices need external review.
+## Interpretations and manual checks
 
-
-## Evidence boundary
-
-coverage.md separates circuit pass/fail screens from analytic proofs.
-The broken TX spectrum fixture was stopped during its iterative solve.
-LK-1 has only a clean decoder run. Neither a full transient sign-off
-nor a 12-hour completion has been demonstrated.
+* The owner has left individual screens, discrete ranges, the gain-plus-
+  tuning reading of RX-1 and the two link pairs open. The interface samples
+  cannot demonstrate all interactions or a continuous range. RX-9 restarts
+  seed 3 for each filter and tries both receive gains. Sweeps add the
+  adjacent in-range midpoints of the worst point. Ties can change which
+  neighbouring points are selected. V5 and powered TX protection include
+  both signs of all TX-6 grid points and possible midpoints, with correction.
+  This extension of the operating stimuli is a suite interpretation.
+* PR-1 tries each port at the carrier and 10 kHz above it at +10 dBm.
+  Other frequencies, powers and slower faults remain outside that procedure.
+  The Due ramp generator supports grounded voltage sources upstream of
+  passive components. It checks the imposed voltages and rail envelopes.
+  An imposed zero and a disconnected Due are different states with separate
+  simulations. Unsupported drive decks require review.
+* Header directions are relative to the Due. A reviewer must check the
+  clock fan-out, source list, ratings and pages against the circuit and
+  datasheets. The clock attestation is only a record of that review. Simple
+  firmware source rates are cross-checked in code. The synthesizer step,
+  source impedance, 3V3 and AREF, stock, prices, fees and model parameters
+  still require independent review. If a permitted price discrepancy
+  changes which side of USD 25 the board occupies, the suite waits for
+  reconciliation. The owner has not chosen which quote takes precedence.
+* A trusted delivery has deterministic drive output and self-contained
+  models. The parameter override handles unambiguous .param assignments
+  and continuations. Hidden redefinitions in includes, subcircuit overrides
+  and declared but unused values need inspection.
+* LK-1 is a memoryless complex envelope model. It ranks gain by absolute
+  log deviation and chooses each image and third by magnitude with its own
+  phase. The winners need not describe one realizable board. Attenuation is
+  set before adding white noise. The 30 kHz correction also applies to the
+  third. Broadband dispersion, general compression, jitter and multipath
+  are outside the model. A seeded payload does not establish an error
+  probability. Standalone execution rebuilds the same transient dependencies
+  and high-gain RX-4 draws. Missing dependencies block acceptance.
+  The full RF and envelope instrument validation passed.
+  LK-1 with circuit transients for every prerequisite
+  remains open.
+* Journal reuse assumes one runner per destination, immutable input and
+  unchanged external dependencies. A partial case can repeat unfinished
+  work. A new selection replaces results.json and retains the journal.

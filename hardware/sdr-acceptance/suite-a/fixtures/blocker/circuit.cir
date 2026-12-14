@@ -1,0 +1,22 @@
+.subckt sdr RF_RX RF_TX FILT A1 A0 DAC0 DAC1 V5 GND TXEN GAIN jumper=0
+Rin RF_RX GND 50
+Rsup V5 GND 1k
+
+Vspur spur GND sin(0 .14 10k 0 0 90)
+Vspurq spurq GND sin(0 .14 10k)
+Bi ni GND V=2*V(RF_RX)*cos(2*pi*fc*time)*(V(GAIN)>1.65 ? 1000 : 21)
+Bq nq GND V=-2*V(RF_RX)*sin(2*pi*fc*time)*(V(GAIN)>1.65 ? 1000 : 21)
+Ri ni mi 1k
+Ci mi GND 3.98n
+Eq z GND mq GND 1
+Ei y GND mi GND 1
+Rq nq mq 1k
+Cq mq GND 3.98n
+Ri2 y ii 1k
+Ci2 ii GND 3.98n
+Rq2 z qq 1k
+Cq2 qq GND 3.98n
+Bo A1 GND V=1.65+V(ii)+V(spur)
+Bp A0 GND V=1.65+V(qq)+V(spurq)
+
+.ends sdr

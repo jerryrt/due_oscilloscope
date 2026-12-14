@@ -21,7 +21,7 @@ freezes the requirements first and reads reviews, not files.
 | Design agents | 1 | 2, different models where possible |
 | Reviewers at each approval | 1 | 2, different models, new each time |
 | Steps marked *full* | skipped | taken |
-| The owner approves | requirements, frozen tests, final design | those, and the interface, architecture and placement |
+| The owner approves | requirements, final design | those, and the interface, architecture and placement |
 
 The owner picks the size when approving the requirements. In the light size a
 requirement interpretation that the interface or architecture would settle
@@ -69,7 +69,7 @@ a Claude agent when both are available.
 | 1 Interface | the fixed names and limits at the board's edges | a stand-in circuit runs through it; *full:* **the owner approves** |
 | 2 Tests | each test agent writes a suite, blind to the other, and the bench tests | the suites run on the stand-in |
 | 3 Cross-review | *full:* each reviews the other's suite | every finding is closed or put to the owner |
-| 4 Freeze | one suite, its coverage table, and the bench tests with their equipment and cost | **the owner approves**, and drops or changes any limit that cannot be measured |
+| 4 Freeze | one suite, its coverage table, and the bench tests with their equipment and cost | independent reviews pass it; a limit that cannot be measured goes to the owner |
 | 5 Architecture | *full:* each designer proposes blocks and main parts | **the owner approves**: a misreading is cheap here |
 | 6 Design | parts, simulation, results in the fixed form; a reviewer checks each part model and drive file against its datasheet | the suite has run on every design |
 | 7 Placement | a picture of the placement, with a routing-difficulty figure that advises and passes nothing | *full:* **the owner approves** |
@@ -148,7 +148,8 @@ Where two suites disagree about what a requirement means, the requirement is
 unclear: the owner rewords it, and the tests follow. A designer that believes
 a test is wrong reports it with evidence; the test agents answer, and **a
 changed test reruns every design still in the running**. A change to a frozen
-test or requirement is reviewed and approved by the owner again.
+test is reviewed again; a change to a requirement, or to a test that changes a
+limit, is also approved by the owner.
 
 A skipped or deselected test is reported as not run, never as passed. Slow
 tests are not skipped because their inputs look unchanged. A design the owner

@@ -48,6 +48,6 @@ with tempfile.TemporaryDirectory(dir=ROOT) as folder:
     assert offsets[-2:]==[12500,17500]
     for peak in (90,110):
         current=np.zeros((2,200))
-        current[:,50:150]=peak*1e-6/2
+        current[:,50:151]=peak*1e-6/2
         assert np.isclose(peak_current(current,1000),peak)
     print('Sampler, midpoint and sliding-current proofs passed')

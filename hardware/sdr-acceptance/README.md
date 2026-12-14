@@ -1,18 +1,14 @@
-# Acceptance tests for the SDR shield - unfinished, not frozen
+# Acceptance tests for the SDR shield: not frozen
 
-No design may be worked against these yet. Two suites were written blind
-to each other from [the requirements](../../docs/sdr-requirements.md) and
-[the interface](../../docs/sdr-interface.md), then reviewed. Two fresh
-reviewers found that neither can be frozen:
-[one](reviews/2026-12-13-codex.md), [the other](reviews/2026-12-13-claude.md).
+A design must pass the frozen suite before anything is ordered. No design has
+been run through this one.
 
 | Directory | Is |
 |---|---|
 | `stand-in/` | a circuit that meets no requirement, for running a suite |
-| `suite-a/` | the better base, by both reviews |
-| `suite-b/` | the second suite |
-| `reviews/` | the two independent reviews |
+| `suite-a/` | [the suite in use](suite-a/README.md) |
+| `suite-b/` | a second suite, not maintained |
+| `reviews/` | the independent reviews, by date |
 
-Not done in either: a full run, a validated link test, and a full
-worst-case proof for most limits. A full run is projected at 25 to 250
-hours.
+What stands between it and a freeze: a full run on circuit simulations is
+projected at over 2,000 hours, and [its limits](suite-a/problems.md).

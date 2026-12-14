@@ -1,0 +1,14 @@
+.subckt sdr_noise RF_RX A1 A0 V5 GND TXEN GAIN jumper=0
+Rin RF_RX GND 50
+En n GND RF_RX GND 1000
+R1 n x 1k
+C1 x GND 318p
+E2 y GND x GND 1
+R2 y z 1k
+C2 z GND 318p
+Rnoise GND l 8
+Lnoise l t 0.024322837884691067
+Cnoise t GND 1p
+E3 A1 z t GND 100
+E4 A0 GND z GND 1
+.ends sdr_noise

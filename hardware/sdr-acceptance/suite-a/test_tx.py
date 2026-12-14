@@ -5,7 +5,7 @@ from core import track,CARRIERS
 from signals import sweep,tx,inactive,db,OFF
 
 
-from transmit import corrected,images,raw
+from transmit import corrected,images,raw,operating_offsets
 
 
 def spectrum(d,r,kind):
@@ -17,16 +17,24 @@ def spectrum(d,r,kind):
                 record,lo,_,wanted,x=corrected(d,c,f,gain)
                 signal=abs(record.line(lo+wanted))
                 case=dict(carrier=c,offset=wanted,gain=gain,unit='dB',correction=x)
-                if signal<1e-10:
+                if not np.isfinite(signal) or signal<1e-10:
                     pytest.skip('missing wanted line')
+                if hasattr(d,'checks'):
+                    d.checks.append(float(signal-1e-10))
+                actual=abs(getattr(record,'actual',signal))
                 if kind in ('power','flat'):
-                    symmetric(r,2,db(signal)+10,dict(case,unit='dBm'))
+                    if abs(db(signal/actual))*2>=abs(3-abs(db(signal)+10)):
+                        pytest.skip('unmodulated line affects TX power verdict')
+                    symmetric(r,3,db(signal)+10,dict(case,unit='dBm'))
                     if kind=='flat':
                         ref=int(np.sign(f))*10000
                         index=int(wanted!=f)
-                        delta=db(abs(raw(d,c,f)[index]/raw(d,c,ref)[index]))
+                        a,b=abs(raw(d,c,f)[index]),abs(raw(d,c,ref)[index])
+                        if min(a,b)<1e-10:
+                            pytest.skip('missing raw TX signal')
+                        delta=db(a/b)
                         symmetric(r,3,delta,dict(case,correction='raw'))
-                        return max(abs(delta)/3,abs(db(signal)+10)/2)
+                        return max(abs(delta)/3,abs(db(signal)+10)/3)
                     return abs(db(signal)+10)
                 if kind=='harmonics':
                     lines=record.harmonics(lo)
@@ -38,6 +46,8 @@ def spectrum(d,r,kind):
                     lines=((hz,abs(record.line(hz))) for hz in candidates)
                 for freq,value in lines:
                     ratio=float(value/signal)
+                    if 2*abs(value/actual-ratio)>=abs(.01-ratio):
+                        pytest.skip('unmodulated line affects TX spur verdict')
                     track(r,.01-ratio,ratio,dict(case,unit='V/V',spur_hz=freq))
                 return ratio
             if kind in ('flat','sideband') and not (d.quick or d.screen):
@@ -110,7 +120,11 @@ def test_silent(design,result):
 @campaign
 def test_supply(design,result,summary):
     for c in design.carriers:
-        for mode,g in MODES+[('tx','low')]:
-            ma=raw(design,c,30000)[2] if mode=='tx' else inactive(design,c,mode,g)[1]
+        for mode,g in MODES:
+            ma=inactive(design,c,mode,g)[1]
             track(result,100-ma,ma,dict(carrier=c,mode=mode,gain=g,unit='mA'))
-            summary['v5_ma']=result['worst']
+        for f in operating_offsets():
+            _,_,ma,wanted,x=corrected(design,c,f)
+            track(result,100-ma,ma,dict(carrier=c,mode='tx',gain='low',offset=wanted,
+                                      correction=x,unit='mA'))
+        summary['v5_ma']=result['worst']

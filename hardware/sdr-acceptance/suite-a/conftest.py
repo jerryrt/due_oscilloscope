@@ -27,7 +27,10 @@ def design(request):
         request.config.results['interface']['error']=str(e)
         request.config.results['interface']['status']='fail'
         pytest.exit(str(e),returncode=2)
+    from core import CARRIERS
+    request.config.results['operating_filters']={str(c):d.operating_filter(c) for c in CARRIERS}
     d.quick=request.config.quick
+    request.config.journal=getattr(d,'journal',None)
     request.config.results['typical_only']=(d.path/'models/README.md').read_text()
     return d
 
@@ -65,12 +68,6 @@ def pytest_collection_modifyitems(config, items):
     checkpoint(config)
 
 
-def pytest_runtest_setup(item):
-    import core,time
-    if time.monotonic()>=core.DEADLINE:
-        pytest.exit('12 hour budget exhausted',returncode=2)
-
-
 @pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_makereport(item,call):
     report=(yield).get_result()
@@ -95,6 +92,9 @@ def pytest_sessionfinish(session,exitstatus):
 
 def checkpoint(config):
     data=config.results
+    journal=getattr(config,'journal',None)
+    if journal:
+        data['restart']=dict(fingerprint=journal.identity,reused=journal.hits,saved=journal.writes)
     for key in IDS+['interface']:
         e=data[key]
         for t in e['tests']:

@@ -1,0 +1,3 @@
+net,due_pin,header_pad,direction
+TXEN,D22,unused-stand-in,out
+GAIN,D23,unused-stand-in,out

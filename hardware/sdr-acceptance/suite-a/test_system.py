@@ -1,4 +1,5 @@
-from core import campaign
+from core import campaign,resolution
+from journal import cached
 from ramp import sequence
 import itertools
 import numpy as np
@@ -8,10 +9,41 @@ from signals import transient,rf_step
 from test_rx import GAINS,noise,response,wave
 
 
-def peak_current(data,step):
-    n=round(100000/step)
-    charge=np.cumsum(np.r_[0.,abs(data).sum(axis=0)])
-    return float(np.max(charge[n:]-charge[:-n])*1e6/n)
+def peak_current(data,t):
+    """Largest sliding 100 us mean of the piecewise linear absolute currents."""
+    if np.ndim(t)==0:
+        t=np.arange(data.shape[1])*t*1e-9
+    width=100e-6
+    if t[-1]-t[0]<width or np.any(np.diff(t)<=0):
+        raise ValueError("invalid current trace")
+    if len(t)>2000000 and t[-1]-t[0]>3*width:
+        # Overlap by a full window plus its bracketing knots. This keeps
+        # temporary arrays local even for tens of millions of solver steps.
+        mid=len(t)//2
+        left=t.searchsorted(t[mid]-width)-1
+        right=t.searchsorted(t[mid]+width)+1
+        if left>0 and right<len(t):
+            return max(peak_current(data[:,:right],t[:right]),
+                       peak_current(data[:,left:],t[left:]))
+    # Insert zeroes before taking magnitudes, even when a step spans a reversal.
+    breaks=[t]
+    for row in data:
+        idx=np.flatnonzero(row[1:]*row[:-1]<0)
+        if len(idx):
+            breaks.append(t[idx]-row[idx]*(t[idx+1]-t[idx])/(row[idx+1]-row[idx]))
+    grid=np.unique(np.concatenate(breaks)) if len(breaks)>1 else t
+    y=sum(abs(np.interp(grid,t,row)) for row in data)
+    q=np.r_[0.,np.cumsum((y[1:]+y[:-1])*.5*np.diff(grid))]
+    def integral(x):
+        i=np.maximum(0,grid.searchsorted(x)-1)
+        return q[i]+.5*(x-grid[i])*(y[i]+np.interp(x,grid,y))
+    # Between knots the derivative is linear. Test its interior maxima too.
+    start=np.union1d(grid[grid<=t[-1]-width],grid[grid>=t[0]+width]-width)
+    slope=np.interp(start+width,grid,y)-np.interp(start,grid,y)
+    idx=np.flatnonzero((slope[:-1]>0)&(slope[1:]<0))
+    extra=start[idx]+(start[idx+1]-start[idx])*slope[idx]/(slope[idx]-slope[idx+1])
+    x=np.sort(np.r_[start,extra])
+    return float(np.max(integral(x+width)-integral(x))*1e6/width)
 
 
 @pytest.mark.long
@@ -19,12 +51,14 @@ def peak_current(data,step):
 @campaign
 def test_protection(design,result):
     import re
-    from signals import hold,dac
+    from signals import hold
+    from transmit import correction,operating_offsets,powered_drive
     analog=['A0','A1','DAC0','DAC1']
     pins=analog+design.controls
     ports=['RF_RX','RF_TX'][:design.config['antenna_ports']]
     corner=dict(design.corner,external=True)
     v5=corner['supply']
+    amplitude=design.config['tx_amplitude_v']
     loads=[f'Rpin{n} {p} 0 1meg' for n,p in enumerate(pins)]
     diodes=['.model dcl D(IS=1e-14)']
     for n,p in enumerate(pins):
@@ -33,158 +67,70 @@ def test_protection(design,result):
     volts=' '.join(f'v({p.lower()})' for p in analog)
     modes=[('rx','low'),('rx','high'),('reset','low'),('tx','low')]
     for c in design.carriers:
-        jumper=re.search(r'(?im)^\s*\.param\s+jumper\s*=.*',design.drive('rx',c,'low'))[0]
+        config=re.sub(r'\n[ \t]*\+',' ',design.drive('rx',c,'low'))
+        jumper='\n'.join(re.findall(r'(?im)^\s*\.param\s+.*',config))
         for port in ports:
             for f in (c,c+10000):
                 src=[f'Vrf src 0 SIN(0 2 {f})',f'Rsrc src {port} 50']
                 src.extend(f'Rload {p} 0 50' for p in ports if p!=port)
                 case=dict(carrier=c,hz=f,port=port)
                 def voltage(drive,duration,**info):
-                    data=transient(design,drive,'\n'.join(src+loads),volts,0,duration,rf_step(c),corner)[1:]
-                    for p,x in zip(analog,data):
+                    def extrema():
+                        text=drive
+                        if 'mode' in info:
+                            if 'correction' in info:
+                                text+='\n'+powered_drive(amplitude,info['drive_hz'],info['correction'])
+                            text=sequence(text,targets,v5,info['shield_first'],info['shield_off_first'])
+                        data=transient(design,text,'\n'.join(src+loads),volts,0,duration,rf_step(c),corner)[1:]
+                        return [(x.min(),x.max()) for x in data]
+                    # Key the waveform by all of its generating inputs,
+                    # including correction and rail order. Rebuild long PWL
+                    # decks only for missing records.
+                    token=[corner,drive,src,duration,info,amplitude,resolution(design.refinement)[0]]
+                    values=cached(design,'protection V',token,extrema)
+                    for p,(low,high) in zip(analog,values):
                         loc=dict(case,pin=p,unit='V',**info)
-                        track(result,(x.min()+.2)/3.65,x.min(),loc)
-                        track(result,(3.45-x.max())/3.65,x.max(),loc)
+                        track(result,(low+.2)/3.65,low,loc)
+                        track(result,(3.45-high)/3.65,high,loc)
 
-                off=jumper+f'\nVrail V5 0 PWL(0 0 100u 0 1100u {v5} 1200u {v5} 2200u 0 2300u 0)'
-                voltage(off,2300,due=False)
-                data=transient(design,off,'\n'.join(src+diodes),currents,0,2300,rf_step(c),corner)
-                ua=peak_current(data[1:],rf_step(c)/design.refinement)
+                off=jumper+f'\nVrail V5 0 PWL(0 0 1m 0 2m {v5} 3m {v5} 4m 0 5m 0)'
+                voltage(off,5000,due=False)
+                def injection():
+                    data=transient(design,off,'\n'.join(src+diodes),currents,0,5000,rf_step(c),corner)
+                    return peak_current(data[1:],data[0])
+                ua=cached(design,'protection I',[corner,off,src,resolution(design.refinement)[0]],injection)
                 track(result,1-ua/100,ua,dict(case,due=False,unit='uA'))
-                del data
                 for mode,g in modes:
                     drive=design.drive(mode,c,g)
                     targets=pins.copy()
                     if mode=='reset':
+                        from reset import check_reset
+                        if not check_reset(drive,design.controls):
+                            pytest.skip('unverified reset network')
                         drive+='\nVreset pull 0 3.3\nR0bench DAC0 pull 100k\nR1bench DAC1 pull 100k'
                         targets.extend(re.findall(r'(?im)^v\S+\s+(\S+)',drive))
-                    elif mode=='tx':
-                        drive+='\n'+dac(design.config['tx_amplitude_v'],30000,stop=5000)
-                    else:
+                    elif mode!='tx':
                         drive+='\n'+hold(drive)
-                    for first,early in itertools.product((False,True),repeat=2):
-                        voltage(sequence(drive,targets,v5,first,early),5000,mode=mode,gain=g,
-                                shield_first=first,shield_off_first=early)
-                        if design.quick:
-                            return
+                    for offset in operating_offsets() if mode=='tx' else (None,):
+                        setting={}
+                        if offset is not None:
+                            wanted,x=correction(design,c,offset)
+                            setting=dict(offset=wanted,drive_hz=offset,correction=x)
+                        for first,early in itertools.product((False,True),repeat=2):
+                            voltage(drive,5000,mode=mode,gain=g,
+                                    shield_first=first,shield_off_first=early,**setting)
+                            if design.quick:
+                                return
 
 
-def complex_noise(floor,gain):
-    return np.sqrt(100*10**((floor+13-30)/10))*gain
-
-
-def pulse():
-    t=np.arange(-20,21)/5
-    b=.35
-    y=np.empty_like(t)
-    u=t[t!=0]
-    y[t!=0]=(np.sin(np.pi*u*(1-b))+4*b*u*np.cos(np.pi*u*(1+b)))/(np.pi*u*(1-(4*b*u)**2))
-    y[20]=1+b*(4/np.pi-1)
-    return y/np.linalg.norm(y)
-
-
-def link(c,ppm,noise_v,image,distortion):
-    bits=np.random.default_rng(1).integers(2,size=(26000,4))
-    gray=np.array([-3,-1,3,1])
-    def axis(k):
-        return gray[2*bits[:,k]+bits[:,k+1]]
-    symbols=axis(0)+1j*axis(2)
-    h=pulse()
-    raw=np.zeros(len(symbols)*5,complex)
-    raw[::5]=symbols
-    x=np.convolve(raw,h,'same')
-    x+=image*x.conj()+distortion*x*abs(x)**2/np.max(abs(x))**2
-    x*=.8/max(abs(x.real).max(),abs(x.imag).max())
-    t=np.arange(len(x),dtype=float)
-    y=np.interp(t*(1+ppm*1e-6),t,x)*np.exp(2j*np.pi*c*ppm*1e-6*t/5e5)
-    rng=np.random.default_rng(2)
-    y+=noise_v*(rng.normal(size=len(x))+1j*rng.normal(size=len(x)))/np.sqrt(2)
-    y-=y.mean()
-    pre=5000
-    corr=np.fft.fft(y[:pre]*x_reference(raw,h,pre).conj(),65536)
-    freq=np.fft.fftfreq(len(corr))[np.argmax(abs(corr))]
-    z=np.convolve(y*np.exp(-2j*np.pi*freq*t),h,'same')
-    out=[]
-    pilot=symbols[:1000]
-    gain=np.vdot(pilot,z[:pre:5])/np.vdot(pilot,pilot)
-    pos=0.
-    def interpolate(p):
-        p=min(len(z)-1,max(0.,p))
-        i=int(p)
-        return z[i]+(p-i)*(z[min(i+1,len(z)-1)]-z[i])
-    for n in range(len(symbols)):
-        v=interpolate(pos)/gain
-        def nearest(w):
-            return np.argmin(abs(gray-w))
-        a,b=nearest(v.real),nearest(v.imag)
-        decision=pilot[n] if n<1000 else gray[a]+1j*gray[b]
-        gain*=1+.1*(v/decision-1)
-        slope=(interpolate(pos+1)-interpolate(pos-1))/gain
-        pos+=5+.01*((decision-v)*slope.conjugate()).real
-        out.append([a//2,a%2,b//2,b%2])
-    return int(np.count_nonzero(bits[1000:]!=np.array(out[1000:])))
-
-
-def x_reference(raw,h,n):
-    return np.convolve(raw[:n],h,'same')
-
-
-def model(unit,c,g):
-    from transmit import corrected
-    floor=max(noise(unit,c,g))
-    record,carrier,_,f,_=corrected(unit,c,30000)
-    power=abs(record.line(carrier+f))
-    a,b=response(unit,c,g,f)
-    ac,bc=response(unit.cal,c,g,abs(f))
-    if abs(bc)<1e-9 or power<1e-9:
-        pytest.skip('singular link')
-    k=ac/bc
-    if f<0:
-        k=-k.conjugate()
-    gain=abs(a+k*b)/2
-    if gain<1e-9:
-        pytest.skip('singular corrected link')
-    drive=.8/max(abs(a),abs(b))
-    t,i,q=wave(unit,c,g,f,drive)
-    from signals import unclipped
-    unclipped(np.array([i,q]))
-    third=abs(np.mean((i+k*q)*np.exp(-2j*np.pi*3*f*t)))/(gain*drive)
-    return dict(tx_peak=power,rx_gain=gain,noise_dbm=floor,
-                tx_image=abs(record.line(carrier-f))/power,rx_image=abs(a-k*b)/(2*gain),
-                tx_third=abs(record.line(carrier+3*f))/power,rx_third=third)
+from link_model import campaign as link_campaign,complex_noise,link,model,pulse
 
 
 @pytest.mark.long
 @pytest.mark.limit('LK-1',partial=True)
 def test_link(design,result):
-    from core import instance
     for c in (CARRIERS[:1] if design.quick else CARRIERS):
         for g in GAINS:
-            cases=[]
-            def measure(corner):
-                unit=instance(design,c,corner['supply'],corner['temp'],tuple(corner['params'].items()),
-                              tuple(corner['at25'].items()),1)
-                unit.random_gain=None
-                unit.minima={}
-                row=model(unit,c,g)
-                cases.append(row)
-                return [-abs(np.log(row['tx_peak']/.316227766)),
-                        -abs(np.log(row['rx_gain'])-np.log(10)*(1.5 if g=='low' else 3)),
-                        -row['noise_dbm'],-row['tx_image'],-row['rx_image'],-row['tx_third'],-row['rx_third']]
-            design.sample(c,measure)
-            worst={k:max(row[k] for row in cases) for k in cases[0]}
-            for k,target in [('tx_peak',np.sqrt(.1)),('rx_gain',10**(1.5 if g=='low' else 3))]:
-                worst[k]=max((row[k] for row in cases),key=lambda x:abs(np.log(x/target)))
-            pairs=[('nominal',cases[0])]
-            if not design.quick:
-                pairs.append(('worst',worst))
-            for label,row in pairs:
-                rms=complex_noise(row['noise_dbm'],row['rx_gain'])
-                image=row['tx_image']+row['rx_image']
-                distortion=row['tx_third']+row['rx_third']
-                for x,y in itertools.product((-30,30),repeat=2):
-                    errors=link(c,x-y,rms,image,distortion)
-                    track(result,-errors,errors,dict(carrier=c,gain=g,pair=label,tx_ppm=x,rx_ppm=y,
-                          **row,unit='bits'))
-    # Worst-pair synthesis and the third-order model still need validation.
+            link_campaign(design,result,c,g)
+    result['completed']=not design.quick
     assert result['margin']>=0,result

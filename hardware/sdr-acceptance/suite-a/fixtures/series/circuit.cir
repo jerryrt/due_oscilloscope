@@ -1,0 +1,7 @@
+.subckt sdr RF_RX RF_TX FILT A1 A0 DAC0 DAC1 V5 GND TXEN GAIN jumper=0
+Rin RF_RX GND 50
+Rsup V5 GND 1k
+Rpd TXEN GND 10k
+Ba A1 GND V=(V(TXEN)>1 && V(TXEN)<2 ? .8 : 0)*V(V5)
+Ra A0 GND 10k
+.ends sdr
