@@ -8,6 +8,7 @@
 #include "fw_version.h"
 #include "frame.h"
 #include "console_out.h"
+#include "sof_hz.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -181,7 +182,7 @@ static void ctl_fill_sof(ctl_heartbeat_t *hb)
 	 * clock. A restart is not a reason to refuse: the CURRENT span is
 	 * clean, only a span too short to measure or no reference at all is.
 	 */
-	if (!ok || frames < CTL_SOF_MIN_FRAMES || dev_us == 0u)
+	if (!ok || dev_us < CTL_SOF_MIN_FRAMES * 1000ull)
 		return;
 
 	/*
@@ -200,12 +201,8 @@ static void ctl_fill_sof(ctl_heartbeat_t *hb)
 		uint64_t age = dev_us - last_calc_us;
 
 		if (cached_hz == 0u || age >= CTL_SOF_CALC_INTERVAL_US) {
-			/* SOF is 1 kHz, so `frames` milliseconds of real time
-			 * have passed while the device counted `dev_us` of its
-			 * own microseconds. */
-			cached_hz = (uint32_t)(((uint64_t)ctl_port_mck_hz() *
-			                        dev_us) /
-			                       ((uint64_t)frames * 1000u));
+			cached_hz = sof_mck_hz(ctl_port_mck_hz(), frames,
+			                       dev_us);
 			last_calc_us = dev_us;
 		}
 		hb->mck_meas_hz = cached_hz;

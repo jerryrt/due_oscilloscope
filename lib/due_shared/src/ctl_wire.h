@@ -227,7 +227,7 @@ typedef struct __attribute__((packed)) {
 	 * already the one frame the device sends unasked. A host that wants
 	 * MCK differences two beats -
 	 *
-	 *     mck = (d_sof_frames * 1000 * mck_nominal) / d_sof_dev_us
+	 *     mck = (d_sof_dev_us * mck_nominal) / (d_sof_frames * 1000)
 	 *
 	 * with mck_nominal from the identity line - and needs no clock of
 	 * its own anywhere in it, the advantage over timing a run from the
@@ -244,7 +244,7 @@ typedef struct __attribute__((packed)) {
 	 * FNUM's 2.048 s wrap - non-zero means sof_frames is a LOWER BOUND
 	 * and no frequency may be computed from it.
 	 */
-	uint32_t sof_frames;      /* SOF frames in the CURRENT span */
+	uint32_t sof_frames;      /* in the CURRENT span; wraps at 49.7 days */
 	/*
 	 * Elapsed device microseconds over the same span, 64-bit because
 	 * micros() wraps every 71.6 minutes: a uint32 difference of two

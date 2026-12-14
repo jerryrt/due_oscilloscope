@@ -4,7 +4,8 @@ An exploration of adding a transmit/receive daughter board to the Due.
 **Nothing here is built or measured.** Prices are search results from
 December 2026, ranges and link budgets are estimates, and *(check)* marks a
 figure not verified at its source. For the wired DAC -> ADC link, which is
-measured, see [link-capacity.md](link-capacity.md).
+measured, see [link-capacity.md](link-capacity.md); it includes the modem
+over the wire that the first step below asks for.
 
 ## Where it stands
 

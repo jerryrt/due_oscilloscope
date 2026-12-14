@@ -1,0 +1,2 @@
+ref,distributor_no,param,nominal,min,max,tc_ppm_c,price5,price20,stock
+U1,none,gq,1,0.999,1.001,10,5,4,1000

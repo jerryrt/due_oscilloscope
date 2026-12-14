@@ -1,0 +1,51 @@
+* Ideal reference for proving the tests. Not a design.
+.param gq=1 glo=0 gh=1000 gl=31.6228 ktx=0.527046 rdac=100k cdac=10p wrx=1 hpr1=52.26 hpr2=21.63 rleak=1e12 hpc=1.2509n lpc=1.1258n gtc=0 blk=0 h2=0 lok=0 lk=0 kp=0
+.subckt lp6 i o
+E1 a 0 i 0 1
+R1 a b 1819.5
+L1 b c 1m
+C1 c 0 {lpc}
+E2 d 0 c 0 1
+R2 d e 1332.9
+L2 e f 1m
+C2 f 0 {lpc}
+E3 g 0 f 0 1
+R3 g h 487.8
+L3 h o 1m
+C3 o 0 {lpc}
+.ends
+.subckt sdr RF_RX RF_TX FILT A1 A0 DAC0 DAC1 V5 GND LOI LOQ GAIN TXEN
+Rin RF_RX GND 50
+E1 h0 GND RF_RX GND 1
+R1 h0 h1 {hpr1}
+C1 h1 h2 {hpc}
+L1 h2 GND 1u
+E2 h3 GND h2 GND 1
+R2 h3 h4 {hpr2}
+C2 h4 FILT {hpc}
+L2 FILT GND 1u
+Bmi mi GND V = 2*V(RF_RX)*V(LOI)*(V(GAIN)>1.65 ? {gh} : {gl})*(1-{blk}*V(det)) + {glo}
+Bmq mq GND V = -2*V(RF_RX)*V(LOQ)*(V(GAIN)>1.65 ? {gh} : {gl})*{gq}*(1+{gtc}*(temper-25))*(1-{blk}*V(det))
+Bd d0 GND V = abs(V(RF_RX))>0.2 ? 1 : 0
+Bch GND det I = V(d0)>V(det) ? (V(d0)-V(det))/10 : 0
+Cdet det GND 1u
+Rdet det GND 5k
+Xfi mi fi lp6
+Xfq mq fq lp6
+Bi oA1 GND V = min(max((1.65 + V(fi)*{wrx})*min(max(V(V5)/4.5,0),1)*(V(TXEN)+V(GAIN)+V(DAC0)+V(DAC1)>0.5 ? 1 : 0),0),3.3) + {kp}*V(RF_RX)
+RoA1 oA1 A1 1k
+Bq oA0 GND V = min(max((1.65 + V(fq)*{wrx})*min(max(V(V5)/4.5,0),1)*(V(TXEN)+V(GAIN)+V(DAC0)+V(DAC1)>0.5 ? 1 : 0),0),3.3)
+RoA0 oA0 A0 1k
+Rd0 DAC0 GND {rdac}
+Rd1 DAC1 GND {rdac}
+Cd0 DAC0 GND {cdac}
+Cd1 DAC1 GND {cdac}
+Eb0 b0 GND DAC0 GND 1
+Eb1 b1 GND DAC1 GND 1
+Xt0 b0 t0 lp6
+Xt1 b1 t1 lp6
+Btx ntx GND V = V(TXEN)<1.65 ? 2*{ktx}*((V(t0)-1.65)*V(LOI) - (V(t1)-1.65)*{gq}*(1+{gtc}*(temper-25))*V(LOQ)) + {h2}*V(LOI)*V(LOI) + {lok}*(temper-25)*V(LOI) : {lk}*V(LOI)
+Rtx ntx RF_TX 50
+Rleak V5 RF_TX {rleak}
+Rsup V5 GND 1k
+.ends sdr
