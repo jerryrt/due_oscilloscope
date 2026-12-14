@@ -27,6 +27,7 @@ sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent))
 def pytest_addoption(parser):
     parser.addoption("--memlog", action="store_true",
                      help="record the process's and the container cgroup's peak memory per test and print the top 30 (gate-host.sh --memlog)")
+    parser.addoption("--no-tiers", action="store_true", help="do not require or assign a tier (collection-only tools; the tier runner never passes it)")
     parser.addoption("--require-tool", nargs="?", const="pcbnew,ngspice", default="",   # bare flag: the two in-image tools; add docker for the host gate
                      metavar="TOOLS",
                      help="comma list of tools (pcbnew,ngspice,docker,vendor,network,freerouting,networkx) whose marked tests FAIL, not skip, "
@@ -248,7 +249,14 @@ def pytest_collection_finish(session):
         1 for i in session.items if i.get_closest_marker("pcbnew") and not i.get_closest_marker("guard_last") and runnable(i))
 
 
+@pytest.hookimpl(tryfirst=True)
 def pytest_collection_modifyitems(config, items):
+    if not config.getoption("--no-tiers"):                 # a tier is declared for every test (tiers.py); -m commit|push|release picks them
+        import tiers
+        missing = tiers.assign(items, tiers.load())
+        if missing:
+            raise pytest.UsageError("no tier for:\n  " + "\n  ".join(missing[:20]) + (f"\n  ... {len(missing) - 20} more" if len(missing) > 20 else "")
+                                    + "\nadd the file to tests/tiers.json (docs/testing.md), or mark the test with its tier")
     last = [i for i in items if i.get_closest_marker("guard_last")]
     rest = [i for i in items if not i.get_closest_marker("guard_last")]
     items[:] = rest + last

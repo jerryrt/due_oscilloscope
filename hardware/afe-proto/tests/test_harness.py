@@ -21,7 +21,7 @@ def _run_isolated(tmp_path, body, *args, env_path=None):
     env.pop("PYTEST_ADDOPTS", None)
     if env_path is not None:
         env["PATH"] = env_path
-    return subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *args],
+    return subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "--no-tiers", *args],
                           cwd=tmp_path, env=env, capture_output=True, text=True, timeout=300)
 
 
