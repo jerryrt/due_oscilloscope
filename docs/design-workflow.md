@@ -36,7 +36,7 @@ still goes to the owner. Everything else here holds for both.
 | A requirement question comes straight to the owner | never settled between agents |
 | A technical doubt goes to an independent agent first | the owner is asked only if they still differ after 3 rounds |
 | A technical gap gets a proposed answer from what the hardware can do and what it costs | the owner still approves anything that changes a requirement |
-| A plan, and every revision that changes what gets done, is reviewed before work starts | wording fixes are not |
+| A plan, and every revision of it, wording and typo fixes included, is reviewed before work starts | text that is hard to read misleads whoever acts on it |
 | A decision that could serve later projects is put to the owner: add it here? | a changed workflow is reviewed again |
 
 ## Review rounds

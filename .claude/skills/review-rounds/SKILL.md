@@ -36,7 +36,8 @@ priority list the owner has already written; if none covers it, ask the owner.
     You are an independent reviewer. You wrote none of what you review. Work
     only inside this directory. Change nothing.
     Review <files> against <requirements>. The owner reads only your review.
-    Judge: <what matters here>. Invent no figure; mark what you could not check.
+    Judge: <what matters here>. Report wording and typos that make the text
+    hard to read. Invent no figure; mark what you could not check.
     Output, plain English, under <n> words:
     - Verdict: approve / approve with changes / reject.
     - Findings, worst first, each BLOCKING or not, with its fix.
