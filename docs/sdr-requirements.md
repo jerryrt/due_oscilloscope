@@ -2,8 +2,8 @@
 
 A shield that turns the Due into a narrowband I/Q radio for HF, to test
 modulation over a radio link. The Due converts and streams; the host does all
-the DSP. It is designed twice, independently, as SDR-1 and SDR-2, to the same
-requirements, by [design-workflow.md](design-workflow.md). Nothing is built.
+the DSP. Designs are made by [design-workflow.md](design-workflow.md) and live in
+[hardware/sdr-design](../hardware/sdr-design/README.md). Nothing is built.
 
 ## The owner's decisions
 
@@ -86,6 +86,15 @@ The tests use these readings; they are listed for the owner's decision:
   errors found, not on every combination of parts;
 - ranges of offsets, broadcast frequencies and carriers are judged at the
   points the [interface](sdr-interface.md) lists, not continuously.
+
+Faults found and not yet settled:
+
+- the self-calibration detector pin is to be protected like A0 and A1, but
+  PR-1 and the interface's edges do not name it, so no test covers it;
+- the Due's DAC cannot make RX-8's upper test tones, and the other shield's
+  filters block them, so the bench table's RX-8 row has no signal source;
+- full scale, 1.65 V ± 1.6 V, passes the 3.2 V a reference may be and the
+  3.15 V at which a figure is rejected as clipped.
 
 ## Bench tests
 

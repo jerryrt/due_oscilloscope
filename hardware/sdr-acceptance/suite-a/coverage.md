@@ -1,13 +1,8 @@
-# Coverage and evidence
+# Coverage
 
-The 22 result IDs include V5. The delivery check is separate. See [proofs](proofs.md)
-for calculations and [problems](problems.md) for the evidence boundary. All
-fixtures are instruments. A successful fixture cannot establish a shield's
-performance.
-
-The tables describe implemented procedures. Execution evidence is recorded
-separately in [progress](progress.md) and [the review response](../reviews/response.md).
-No table entry implies that a full delivery has passed.
+The 22 result IDs include V5; the delivery check is separate. See
+[problems](problems.md) for what a verdict does not establish. A fixture
+exercises the suite and says nothing about a shield's performance.
 
 ## What the proof drivers exercise
 

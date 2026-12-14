@@ -44,7 +44,7 @@ not loaded.
 | Gain, G | peak voltage at A1 or A0 over the peak voltage the source would put on a matched 50 Ω load |
 | Host correction | measured on the same unit at 25 °C and 5.0 V, one for each carrier, and on receive for each gain. Transmit: one DC offset for each DAC, chosen to make the LO line smallest. For each offset size f: a gain and phase applied to Q, chosen on the tone at +f to make its unwanted sideband or image smallest; −f uses the conjugate, as a real filter would, and each sign is judged separately |
 | Transmit drive | one amplitude the design states, at most 0.9 V peak about 1.65 V after correction |
-| I and Q | either sense of Q against I is allowed; the test finds it once per design from a nominal run, separately for receive and transmit, and uses it for every case; signals always have a non-zero offset from the LO |
+| I and Q | either sense of Q against I is allowed; the test finds it once per design from a nominal run, separately for receive and transmit, and uses it for every case; signals have a non-zero offset from the LO, except in LK-1 |
 | Clipping | a receive figure measured while A0 or A1 leaves 0.05 to 3.15 V is `not run`, except in RX-5 and RX-6; RX-7 is checked only in its measuring windows, not during the overload |
 | Modes | the drive file gives receive at each gain, transmit, idle and reset; in receive the DACs sit at their idle values |
 | Settling | a steady transient figure is taken from at least 1 ms after its state starts, over two successive windows of at least 200 µs; both must give the same verdict, or it is `not run`. RX-7 and PR-1 are judged continuously instead |
@@ -115,8 +115,8 @@ Each antenna port in turn
 carries a tone of 2.0 V peak open circuit behind 50 Ω (+10 dBm), at each
 carrier and 10 kHz above it.
 
-An unpowered Due drives nothing, and each of its pins has a diode from ground
-to the pin and one from the pin to ground, `.model` D with `IS=1e-14`
+An unpowered Due drives nothing, and each of its pins has two anti-parallel
+diodes to ground, `.model` D with `IS=1e-14`
 *(check)*.
 
 - Pin voltages are judged without the diodes, each pin loaded by 1 MΩ.
@@ -153,7 +153,7 @@ The noise at the port is
 ### Link test (LK-1)
 
 The test may run on a model of gain, phase, noise, image and distortion taken
-from the circuit. It is run twice for each carrier and
+from the circuit, with the clock errors LK-1 states. It is run twice for each carrier and
 gain: from a nominal unit to a nominal unit, and between two worst units. The
 transmitting worst unit takes its gain error, image and distortion each as the
 largest found in any transmit case run at that carrier; the receiving one
@@ -212,7 +212,7 @@ boards the stock of each part builds; the current from V5.
 The file is `results.json`: one object for each requirement ID with `status`
 (`pass`, `fail` or `not run`), `worst`, `case`, `command`, `sampled` and `method`,
 one object `V5` of the same form, and top-level
-`cost5`, `cost20`, `part_types`, `boards_from_stock` and `v5_ma`. A full run has no
-time limit: the runner does the quickest tests first, and can be stopped and resumed
-without losing finished cases. A test chooses its time step and shows that
-halving it does not change the verdict.
+`cost5`, `cost20`, `part_types`, `boards_from_stock` and `v5_ma`; a runner may add
+keys. The runner does the quickest tests first, and can be stopped and resumed
+without losing finished cases. A test chooses its time step, under the half-step
+check above.
