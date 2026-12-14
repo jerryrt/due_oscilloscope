@@ -1,0 +1,6 @@
+6.765 min: -1.96 dBm (drive 0.85 V), H2 -68.2, worst -65.8 dBc
+6.765 max: 0.91 dBm (drive 0.85 V), H2 -100.3, worst -63.1 dBc
+13.56 min: -2.02 dBm (drive 0.85 V), H2 -68.6, worst -54.5 dBc
+13.56 max: 0.84 dBm (drive 0.85 V), H2 -112.5, worst -59.3 dBc
+29.7 min: -4.09 dBm (drive 0.85 V), H2 -72.4, worst -72.4 dBc
+29.7 max: 0.87 dBm (drive 0.85 V), H2 -119.5, worst -72.4 dBc
