@@ -1,9 +1,72 @@
-# Plan: correct the J602 (ADCL0) pin order on AFE-1 and AFE-2
+# J602 (ADCL0) pin order: the defect, AFE-1 and AFE-2 as failed designs, and AFE-3
 
 A working plan, not a settled document: it is revised by commit as the work
 proceeds and removed, or folded into the settled documents, when the
 correction lands. **No PCB is ordered** (owner, 2026-12-11), and none may be
 until this plan is complete.
+
+## 0. Status (owner, 2026-12-13)
+
+| board | state |
+|---|---|
+| AFE-1 | Failed design. Documented, frozen, not corrected. Its tests are skipped. |
+| AFE-2 | Failed design. A correction in place was studied (below) and is not pursued. Documented, frozen, not corrected. Its board-specific tests are skipped. The as-built board is the git tag `afe-2-as-built`. |
+| AFE-3 | The replacement: a new placement, from a floorplan derived for the corrected pin order. Its circuit, parts and every owner decision are the ones in `docs/afe.md`. Not ordered. |
+
+The target allocation is section 2's shift: J602 pins 1 and 2 are A0 (CH1) and A1
+(CH2), pin 3 is VREF, pins 4 to 8 are TAP5 to TAP1. SCL and SDA keep the strict
+LR-9 rule: no bridge, no crossing, no via. The overhang bands hold silk print and
+nothing else on top. Sections 3 to 7 below describe the correction as it was planned
+for AFE-1 and AFE-2; the guard and the table work (sections 3 and 4) stand and apply
+to AFE-3, the rest is kept as the reasoning behind the study.
+
+### AFE-2, corrected in place: why it is not pursued
+
+Two arrangements were mocked on a scratch copy of the board of record, with strict
+I2C. Lengths are track lengths summed per net; "bridges" are the 0603 zero-ohm
+sites; both are measurements of an unrouted mock, so (check).
+
+| | as built | north | plain |
+|---|---:|---:|---:|
+| arrangement | | U502 and U501 move to the north edge | ladder 5.08 mm east, U501 and U502 stay |
+| CH1 / CH2 track, mm | 57.9 / 46.4 | 71.3 / 57.3 | 77.1 / 66.9 |
+| SCL / SDA track, mm | 65.4 / 62.4 | 43.2 / 41.1 | 58.9 / 57.9, open |
+| bridges total, over CH1, over CH2 | 13, 3, 2 | 18, 6, 5 | 7, 2, 1 |
+| LR-5 (rules.lr5, minimum 10 mm) | 12.1 pass | 12.0 pass | 9.9 fail on A0 |
+| I2C hops | 2 | 0 | no compliant path found |
+
+- *Plain* has no route for SCL and SDA to reach the ADC without crossing A0 or A1,
+  and fails LR-5. That finding is for this arrangement, not for every placement.
+- *North* meets strict I2C but splits the reference block across the board with an
+  outline that intrudes into CH1's, adds five bridge pairs over the scope traces and
+  lengthens both scope lines by about 24%. The mock had open grounds, a split
+  +3V3A feed and an open source leg to R514.
+- A placement derived from the corrected pin order (AFE-3) needs eight bridges, four
+  over each A line (against eleven over the two scope lines in *north*), and routes
+  SCL and SDA along the board's south edge with no crossing.
+
+### Choosing between the two AFE-3 designs (owner, 2026-12-13)
+
+Two agents design AFE-3 independently from the same requirements, each in its own
+directory (`v3` and `v3b`). The criteria are fixed before either result is compared,
+in this order:
+
+| # | criterion | measured by |
+|---|---|---|
+| 0 | **T0 passes.** A design that fails a pass/fail rule loses, whatever it scores below | header guard clean, 0 unconnected, DRC with parity 0, LR-1/4/5/6/8/9/13/14, MC-9, bands silk-only, no new part type |
+| 1 | **Cost** | BOM cost at 5 and 20 boards, part types, JLC stock, assembly extras (bridges are parts) |
+| 2 | **Easy to validate** | number of bridges and crossings, simple topology, checks that run unattended, no hand-measured step, a short MC-4 continuity check for the owner |
+| 3 | **Tidiness** (owner's eye on the render) | ranks above performance when the trade is reasonable: performance stays inside every stated limit and gives up little. A trade that is not obviously reasonable goes to a review round |
+| 4 | **Performance** | A0/A1 length and shield capacitance, LR-5 margin, I2C length and rise-time margin, simulation margins on extracted parasitics |
+
+How a question is settled between an author and independent reviewers is in
+`.claude/skills/review-rounds/SKILL.md`. A design that works and can be tested is preferred to one that is better but hard to
+test; where two designs are close on cost, the one that is easier to validate wins even
+if its performance figures are lower, as long as T0 and the stated limits hold.
+
+Each design's results are reported in one table in this form, every figure with the
+command that makes it; the reviewer reruns the commands in the pinned container
+before the owner reads the table.
 
 ## 1. The defect
 
@@ -108,7 +171,7 @@ One commit, because the table feeds both boards' pin-label silk and tests:
 - The silk then reads the Due's true labels over pins whose nets are still
   wrong, which the guard's expected-failure entries record.
 
-## 5. Step 3: the floorplan, chosen from a render
+## 5. Step 3: the floorplan, chosen from a render (AFE-2: studied, see section 0)
 
 The scope outputs come down at x 66.04 / 68.58 today and must reach x 50.80 /
 53.34. No crossing-free route exists: the scope block is east and pins 1..2
@@ -163,7 +226,7 @@ Both were routed on a scratch copy and measured; neither is a candidate.
   through the overhang band under the pin-name labels (needs the owner's
   leave, LR-11), a block move, or reopening decision 1 (scope on A6/A7).
 
-## 6. Steps 4 and 5: one atomic commit per board
+## 6. Steps 4 and 5: one atomic commit per board (not carried out; AFE-2 is frozen)
 
 Each board lands in one commit, because its schematic, board and checks must
 agree (schematic parity): `design.py`, the regenerated schematic, the board,

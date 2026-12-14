@@ -2,7 +2,7 @@
 
 > **Design failure. Do not order this board, and it will not be fixed (owner, 2026-12-13).** Its ADCL0 socket (J602) is in the wrong pin
 > order: the reference ladder sits on the Due's A0..A5 and the scope channels on A6 and A7, while the firmware reads A0 and A1. The
-> correction is made on AFE-2 rev B and on AFE-3, a new design (`docs/j602-correction-plan.md`). The guard `tests/pcbtools/test_header_identity.py`
+> replacement is AFE-3, a new design (`docs/j602-correction-plan.md`). The guard `tests/pcbtools/test_header_identity.py`
 > keeps this board's defect as a permanent expected failure.
 
 One command, in the pinned image, from the repository root:
