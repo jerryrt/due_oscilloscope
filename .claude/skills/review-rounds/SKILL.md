@@ -45,7 +45,8 @@ priority list the owner has already written; if none covers it, ask the owner.
     Output, plain English, under <n> words:
     - Verdict: approve / approve with changes / reject.
     - Findings, worst first, each BLOCKING or not, with its fix.
-    - Questions only the owner can answer, each with your recommendation.
+    - Questions only the owner can answer, each with your recommendation and
+      marked "changes the outcome" or "confirmation only".
 
 Round 2 and 3 add: the author's numbered positions, "say AGREE or DISAGREE
 (with the change you need) to each", and "list only BLOCKING findings still
@@ -54,6 +55,12 @@ open".
 The author traces each missed limit the same way before working to meet it or
 proposing a workaround, and asks the owner, yes or no with a recommendation,
 whether the limit must be met. Changing a limit is the owner's alone.
+
+The author passes each owner question on. The author may close a question only
+if every reviewer who raised it marked it "confirmation only" and a written
+ruling of the owner's, which the author cites, settles it. Always go to the
+owner: questions of a kind never settled here; missed limits; and disputes
+still open after round 3 that no written rule of the owner's decides.
 
 ## Launching
 
@@ -70,5 +77,6 @@ other reviewer's output outside the export and say not to look.
 One short note: each question, what was decided, each round's finding and the
 author's response in a line, which round, who decided
 (both reviewers, a written rule, or the owner), anything left open, and any
-finding the author did not take with the reason. A blocking finding still open
+finding the author did not take with the reason. Each question the author
+closed is listed with the ruling that settled it. A blocking finding still open
 is said first.
