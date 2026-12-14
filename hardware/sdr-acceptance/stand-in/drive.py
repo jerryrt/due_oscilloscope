@@ -19,5 +19,5 @@ if a.mode == "reset":
 else:
     print(f"Vtxen TXEN 0 {3.3 if a.mode == 'tx' else 0}")
     print(f"Vgain GAIN 0 {3.3 if a.gain == 'high' else 0}")
-if a.mode == "idle":
+if a.mode in ("idle", "rx"):
     print("* dac_idle DAC0=1.65 DAC1=1.65")

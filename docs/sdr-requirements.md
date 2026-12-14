@@ -57,8 +57,9 @@ carrier, the design states which one it uses there.
 | LK-1 | 16-QAM with no bit error in 100,000 pseudo-random bits from one shield to the other: 100,000 symbols a second, root raised cosine with roll-off 0.35, the two boards' clocks 30 ppm off in the same and in opposite directions, the attenuation that puts the peak at the ADC at half of full scale, at both gains and all three carriers |
 
 A limit passes on a sample of the part combinations: each part alone at both
-its extremes, all at their worse ends together, and 200 fixed random
-combinations; the result says it was sampled.
+its extremes, and all at their worse ends together. RX-4 and TX-4, judged
+by frequency-domain analysis alone, are also tried on 200 fixed random
+combinations. The result says it was sampled, and which way.
 
 Every limit holds from 15 to 35 degrees C ambient, with parts at their
 datasheet and tolerance extremes. A correction measured on a unit at 25 degrees
@@ -70,6 +71,18 @@ cannot rest on the filter there.
 A 40 dB image allows 2% of gain error or 1.1 degrees of phase error. What
 matters after correction is how far the circuit drifts from where the
 correction was measured, not how large the error was.
+
+## Open for the owner
+
+The tests use these readings until the owner decides:
+
+- parts are screened one at a time at 25 °C (35 °C for drift) and 5.0 V only;
+  the combined worst case runs at every temperature and supply;
+- RX-1 passes where gain and tuning hold at the three carriers;
+- LK-1 runs between nominal units and between two units made of the largest
+  errors found, not on every combination of parts;
+- ranges of offsets, broadcast frequencies and carriers are judged at the
+  points the [interface](sdr-interface.md) lists, not continuously.
 
 ## Bench tests
 
