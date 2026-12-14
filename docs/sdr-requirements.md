@@ -17,37 +17,63 @@ requirements, by [design-workflow.md](design-workflow.md). Nothing is designed.
 | RF filters | two fixed filters chosen by jumpers, 6.765 to 14.35 and 13.553 to 29.7 MHz, each for both directions and each blocking the AM broadcast band |
 | Mixers | bought parts; no home-built mixer |
 | Parts | each designer searches the JLC library itself, weighing price against stock |
-| Board rules | the AFE's, for cost, part types, power, placement, silk screen and layout: the MC, PW and LR rows of [afe.md](afe.md) |
+| Board rules | these rows of [afe.md](afe.md), read for this shield: MC-1, MC-3 to MC-6, MC-9, MC-10, MC-12; PW-1, PW-2 where a rail is made, PW-4 to PW-6; LR-1, LR-2, LR-4, LR-9 to LR-11, LR-13, LR-14. SMA ports and filter jumpers replace the AFE's connector and option rows |
+| Cost | at most 20 USD a board at 5 boards: assembled parts, fees, bare board, connectors and headers, before shipping, duty and tax |
+| Clock | the Due at 90 MHz MCK, above the chip's 84 MHz rating |
+| Connectors | one or two antenna ports, each designer's choice |
 | Not to be done without the owner's word | layout, ordering parts, transmitting |
 
 ## Limits
 
+"In band" means 10 to 100 kHz either side of the LO. Where both filters cover a
+carrier, the design states which one it uses there.
+
 | ID | Requirement |
 |---|---|
 | RX-1 | Carrier range 6.765 to 29.7 MHz, judged at 6.765, 13.56 and 29.7 MHz |
-| RX-3 | Image rejection at least 40 dB after correction on the host, over 10 to 100 kHz from the LO |
-| RX-4 | Noise floor at most -100 dBm in 25 kHz at the high gain, with the datasheet's worst-case part figures |
-| RX-5 | Two gains, near 30 and 60 dB, each usable to full scale without slewing |
-| RX-6 | Nothing above 400 kHz reaches the ADC within 40 dB of full scale: it would fold onto the signal |
-| RX-7 | The amplifiers recover from a transmit-level overload within 1 ms |
-| RX-8 | The AM broadcast band, 0.53 to 1.705 MHz, at least 30 dB down |
+| RX-3 | Image rejection at least 40 dB after correction on the host, for a tone 20 dB below full scale at 10, 30 and 100 kHz either side of the LO |
+| RX-4 | Noise floor of the complex I/Q signal at most -100 dBm in any 25 kHz in band at the high gain, with the datasheet's worst-case part figures |
+| RX-5 | Two gains, 30 and 60 dB, each within 3 dB at 10 kHz from the LO, usable to full scale without slewing |
+| RX-6 | A tone from 400 kHz to 5 MHz from the LO, at the level a 10 kHz tone needs to reach full scale, reaches the ADC at least 40 dB below full scale, at both gains |
+| RX-7 | After a 0 dBm tone at 20 kHz from the LO has been on for 10 ms and stops, a tone 20 dB below full scale is within 1 dB of its settled level within 1 ms |
+| RX-8 | The AM broadcast band, 0.53 to 1.705 MHz, at least 30 dB below the carrier's level at the filter's output, with each filter |
+| RX-9 | The LO can be set anywhere in the carrier range in steps of 1 kHz or finer |
+| RX-10 | Before correction, the level in band is within 3 dB of the level at 10 kHz |
 | TX-1 | 0 dBm, within 2 dB, into 50 ohm |
-| TX-2 | Carrier leakage at least 40 dB below the signal after the host's null |
-| TX-3 | Harmonics at least 40 dB below the signal at the connector |
+| TX-2 | With a tone 30 kHz from the LO, the line at the LO at least 40 dB below the signal after the host's null |
+| TX-3 | Every harmonic of the carrier up to 200 MHz, with its sidebands, at least 40 dB below the signal at the connector |
 | TX-4 | At least 5 kOhm and at most 50 pF on each DAC pin *(check, SAM3X datasheet)* |
-| TX-5 | Transmit reaches 100 kHz either side of the LO: the DAC's images at least 40 dB below the signal, for a signal anywhere in that range |
-| TX-6 | For a signal anywhere within 100 kHz of the LO, TX-1 holds after the host's correction, and before it the level falls by at most 3 dB |
-| CK-1 | Every clock and control input inside its rated frequency at the top carrier |
-| PR-1 | No pin of the Due leaves 0 to 3.3 V with the shield powered and the Due not, or the input overdriven |
-| LK-1 | 16-QAM without bit errors through the simulated pair of shields, with two free-running clocks |
+| TX-5 | The DAC's images up to 2 MHz at least 40 dB below the signal, for a signal anywhere within 100 kHz of the LO |
+| TX-6 | For a signal anywhere within 100 kHz of the LO, TX-1 holds after the host's correction, and before it the level is within 3 dB of the level at 10 kHz |
+| TX-7 | The unwanted sideband at least 40 dB below the signal after correction, in band |
+| TX-8 | In reset, before firmware runs, idle and receiving, each antenna port carries at most -40 dBm in total from 10 kHz to 200 MHz |
+| CO-1 | The cost in the decisions above: at most 20 USD a board at 5 boards |
+| CK-1 | Every clock and control input on the shield inside its rated frequency at the top carrier |
+| PR-1 | A0, A1, DAC0 and DAC1 stay between -0.2 and 3.45 V with the shield or the Due powered or not, in any order, and an antenna port driven continuously at up to +10 dBm; with the Due unpowered, at most 100 uA flows into it in all |
+| LK-1 | 16-QAM with no bit error in 100,000 pseudo-random bits from one shield to the other: 100,000 symbols a second, root raised cosine with roll-off 0.35, the two boards' clocks 30 ppm off in the same and in opposite directions, the attenuation that puts the peak at the ADC at half of full scale, at both gains and all three carriers |
+
+Every limit holds from 15 to 35 degrees C ambient, with parts at their
+datasheet and tolerance extremes. A correction measured on a unit at 25 degrees
+C holds across that range.
+
+At 6.765 MHz the second harmonic lies inside the LOW filter's passband, so TX-3
+cannot rest on the filter there.
 
 A 40 dB image allows 2% of gain error or 1.1 degrees of phase error. What
 matters after correction is how far the circuit drifts from where the
 correction was measured, not how large the error was.
 
-## Open
+## Bench tests
 
-| Item | What is missing |
-|---|---|
-| Cost | no target |
-| Bench tests | not written for each limit, which the workflow asks for |
+Outline only; the test writers detail them. Equipment on hand: two Dues and the
+DS or DHO oscilloscope.
+
+| Limits | Measured with | Extra equipment *(check prices)* |
+|---|---|---|
+| TX-1, TX-2, TX-3, TX-5, TX-6, TX-7, TX-8 | a separate receiver on the antenna port through attenuators | an RTL-SDR with HF input, about 40 USD; fixed attenuators and SMA cables, about 15 USD |
+| RX-1, RX-3, RX-5, RX-6, RX-9, RX-10 | the other shield transmits, with its own errors measured first as above | as above |
+| RX-6 tones the other shield cannot produce | design check only; not measured on the bench | none |
+| RX-4 | receive with the port terminated | 50 ohm terminator, about 3 USD |
+| RX-7, RX-8, PR-1 to 0 dBm | the other shield or the Due's DAC, oscilloscope on the pins | none |
+| PR-1 above 0 dBm, TX-4, CK-1 | design check only; not measured on the bench | none |
+| LK-1 | the two shields, cabled | as above |
