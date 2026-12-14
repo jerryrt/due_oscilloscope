@@ -54,6 +54,14 @@ is what the project fixes on top of it, and the skill is not forked.
   well as the verdict, the round and who decided.
 - A reviewer reads evidence from the code, not from names, and a single reviewer is
   of a different model from the author where one is available.
+- **A limit that fails is traced to its decision record before anyone works to
+  meet it or works around it.** Find the requirement's row and the decision
+  (`D`) rows that set it, and the owner's own words, and say whether the figure
+  is a need, a floor or a margin and what it was set for; then ask the owner
+  whether it binds this case, yes or no with a recommendation. A night was once
+  nearly spent on a fix for a 7.29 MHz result against an 8 MHz figure in
+  `docs/afe.md` that D3 set for the scope path (SM-3) and AW-3 only inherited.
+  A reviewer does this trace for every failing limit.
 - Choosing between designs: works-and-testable beats better-but-hard-to-test; the
   order is the project's must-pass rules, cost, ease of validation, tidiness (above
   performance only when the trade is reasonable, else a review round), then
