@@ -62,6 +62,18 @@ is what the project fixes on top of it, and the skill is not forked.
   nearly spent on a fix for a 7.29 MHz result against an 8 MHz figure in
   `docs/afe.md` that D3 set for the scope path (SM-3) and AW-3 only inherited.
   A reviewer does this trace for every failing limit.
+- **Only a question that decides something goes to the owner.** Each reviewer
+  marks each owner question "changes the outcome" or "confirmation only". The
+  author may close a question without the owner only if every reviewer who raised
+  it marked it "confirmation only", and writes "closed, because ..." with the
+  exact written owner ruling it rests on (file and place) or why neither answer
+  changes the outcome. Everything else is relayed: any question marked "changes
+  the outcome"; any reserved kind above that no written owner ruling names; any
+  limit that fails, which follows the trace rule above; and any question still
+  disputed after round three with no applicable written owner rule. Keeping a
+  limit unchanged is not a question; deciding whether a failed limit binds is.
+  Closed lines go in the note, one each, so the owner can overrule them, and the
+  questions that decide direction come first, each with a recommendation.
 - Choosing between designs: works-and-testable beats better-but-hard-to-test; the
   order is the project's must-pass rules, cost, ease of validation, tidiness (above
   performance only when the trade is reasonable, else a review round), then
