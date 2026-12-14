@@ -53,13 +53,19 @@ The board is a shield on the Due V03 that passes unused pins through.
 
 ## What a design delivers
 
+One directory, which a test takes from the environment variable `SDR_DESIGN`.
+
 | File | Holds |
 |---|---|
-| circuit | an ngspice subcircuit `sdr` with ports `RF_RX RF_TX FILT A1 A0 DAC0 DAC1 V5 GND` and then its controls, and a parameter `jumper` |
-| drive | a script run as `drive --mode rx\|tx\|idle\|reset --carrier HZ --gain low\|high [--jumper LOW\|HIGH]`, printing the ngspice sources for the control ports and clocks, the jumper and the DAC idle values; a test may override the jumper; a modelled clock carries its datasheet's edge times and skew |
-| models | each model and the datasheet or vendor file behind it |
-| parts | each part with its distributor number, tolerance, price at 5 and 20 boards, and stock |
-| header table | every control pin and its direction |
+| `circuit.cir` | an ngspice subcircuit `sdr` with ports `RF_RX RF_TX FILT A1 A0 DAC0 DAC1 V5 GND` and then its controls in the order of `header.csv`, and a parameter `jumper` that `drive.py` sets |
+| `drive.py` | a script run as `python3 drive.py --mode rx\|tx\|idle\|reset --carrier HZ --gain low\|high [--jumper LOW\|HIGH]`, printing the ngspice sources for the control ports and clocks, the jumper and, when idle, a line `* dac_idle DAC0=<V> DAC1=<V>`; in reset it puts no source on a control port, only 100 kΩ from each to 3.3 V; a test may override the jumper; a modelled clock carries its datasheet's edge times and skew |
+| `design.json` | `tx_amplitude_v`, the drive's peak; `antenna_ports`, 1 or 2; `filter_13p56`, `LOW` or `HIGH` |
+| `models/` | each model and the datasheet or vendor file behind it |
+| `parts.csv` | one row for each value of a part that varies, or one row for a part with none: `ref,distributor_no,param,nominal,min,max,price5,price20,stock`; `param` names the circuit's `.param` for a value that varies, and `min` and `max` are its extremes over tolerance and temperature, blank where nothing varies; rows of one part repeat its `ref`, and price and stock stand on the first alone |
+| `header.csv` | every control pin and its direction: `net,due_pin,header_pad,direction` |
+
+Every value a figure depends on is a `.param` in `circuit.cir`, so that a test
+can set it to an extreme; a test sets the temperature with `.temp`.
 
 ## The results form
 
