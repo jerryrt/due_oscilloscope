@@ -75,6 +75,10 @@ is what the project fixes on top of it, and the skill is not forked.
   limit unchanged is not a question; deciding whether a failed limit binds is.
   Closed lines go in the note, one each, so the owner can overrule them, and the
   questions that decide direction come first, each with a recommendation.
+- **Claude-side reviews use Opus, and Fable only when the owner explicitly asks
+  for it in that request (owner, 2026-12-13).** For a Claude author, a single
+  reviewer must still be a different model from the author where one is
+  available; where none is, the note says so.
 - Choosing between designs: works-and-testable beats better-but-hard-to-test; the
   order is the project's must-pass rules, cost, ease of validation, tidiness (above
   performance only when the trade is reasonable, else a review round), then
