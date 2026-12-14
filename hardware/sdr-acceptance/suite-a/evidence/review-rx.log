@@ -1,0 +1,55 @@
+START static deadline 1800 s
+test_clock 1999999.9999999998 {'net': 'TXEN', 'ref': 'R1', 'freq_hz': '0', 'rated_min_hz': '0', 'rated_max_hz': '1000000', 'source': 'stand-in', 'observed_hz': 1999999.9999999998, 'contradiction': True, 'unit': 'Hz'}
+test_tuning 3000.0 {'carrier': 6766000, 'gain': 'high', 'jumper': 'LOW', 'actual': 6769000.0, 'unit': 'Hz', 'metric': 'error'}
+PASS static 23.84 s
+START cost deadline 1800 s
+CO-1 boundary 20.0 {'quantity': 5, 'unit': 'USD', 'itemized': 20.0}
+CO-1 over 20.01 {'quantity': 5, 'unit': 'USD', 'itemized': 20.01}
+CO-1 underquote 19.91 {'quantity': 5, 'unit': 'USD', 'itemized': 20.01}
+PASS cost 7.8 s
+START load deadline 1800 s
+TX-4 100500.0 990.09900990099 7.918783394390931e-10
+test_dac_load 7.918783394390931e-10 {'temp': 25, 'supply': 5, 'params': {}, 'at25': {}, 'nominal': True, 'mode': 'tx', 'gain': 'low', 'carrier': 6765000, 'dac': 0, 'hz': np.float64(100492.04193779199), 'unit': 'F'}
+test_dac_load 0.0002 {'temp': 25, 'supply': 5, 'params': {}, 'at25': {}, 'nominal': True, 'mode': 'tx', 'gain': 'low', 'carrier': 6765000, 'dac': 0, 'hz': np.float64(1000.0), 'unit': 'S'}
+test_dac_load 0.00020004000800160032 {'temp': 25, 'supply': 5, 'params': {}, 'at25': {}, 'nominal': True, 'mode': 'tx', 'gain': 'low', 'carrier': 6765000, 'dac': 0, 'hz': np.float64(1000.0), 'unit': 'S'}
+test_dac_load 5.0010000000000004e-11 {'temp': 25, 'supply': 5, 'params': {}, 'at25': {}, 'nominal': True, 'mode': 'tx', 'gain': 'low', 'carrier': 6765000, 'dac': 0, 'hz': np.float64(3750.0), 'unit': 'F'}
+PASS load 79.65 s
+START alias deadline 1800 s
+RX-4 1 [ -96.80539879 -117.67985229 -117.5350428  -117.55854583]
+RX-4 2 [ -96.8053989  -117.6798524  -117.53504401 -117.55854704]
+PASS alias 468.67 s
+START gain deadline 1800 s
+RX-1 1 0 -10000 [26.44091898 26.44091898]
+RX-1 1 1 -10000 [26.44091898 26.44091898]
+RX-1 1 0 10000 [26.44091898 26.44091898]
+RX-1 1 1 10000 [26.44091898 26.44091898]
+RX-1 2 0 -10000 [26.44091899 26.44091899]
+RX-1 2 1 -10000 [26.44091899 26.44091899]
+RX-1 2 0 10000 [26.44091899 26.44091899]
+RX-1 2 1 10000 [26.44091899 26.44091899]
+PASS gain 167.6 s
+START blocker deadline 1800 s
+RX-6 1 19.764047489777354 0.0168366281759611
+RX-6 2 19.76404751839265 0.01683676674393686
+PASS blocker 174.5 s
+START adc deadline 1800 s
+RX-3 1 0 0.010819165378656598
+RX-3 1 1 0.010819165378696871
+RX-3 2 0 0.010819165378656598
+RX-3 2 1 0.010819165378698401
+PASS adc 79.51 s
+START residue deadline 1800 s
+RX-5 1 0 1.599999999996943 0.04999999826735401
+RX-5 1 1 1.5999999999943149 0.04999999659149379
+RX-5 2 0 1.5999999999992225 0.04999999951934029
+RX-5 2 1 1.599999999999285 0.04999999955851248
+PASS residue 93.64 s
+START recovery deadline 1800 s
+RX-7 1 -1.4226919266457068 {'carrier': 6765000, 'gain': 'low', 'start_us': 1017.5327795702616, 'pin': 1, 'blocker': 20000, 'tone': 30000, 'unit': 'dB'}
+RX-7 2 -1.4230024528719625 {'carrier': 6765000, 'gain': 'low', 'start_us': 1041.1305841924398, 'pin': 1, 'blocker': 20000, 'tone': 30000, 'unit': 'dB'}
+PASS recovery 899.05 s
+START broadcast deadline 1800 s
+RX-8 1 [-30.0345068 -30.0345068]
+RX-8 2 [-30.03862684 -30.03862684]
+RX-8 (2, 2) [-30.03862684 -30.03862684]
+PASS broadcast 1021.66 s

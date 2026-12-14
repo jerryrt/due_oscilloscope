@@ -81,7 +81,8 @@ def estimate(base):
     time_case('noise gain',2*units,lambda:d.simulate(d.corner,rx,noise,'ac lin 10 10k 100k','v(a1) v(a0)',noise=c))
     # Single tones only. Each sign adds 16 grid points and up to two neighbours.
     time_case('receive',2*(35*units+72*3*full),lambda:transient(d,rx,signal,output,step=step),.4)
-    time_case('broadcast',32*units,lambda:transient(d,rx,signal,'v(filt) '+output,duration=1000,step=step),2)
+    filters=sum(len(d.broadcast_filters(hz)) for hz in CARRIERS)
+    time_case('broadcast',32*filters*(screens+full),lambda:transient(d,rx,signal,'v(filt) '+output,duration=1000,step=step),2)
     overload=signal.replace('Vtone src 0 SIN(0 100u 13590000)',
         'Bsrc src 0 V=time<10m ? 0.63245553*sin(2*pi*13580000*time) : 100u*sin(2*pi*13590000*time)')
     time_case('recovery',8*units,lambda:transient(d,rx,overload,output,11000,1000,step))
@@ -110,7 +111,9 @@ def estimate(base):
     time_case('powered ramp',12*2*ports*units,lambda:transient(d,ramp,volts,output+' v(dac0) v(dac1)',0,5000,step,ext))
     tx_ramp=sequence(tx+'\n'+dac(d.config['tx_amplitude_v'],30000,stop=5000),pins,5,True,True)
     time_case('TX ramp',4*len(offsets)*2*ports*units,lambda:transient(d,tx_ramp,volts,output+' v(dac0) v(dac1)',0,5000,step,ext))
-    off='.param jumper=0\nVrail V5 0 PWL(0 0 1m 0 2m 5 3m 5 4m 0 5m 0)'
+    import re
+    params_off='\n'.join(re.findall(r'(?im)^\s*\.param\s+.*',re.sub(r'\n[ \t]*\+', ' ', rx)))
+    off=params_off+'\nVrail V5 0 PWL(0 0 1m 0 2m 5 3m 5 4m 0 5m 0)'
     time_case('off voltage',2*ports*units,lambda:transient(d,off,volts,output+' v(dac0) v(dac1)',0,5000,step,ext))
     clamps=rf+'\n.model dcl D(IS=1e-14)'
     for n,p in enumerate(pins):

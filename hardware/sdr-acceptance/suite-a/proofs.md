@@ -4,9 +4,96 @@ These tests concern the instruments. They make no claim about a shield.
 Run the commands in [progress.md](progress.md) from the workspace root.
 All expected failures are checked by the parent program.
 
+## Third filter
+
+Run `base_proof.py` and see [the log](evidence/base.log). The fixture encodes
+LOW, HIGH and BASE as 0, 1 and 2 respectively. Only the drive knows that
+mapping in production. Invalid declarations must be rejected. Absent and
+explicit LOW select 0. An explicit tuning request for LOW overrides BASE.
+At 13.56 MHz this fixture chooses HIGH. All five operating drives are checked.
+The ngspice noise gain with the probe at 4900 must be 31.6227766 on LOW
+and half that on BASE.
+
+* TX-4 runs the actual ngspice probe and all random draws. With no third
+  filter both pins see 10 kΩ, or 0.0001 S, and pass. BASE switches DAC0
+  to a variable resistance. At the minimum with adverse drift this gives
+  4900 × 0.999 = 4895.1 Ω, or 0.0002042859 S, above the conductance ceiling.
+* RX-8 takes known fitted amplitudes, proportional in the AM band to
+  frequency. The highest ratio is at 1.705 MHz. The clean ratio 0.01
+  passes the 0.031623 limit. Raising it to 0.1 at 15 °C on just BASE,
+  then separately on just LOW, fails on the correct jumper each time.
+* TX-3 takes known complex lines and harmonic peaks. A 1.5 mV peak over
+  300 mV gives 0.005 and passes. Only on BASE at 15 °C the seeded peak is
+  6 mV at 13.53 MHz, giving 0.02 and failing. Both synthetic tests retain
+  the sampler, both windows, density and length comparisons and verdict.
+  The artificial inputs do not validate spectral extraction.
+
+## Independent DAC solve
+
+The [fine solve](evidence/fine.log) used the original legal circuit at
+6.765 MHz, +30 kHz and 0.9 V. The sign follows from I cos − Q sin and
+is checked on the raw spectrum. All optimizer calls started from the
+identity at density 2 (0.255 ns). The trial spectra came from this density
+only. The result was zero I bias, 0.00068978234 V Q bias and complex Q
+multiplier 0.9523799023 − 0.0002032690j. Its magnitude 0.952379924 agrees
+with 1/1.05. In each window the driven level was −0.085323 dBm,
+the mirror ratio below 5.11 × 10⁻⁷ and LO ratio below 0.000416.
+This took 2,069.38 s under concurrent load. The [independent 0.51 ns
+solve](evidence/coarse.log) gave a Q magnitude of 0.952379902 and
+mirror ratio 5.12432 × 10⁻⁷. The [bias run](evidence/bias-coarse.log)
+and [half-step bias run](evidence/bias-fine.log) independently recovered
+119.947 mV on DAC0 and 113.989 mA from V5. The measured 28th harmonic
+ratios were 0.0106479 and 0.0106678. Both violate 0.01. [Replay](evidence/fine-replay.log)
+reused 28 records and saved zero. The older transferred result below is
+a different experiment.
+
+## Third-run link validation
+
+The complete [link_proof.py output](evidence/link.log) is from the normal
+RF and envelope path. Its instrument emits √0.1 V peak at LO + 30 kHz
+and 2% of that at LO + 90 kHz when modulated. With zero modulation both
+vanish. The receive source knows the applied frequency and amplitude,
+with gain 1000. Its 5% and 3% pin cubic terms decompose into 4% forward
+and 1% reverse components at 0.8 V drive. The peak constraint gives
+a + 0.05 a³ / 0.64 = 0.8. The ratios therefore scale by (a / 0.8)².
+
+| Quantity | First step | Half step |
+|---|---:|---:|
+| TX peak, V | 0.3162277649 | 0.3162277659 |
+| TX third | 0.0200000000 | 0.0200000000 |
+| RX gain, V/V | 999.999984 | 999.999996 |
+| RX third | 0.036578766 | 0.036578755 |
+| RX reverse third | 0.009144691 | 0.009144689 |
+| Worst noise band, dBm | −112.548807 | −112.548808 |
+
+Both images were below 3 × 10⁻¹². With the fine inferred coefficients
+the maximum normalized complex error over 1,000 changing-envelope
+samples was 1.611912 × 10⁻⁵ at 100 ns and 3.965868 × 10⁻⁶ at 50 ns.
+The larger error plus twice their difference is below 10⁻⁴. This
+experiment checks a transducer at one carrier and gain. The payload
+campaign exercises the separate clock, training and decision code.
+
+The clean [combined analytical run](evidence/analytic.log) passed all
+22 IDs, then repeated with zero new writes. LK-1 had 144 models
+(3 carriers × 2 gains × 2 pairs × 3 window choices × 4 resolutions),
+each with 4 clock pairs. All 576 payload runs gave zero errors and
+the minimum decision margin was 0.719759. These use actual dependencies
+from fullproof.py, including measured ngspice noise. Its ideal voltage
+sources and synthetic clock attestation are described below.
+
+The [resumed seeded proof](evidence/analytic-resume.log) failed all 22
+limits, including LK-1. It set 100 mV wanted peak and a 20 mV TX mirror
+at 30 kHz. At 35 °C the Q multiplier 1.05 gives a receive mirror ratio
+0.05/2.05. The increased output resistance in the noise fixture pushes
+the worst high-gain floor to about −77.60 dBm. The 576 payload counts
+ranged from 5,503 to 48,294. The largest was on the 13.56 MHz high-gain
+worst pair, −30 ppm TX and +30 ppm RX. Both reports replayed with no new
+journal records. Compare the separate 49,469-error order fixture below,
+which substitutes a different noise floor.
+
 ## Second-review evidence
 
-See [the finding register](review-response.md) for outcomes. The new
+See [the finding register](../reviews/response.md) for outcomes. The new
 review_proof.py calls the production measurements against the retained
 inputs. Its static and DAC-load tests call complete non-quick limit
 functions. Gain, blocker, aperture, residue, recovery, broadcast, alias,

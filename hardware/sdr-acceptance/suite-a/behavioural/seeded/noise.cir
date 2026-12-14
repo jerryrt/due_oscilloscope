@@ -1,0 +1,8 @@
+.param probe=5100
+.subckt sdr_noise RF_RX A1 A0 V5 GND TXEN GAIN jumper=0
+.param factor='high ? 1000 : (jumper==2 && probe<5000 ? 15.8113883 : 31.6227766)'
+Rin RF_RX GND 50
+Ei A1 GND RF_RX GND {factor}
+Eq A0 GND RF_RX GND {factor}
+Rsup V5 GND 1k
+.ends sdr_noise

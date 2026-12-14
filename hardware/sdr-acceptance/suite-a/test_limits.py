@@ -41,19 +41,20 @@ def test_dac_load(design, result):
 def test_broadcast(design,result):
     from signals import sweep
     for c in design.carriers:
-        for gain in ('low','high'):
-            drive=design.drive('rx',c,gain)
-            def amplitude(hz):
-                return filter_pair(design.base,c,drive,design.corner['supply'],design.corner['temp'],
-                                   tuple(design.corner['params'].items()),hz,design.refinement)[design.window]
-            ref=amplitude(c)
-            if not np.isfinite(ref) or ref<1e-10:
-                pytest.skip('missing carrier at FILT')
-            def measure(hz):
-                ratio=amplitude(hz)/ref
-                track(result,10**(-30/20)-ratio,ratio,dict(carrier=c,gain=gain,hz=hz,unit='V/V'))
-                return ratio
-            sweep(AM,measure)
+        for jumper in design.broadcast_filters(c):
+            for gain in ('low','high'):
+                drive=design.drive('rx',c,gain,jumper)
+                def amplitude(hz):
+                    return filter_pair(design.base,c,drive,design.corner['supply'],design.corner['temp'],
+                                       tuple(design.corner['params'].items()),hz,design.refinement)[design.window]
+                ref=amplitude(c)
+                if not np.isfinite(ref) or ref<1e-10:
+                    pytest.skip('missing carrier at FILT')
+                def measure(hz):
+                    ratio=amplitude(hz)/ref
+                    track(result,10**(-30/20)-ratio,ratio,dict(carrier=c,jumper=jumper,gain=gain,hz=hz,unit='V/V'))
+                    return ratio
+                sweep(AM,measure)
 
 
 @pytest.mark.long

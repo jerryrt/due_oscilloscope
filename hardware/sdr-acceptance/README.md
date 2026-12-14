@@ -14,7 +14,8 @@ forward; it has since been attacked by two fresh reviewers and repaired.
 | `suite-b/` | the second suite, not maintained |
 | `reviews/` | the independent reviews, by date |
 
-Not done: a full run on any design, an independent fine-step check of the
-DAC calibration, a full radio-link validation, and third-filter support.
-`suite-a/review_proof.py` has not been run to its end from this directory.
-A full run is projected to take many hours.
+The third filter is supported. Not done: a run on circuit simulations,
+which is projected at over 2,000 hours and so is not practical as the suite
+stands, and `suite-a/review_proof.py` run from this directory. The writer's
+commands and paths in `suite-a/` assume its own workspace, where the suite
+was the directory `acceptance/`.

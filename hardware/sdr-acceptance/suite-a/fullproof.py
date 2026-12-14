@@ -170,17 +170,44 @@ def verify(report,bad,ids):
             assert np.isclose(r['worst'],answers[key],rtol=1e-5,atol=1e-7),r
 
 
+from contextlib import contextmanager
+from pathlib import Path
+
+
+@contextmanager
+def workspace(bad):
+    if not os.getenv('PROOF_DIR'):
+        with tempfile.TemporaryDirectory(dir=core.ROOT) as folder:
+            yield folder
+        return
+    folder=Path(os.environ['PROOF_DIR']).resolve()/('seeded' if bad else 'clean')
+    folder.mkdir(exist_ok=True,parents=True)
+    yield folder
+
+
 def main(ids):
     for bad in (False,True):
-        with tempfile.TemporaryDirectory(dir=core.ROOT) as folder:
-            path=fixture(folder)
-            prepare(path,bad)
+        with workspace(bad) as folder:
+            path=Path(folder)/'fixture'
+            # Rebuild the expected input in isolation before reusing records.
+            with tempfile.TemporaryDirectory(dir=folder) as tmp:
+                expected=fixture(tmp)
+                prepare(expected,bad)
+                if path.exists():
+                    def files(root):
+                        return {p.relative_to(root):p.read_bytes() for p in root.rglob('*') if p.is_file()}
+                    if files(expected)!=files(path):
+                        raise ValueError('proof fixture changed, select a new PROOF_DIR')
+                else:
+                    expected.rename(path)
             out=path.parent/'results.json'
             env=dict(os.environ,SDR_DESIGN=str(path),SDR_RESULTS=str(out),SDR_JOURNAL=str(path.parent/'journal'))
             from journal import fingerprint
             env['SDR_CLOCK_REVIEW']=fingerprint(path)  # synthetic declaration fixture only
             args=[sys.executable,'-B',__file__,'worker',str(int(bad)),*ids]
             p=subprocess.run(args,cwd=core.ROOT,env=env)
+            if p.returncode not in (0,1):
+                sys.exit(p.returncode)
             report=json.loads(out.read_text())
             verify(report,bad,ids)
             assert p.returncode==int(bad)

@@ -1,0 +1,32 @@
+Expected journal 3fa5a2f040c329b92cfbed604d4aef13dc3e8bec469386bcba57f2ddb859aa3e
+RX-1 not run -6.020599917494902
+RX-3 not run None
+RX-4 not run None
+RX-5 not run None
+RX-6 not run None
+RX-7 not run None
+RX-8 not run None
+RX-9 pass 500.0
+RX-10 not run None
+TX-1 not run None
+TX-2 not run None
+TX-3 not run None
+TX-4 fail 0.0002042859185716329
+TX-5 not run None
+TX-6 not run None
+TX-7 not run None
+TX-8 not run None
+CO-1 pass 0.0
+CK-1 not run 0.0
+PR-1 not run None
+LK-1 not run None
+V5 not run None
+interface pass None
+1521 records {'admittance': 774, 'drive': 453, 'pin_line': 160, 'responses': 80, 'timing': 14, 'window': 40}
+40 window records (6765000, 'dB error')
+RX-1 6765000 {'temp': 25, 'supply': 5, 'params': {'probe': np.float64(5100.0)}, 'at25': {'probe': 5100.0}, 'nominal': True} windows 8 
+RX-1 6765000 {'temp': 25, 'supply': 5, 'params': {'probe': np.float64(4900.0)}, 'at25': {'probe': 4900.0}, 'screen': True} windows 8 
+RX-1 6765000 {'temp': 25, 'supply': 5, 'params': {'probe': np.float64(5300.0)}, 'at25': {'probe': 5300.0}, 'screen': True} windows 8 
+RX-1 6765000 {'temp': 35, 'supply': 5, 'params': {'probe': np.float64(5094.9)}, 'at25': {'probe': 5100.0}, 'screen': True} windows 8 
+RX-1 6765000 {'temp': 35, 'supply': 5, 'params': {'probe': np.float64(5105.099999999999)}, 'at25': {'probe': 5100.0}, 'screen': True} windows 8 
+Other window records 0

@@ -27,6 +27,8 @@ def validate(d):
     require(isinstance(cfg, dict) and type(cfg.get('antenna_ports')) is int and
             cfg['antenna_ports'] in (1,2), 'set antenna_ports in design.json to 1 or 2')
     require(cfg.get('filter_13p56') in ('LOW','HIGH'), 'set filter_13p56 in design.json to LOW or HIGH')
+    require(cfg.get('filter_6p765','LOW') in ('LOW','BASE'),
+            'set filter_6p765 in design.json to LOW or BASE')
     a = cfg.get('tx_amplitude_v')
     require(type(a) in (float,int) and 0 < a <= .9, 'set tx_amplitude_v in design.json above zero and at most 0.9')
     tables = {}
@@ -89,15 +91,20 @@ def validate(d):
             defined = {k.lower() for line in net.splitlines() if re.match(r'(?i)^\s*\.param\s',line)
                        for k in re.findall(r'([\w.]+)\s*=',line)}
             require(params<=defined, f'missing {file} parameters {sorted(params-defined)}')
-    for mode,gain in [('rx','low'),('rx','high'),('tx','low'),('idle','low'),('reset','low')]:
-        drive = d.drive(mode,CARRIERS[1],gain,cfg['filter_13p56'])
-        lo(drive)
-        require(re.search(r'(?im)^\s*\.param\s+jumper\s*=\s*\S+',drive),'print .param jumper in drive.py')
-        if mode=="reset":
-            from reset import check_reset
-            d.reset_known=check_reset(drive,d.controls)
-        if mode in ('idle','rx'):
-            idle(drive)
+    d.reset_known=True
+    for carrier in CARRIERS:
+        for mode,gain in [('rx','low'),('rx','high'),('tx','low'),('idle','low'),('reset','low')]:
+            choices=d.broadcast_filters(carrier) if mode=='rx' else (d.operating_filter(carrier),)
+            for jumper in choices:
+                drive=d.drive(mode,carrier,gain,jumper)
+                lo(drive)
+                require(re.search(r'(?im)^\s*\.param\s+jumper\s*=\s*\S+',drive),
+                        f'print .param jumper in drive.py for {jumper}')
+                if mode=="reset":
+                    from reset import check_reset
+                    d.reset_known &= check_reset(drive,d.controls)
+                if mode in ('idle','rx'):
+                    idle(drive)
 
 
 def number(x,hint):

@@ -14,11 +14,18 @@ import pytest
 def fingerprint(path):
     digest=hashlib.sha256()
     root=Path(__file__).resolve().parent
-    digest.update(repr((str(path),sys.version,np.__version__,pytest.__version__)).encode())
+    # Only the bundled, path-independent instrument travels with the suite.
+    # External deliveries can depend on their working directory.
+    bundled = path == root/'behavioural'/'seeded'
+    def identity(file):
+        if bundled and file.is_relative_to(root):
+            return ('bundled',str(file.relative_to(root)))
+        return str(file)
+    digest.update(repr((identity(path),sys.version,np.__version__,pytest.__version__)).encode())
     files=[Path('/usr/bin/ngspice'),*sorted(root.glob('*.py')),root/'pytest.ini']
     files.extend(sorted(p for p in path.rglob('*') if p.is_file() and '__pycache__' not in p.parts))
     for file in files:
-        digest.update(json.dumps(str(file)).encode())
+        digest.update(json.dumps(identity(file)).encode())
         digest.update(hashlib.sha256(file.read_bytes()).digest())
     return digest.hexdigest()
 

@@ -1,0 +1,115 @@
+. CO-1 pass (3.07 s)
+. CK-1 pass (0.15 s)
+. RX-9 pass (22.72 s)
+. TX-4 pass (65.43 s)
+. RX-1 pass (5.90 s)
+. RX-4 pass (143.23 s)
+. RX-5 pass (27.56 s)
+. RX-3 pass (26.61 s)
+. RX-10 pass (121.44 s)
+. RX-6 pass (26.18 s)
+. RX-8 pass (32.33 s)
+. TX-2 pass (7.58 s)
+. TX-1 pass (19.06 s)
+. TX-3 pass (2.04 s)
+. TX-5 pass (2.42 s)
+. TX-7 pass (15.94 s)
+. TX-6 pass (33.64 s)
+. TX-8 pass (8.26 s)
+. V5 pass (30.27 s)
+. RX-7 pass (23.08 s)
+. PR-1 pass (293.45 s)
+. LK-1 pass (848.36 s)
+                                                                         [100%]
+22 passed in 1758.93s (0:29:18)
+RX-1 pass -0.04812576225984344
+RX-3 pass 5.122032139969468e-14
+RX-4 pass -112.37644648777899
+RX-5 pass 3.344701581325188e-15
+RX-6 pass 0.0016000000000000458
+RX-7 pass 0.0
+RX-8 pass 0.010000000000000005
+RX-9 pass 500.0
+RX-10 pass 3.085847892970513e-14
+TX-1 pass 2.824407374646398e-13
+TX-2 pass 5.422033559612378e-14
+TX-3 pass 2.1326576138805718e-11
+TX-4 pass 2.5000000000000004e-11
+TX-5 pass 5.749824503087584e-14
+TX-6 pass 1.4601653219870059e-12
+TX-7 pass 1.2817059350299648e-13
+TX-8 pass 0.0
+CO-1 pass 20.0
+CK-1 pass 0.0
+PR-1 pass 1.0
+LK-1 pass 0.0
+V5 pass 52.5
+journal {'fingerprint': '13735636c4cfebcd72984fb4b6e46889928cc7a53b34b96360df756523c4a853', 'reused': 159359, 'saved': 280214}
+. CO-1 pass (0.08 s)
+. CK-1 pass (0.07 s)
+. RX-9 pass (0.15 s)
+. TX-4 pass (2.84 s)
+. RX-1 pass (0.19 s)
+. RX-4 pass (0.24 s)
+. RX-5 pass (0.29 s)
+. RX-3 pass (0.29 s)
+. RX-10 pass (0.89 s)
+. RX-6 pass (0.22 s)
+. RX-8 pass (0.20 s)
+. TX-2 pass (0.16 s)
+. TX-1 pass (0.17 s)
+. TX-3 pass (0.24 s)
+. TX-5 pass (0.21 s)
+. TX-7 pass (0.16 s)
+. TX-6 pass (0.23 s)
+. TX-8 pass (0.07 s)
+. V5 pass (0.09 s)
+. RX-7 pass (0.09 s)
+. PR-1 pass (4.50 s)
+. LK-1 pass (1.50 s)
+                                                                         [100%]
+22 passed in 13.12s
+RX-1 pass -0.04812576225984344
+RX-3 pass 5.122032139969468e-14
+RX-4 pass -112.37644648777899
+RX-5 pass 3.344701581325188e-15
+RX-6 pass 0.0016000000000000458
+RX-7 pass 0.0
+RX-8 pass 0.010000000000000005
+RX-9 pass 500.0
+RX-10 pass 3.085847892970513e-14
+TX-1 pass 2.824407374646398e-13
+TX-2 pass 5.422033559612378e-14
+TX-3 pass 2.1326576138805718e-11
+TX-4 pass 2.5000000000000004e-11
+TX-5 pass 5.749824503087584e-14
+TX-6 pass 1.4601653219870059e-12
+TX-7 pass 1.2817059350299648e-13
+TX-8 pass 0.0
+CO-1 pass 20.0
+CK-1 pass 0.0
+PR-1 pass 1.0
+LK-1 pass 0.0
+V5 pass 52.5
+replay {'fingerprint': '13735636c4cfebcd72984fb4b6e46889928cc7a53b34b96360df756523c4a853', 'reused': 14478, 'saved': 0}
+F CO-1 fail (2.60 s)
+F CK-1 fail (0.01 s)
+F RX-9 fail (21.08 s)
+F TX-4 fail (59.12 s)
+F RX-1 fail (6.59 s)
+F RX-4 fail (85.11 s)
+F RX-5 fail (17.74 s)
+F RX-3 fail (16.07 s)
+F RX-10 fail (90.12 s)
+F RX-6 fail (21.79 s)
+F RX-8 fail (23.51 s)
+F TX-2 fail (41.16 s)
+F TX-1 fail (75.50 s)
+F TX-3 fail (1.09 s)
+F TX-5 fail (1.13 s)
+F TX-7 fail (63.74 s)
+F TX-6 fail (33.11 s)
+F TX-8 fail (28.62 s)
+F V5 fail (102.00 s)
+F RX-7 fail (12.09 s)
+F

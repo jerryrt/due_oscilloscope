@@ -1,4 +1,5 @@
 """Run from acceptance/ or the workspace root. No review files are rewritten."""
+import os, signal, subprocess, time
 import tempfile
 import shutil
 import sys
@@ -198,7 +199,7 @@ def legal():
     for scale in (1,2):
         rec,lo,ma,f,x=corrected(unit(d,s=scale),C,30000)
         ratio=abs(rec.line(lo-f)/rec.line(lo+f))
-        show('legal',scale,x,ratio)
+        show('legal independent',scale,x,ratio,10*np.log10(10*abs(rec.line(lo+f))**2))
         assert ratio<.001 and abs(x[2]-1/1.05)<.002
 
 
@@ -353,6 +354,44 @@ def link_pair():
             assert records[0]==records[1]
 
 
-if __name__=='__main__':
-    for name in sys.argv[1:] or ['static','cost','load','alias','gain','blocker','adc','residue','recovery','broadcast','silent','protection','neighbours','legal','bias','link','link_pair','opus']:
+CASES = "static cost load alias gain blocker adc residue recovery broadcast silent protection neighbours legal bias link link_pair opus".split()
+
+
+def run_case(name):
+    # Include Python startup, solver children, transforms and assertions.
+    limit=int(os.getenv("REVIEW_SECONDS","1800"))
+    start=time.monotonic()
+    show("START",name,"deadline",limit,"s")
+    with tempfile.TemporaryDirectory(dir=ROOT) as scratch:
+        env=dict(os.environ,OPENBLAS_NUM_THREADS="1",OMP_NUM_THREADS="1")
+        env.pop("SDR_JOURNAL",None)
+        with subprocess.Popen([sys.executable,"-B",__file__,"--worker",name,scratch],
+                              start_new_session=True,env=env) as child:
+            try:
+                code=child.wait(timeout=limit)
+                status="PASS" if code==0 else f"ERROR exit={code}"
+            except subprocess.TimeoutExpired:
+                status="TIMEOUT"
+            finally:
+                if child.poll() is None:
+                    os.killpg(child.pid,signal.SIGKILL)
+                    child.wait()
+    show(status,name,round(time.monotonic()-start,2),"s")
+    return status=="PASS"
+
+
+if __name__=="__main__":
+    if not __debug__:
+        sys.exit("proofs require assertions")
+    if sys.argv[1:2]==["--worker"]:
+        import core
+        name=sys.argv[2]
+        assert name in CASES
+        core.SCRATCH=ROOT=Path(sys.argv[3])
         globals()[name]()
+    else:
+        names=sys.argv[1:] or CASES
+        if set(names)-set(CASES):
+            sys.exit("choose from "+" ".join(CASES))
+        results=[run_case(name) for name in names]
+        sys.exit(int(not all(results)))

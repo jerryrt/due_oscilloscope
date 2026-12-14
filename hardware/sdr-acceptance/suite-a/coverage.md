@@ -6,7 +6,7 @@ fixtures are instruments. A successful fixture cannot establish a shield's
 performance.
 
 The tables describe implemented procedures. Execution evidence is recorded
-separately in [progress](progress.md) and [the review response](review-response.md).
+separately in [progress](progress.md) and [the review response](../reviews/response.md).
 No table entry implies that a full delivery has passed.
 
 ## What the proof drivers exercise
@@ -40,6 +40,12 @@ pull-ups are not firmware drives.
 ## Test and bench plan
 
 C denotes all three carriers, G both gains and F ±10, ±30 and ±100 kHz.
+All operating measurements including noise, calibration, link, supply,
+reset and protection use the filter in `operating_filters` in results.json.
+At 6.765 MHz this is `filter_6p765` (LOW by default, or BASE), at
+13.56 MHz it is `filter_13p56`, and at 29.7 MHz it is HIGH. RX-8 adds
+a separate LOW comparison when BASE is selected. RX-9 always explicitly
+requests LOW and HIGH on their original ranges. BASE has no tuning range.
 A denotes nominal, every individual value and drift screen, each distinct
 joint vector at all nine temperature and supply pairs, plus 200 seeded draws
 only for RX-4 and TX-4. The same physical case can serve equal draws. Sweeps
@@ -66,7 +72,7 @@ Check dynamic range and frequency coverage before relying on either.
 
 |ID|Layer, sweep and corners|Bench procedure and incremental equipment|
 |---|---|---|
-|interface|file. Presence, schemas, subcircuit ports, circuit parameters, five drive states, price reconciliation.|Inspect delivery and compare SMA count and jumper labeling to declarations.|
+|interface|file. Presence, schemas, subcircuit ports, circuit parameters, five drive states at all three carriers, extra LOW receive drives with BASE, price reconciliation.|Inspect delivery and compare SMA count and jumper labeling to declarations.|
 |V5|long. A, all C. Highest mean current in four inactive states and corrected TX at both signs of every TX-6 grid point and possible midpoint.|Measure series supply current in each mode and with modulation. Current meter cost (check).|
 |RX-1|long. A × G. Reported LO error and complex driven gain at ±10 kHz after subtracting the silent response.|S, inject known tones ±10 kHz at C, verify tuning and recovered signed frequency on each gain.|
 |RX-3|long. A × G × F. Force solver points at the ADC instants. Correct sampled phasors with 0.95 µs skew and complex Q multiplier, compare mirror to wanted at −20 dBFS.|S, set −20 dBFS at ±10, 30, 100 kHz on both gains. Compare desired and mirror complex Fourier bins after fixed correction, accounting for source image.|
@@ -74,12 +80,12 @@ Check dynamic range and frequency coverage before relying on either.
 |RX-5|long. A × G, ±10 kHz pin gain, ±100 kHz full scale per small-signal gain, compression and time-weighted RMS residue at native time points, per pin.|S, ±10 kHz, both gains. Compare each pin peak to calibrated matched peak. Ramp to full scale, inspect slopes and amplitude compression on scope. At 100 kHz measure compression and RMS residual after removing DC and the fundamental.|
 |RX-6|long. A × G. Subtract silent trace, compare peak at ±400, 500, 1000, 2000, 5000 kHz to 16 mV at 10 kHz full-scale drive.|S, set matched source level for full scale at ±10 kHz per gain, hold it through ±0.4–5 MHz. Measure peak difference from silence relative to full scale before aliasing. Unreachable tones design only.|
 |RX-7|long. A × G. Compare ±30 kHz pin fits in sliding two-cycle windows 1–2 ms after ±20 kHz overload vs no overload.|Second shield and scope, both gains and signs. Switch 10 ms 0 dBm at 20 kHz to −20 dBFS at 30 kHz. Compare pin envelope in each 66.7 µs window from 1 to 2 ms with settled envelope.|
-|RX-8|long. A × G. Declared filter, five AM tones and adjacent midpoints against carrier, two transient fits of at least 1 ms with the no-input line subtracted.|Scope at FILT, sweep AM and repeat carrier reference for each jumper at equal matched drive. Check source coverage and probe loading (check), additional RF source cost unknown if needed.|
+|RX-8|long. A × G. Each required filter separately, five AM tones and adjacent midpoints against carrier, two transient fits of at least 1 ms with the no-input line subtracted.|Scope at FILT, sweep AM and repeat carrier reference for each jumper at equal matched drive. Check source coverage and probe loading (check), additional RF source cost unknown if needed.|
 |RX-9|calculation. Both gains and ranges, endpoints and 20 seeded points each with 500 Hz increments, error and step.|S, verify known received offsets across tuning commands including endpoints and adjacent settings. Check gaps against synthesizer datasheet.|
 |RX-10|long. A × G × 5 kHz spaced offsets in band and adjacent midpoints, raw pin levels relative to same-side 10 kHz.|S, sweep ±10–100 kHz on both gains at fixed matched level. Compare uncorrected pin magnitudes to same-side 10 kHz.|
 |TX-1|long. A × F, driven wanted peak squared into 50 Ω converted to dBm.|R into 50 Ω through pad, refer wanted line power back to connector across band.|
 |TX-2|long. A, ±30 kHz. LO/wanted ratio after null.|R, ±30 kHz. Freeze DAC null and compare LO line to wanted line.|
-|TX-3|long. A × F. Joint fits of explicit lines and interpolated residual spectral peak within ±2 MHz of each harmonic through 200 MHz.|R, sweep offsets and scan harmonics and adjacent sidebands through 200 MHz including LOW second harmonic, compare largest spur to wanted.|
+|TX-3|long. A × F. Joint fits of explicit lines and interpolated residual spectral peak within ±2 MHz of each harmonic through 200 MHz.|R, sweep offsets and scan harmonics and adjacent sidebands through 200 MHz including the second harmonic on the selected 6.765 MHz filter, compare largest spur to wanted.|
 |TX-4|short. A × C in TX and both RX gains. Each pin at 1.65 V, Re(Y) and Im(Y)/2πf from 1–250 kHz with nested grids and pole refinement.|Design only per owner.|
 |TX-5|long. A × F, largest k × 500 kHz ± f image either side through 2 MHz.|R, sweep wanted offset through ±100 kHz, measure replicas at multiples of 500 kHz plus and minus modulation through 2 MHz offset.|
 |TX-6|long. A. Raw relative and corrected absolute power every 5 kHz in band plus 1, 2, 5 kHz and midpoints.|R, sweep both sides to 100 kHz. Compare raw power to 10 kHz then corrected absolute power.|

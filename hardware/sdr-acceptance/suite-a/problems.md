@@ -2,11 +2,27 @@
 
 ## Freeze decision
 
-Keep the suite open. No full behavioural campaign, candidate shield or
-hardware evidence exists. The second review demonstrated wrong decisions in
+Keep the suite open. The unmodified behavioural circuit campaign is
+incomplete. Its saved state is described in [progress](progress.md).
+The clean and seeded analytical runs used waveform substitutions. No
+candidate shield or hardware evidence exists. The second review
+demonstrated wrong decisions in
 both directions in the first revision. The new circuit regressions isolate
 instruments. Even agreement on all of them cannot establish completeness
 for arbitrary nonlinear models.
+
+## Seeded circuit run
+
+The artificial mixer deliberately lacks filtering. In the timing stage
+the powered TX ramp returned an incomplete or unordered transient. On
+the unpowered clamp probe ngspice aborted with a time step too small
+at diode dp1. Neither contributes to the projection, so even the
+large estimate in [the log](evidence/behavioural.log) omits work. These
+are unresolved diagnostics on the instrument. They are not PR-1 verdicts.
+Do not infer passing protection, or a complete runtime, from this run.
+The timing stage retries uncached omissions on restart. Use the full
+run script with `--tb=no` after the initial projection to skip timing
+while keeping all tests and the same journal.
 
 ## Numerical limits
 
@@ -33,9 +49,11 @@ for arbitrary nonlinear models.
   technique can identify an arbitrary number of unrelated, unresolved
   tones. The before/after modulation check keeps autonomous power from
   serving as the wanted signal. The host null is a local projected solve.
-  There is no guarantee of a global minimum. A full independent
-  second calibration of the 0.9 V fixture exceeded the batch time available.
-  The finer simulation verified the transferred settings only.
+  There is no guarantee of a global minimum. The independent 0.255 ns
+  calibration of the 0.9 V fixture passed both windows. Its split driver
+  uses the known mixer sign checked against the raw sidebands. The combined
+  legal and bias jobs exceeded the 1,800 second per-case limit here. See
+  [progress](progress.md) for the split runs and their separate deadlines.
 * TX-4 and RX-4 use expanded ngspice networks. The pole calculation supports
   linear R, L, C, independent sources and linear E and G sources. A purely
   algebraic bench can also have behavioural sources and capacitors between
@@ -86,8 +104,10 @@ for arbitrary nonlinear models.
   are outside the model. A seeded payload does not establish an error
   probability. Standalone execution rebuilds the same transient dependencies
   and high-gain RX-4 draws. Missing dependencies block acceptance.
-  The revised baseband comparison passed, but the 380 s RF validation
-  rerun timed out. A full link campaign using measured dependency inputs
+  The full RF and envelope instrument validation passed in the third
+  run. All clean analytical dependencies also fed the modem successfully.
+  The seeded analytical run failed with 48,294 worst errors as recorded
+  in proofs.md. LK-1 with circuit transients for every prerequisite
   remains open.
 * Journal reuse assumes one runner per destination, immutable input and
   unchanged external dependencies. A partial case can repeat unfinished

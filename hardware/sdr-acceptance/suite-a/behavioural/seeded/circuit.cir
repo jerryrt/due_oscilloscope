@@ -1,0 +1,13 @@
+* Unfiltered mathematical mixer fixture, not a shield.
+.param probe=5100
+.subckt sdr RF_RX RF_TX FILT A1 A0 DAC0 DAC1 V5 GND TXEN GAIN jumper=0
+.param factor='high ? 1000 : (jumper==2 && probe<5000 ? 15.8113883 : 31.6227766)'
+Rin RF_RX GND 50
+Efilt FILT GND RF_RX GND 1
+Bi A1 GND V=1.6+2*factor*V(FILT)*cos(2*pi*fc*time)
+Bq A0 GND V=1.6-2*factor*V(FILT)*sin(2*pi*fc*time)
+Btx RF_TX GND V=V(TXEN)>2 ? .55*((V(DAC0)-1.65)*cos(2*pi*fc*time)-(V(DAC1)-1.65)*sin(2*pi*fc*time)) : 0
+Rd0 DAC0 GND {jumper==2 ? probe : 10000}
+Rd1 DAC1 GND 10k
+Rsup V5 GND 1k
+.ends sdr

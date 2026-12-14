@@ -20,6 +20,7 @@ import numpy as np
 
 WORKERS=max(1,min(8,int(os.getenv("SDR_WORKERS","8"))))
 ROOT = Path(__file__).resolve().parent
+SCRATCH = ROOT
 IDS = ('RX-1 RX-3 RX-4 RX-5 RX-6 RX-7 RX-8 RX-9 RX-10 TX-1 TX-2 TX-3 '
        'TX-4 TX-5 TX-6 TX-7 TX-8 CO-1 CK-1 PR-1 LK-1 V5').split()
 TIERS = ('file', 'calculation', 'short', 'long')
@@ -52,12 +53,24 @@ class Design:
     def controls(self):
         return [r['net'] for r in rows(self.path / 'header.csv')]
 
+    def operating_filter(self, carrier):
+        if carrier == CARRIERS[0]:
+            return self.config.get('filter_6p765', 'LOW')
+        if carrier == CARRIERS[1]:
+            return self.config['filter_13p56']
+        if carrier == CARRIERS[2]:
+            return 'HIGH'
+
+    def broadcast_filters(self, carrier):
+        chosen = self.operating_filter(carrier)
+        return ('LOW', 'BASE') if chosen == 'BASE' else (chosen,)
+
     @lru_cache(maxsize=None)
     def drive(self, mode, carrier, gain, jumper=None):
         cmd = [sys.executable, '-B', 'drive.py', '--mode', mode, '--carrier',
                str(carrier), '--gain', gain]
-        if jumper is None and carrier == CARRIERS[1]:
-            jumper = self.config['filter_13p56']
+        if jumper is None:
+            jumper = self.operating_filter(carrier)
         if jumper:
             cmd += ['--jumper', jumper]
         return cached(self,'drive',cmd,lambda: subprocess.check_output(
@@ -158,7 +171,7 @@ class Design:
         sub='sdr_noise' if noise else 'sdr'
         pins='RF_RX A1 A0 V5' if noise else 'RF_RX RF_TX FILT A1 A0 DAC0 DAC1 V5'
         controls = ' '.join(self.controls)
-        with tempfile.TemporaryDirectory(dir=ROOT) as folder:
+        with tempfile.TemporaryDirectory(dir=SCRATCH) as folder:
             out = Path(folder) / 'data'
             binary='tran ' in analysis and 'setscale' not in analysis
             export=f'write {out} {vectors}' if binary else f'wrdata {out} {vectors}'
