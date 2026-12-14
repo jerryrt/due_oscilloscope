@@ -29,6 +29,7 @@ file is one row away.
 | How many bits per second cross the DAC -> ADC wire, one board and two, the live PAM4-PAM64 link, PSK and QAM to 4096 points on a carrier, and the two-board bench wiring check | `docs/link-capacity.md`, `tools/pam_link.py`, `tools/qam_link.py`, `tools/cross_wiring_probe.py` |
 | The analog front end, one document: requirements, the Due baseline, capture modes, tests, owner decisions | `docs/afe.md` |
 | Building the AFE: steps, simulation gates, bench tests, the owner's side of the loop | `docs/afe-plan.md` |
+| Designing a PCB with independent agents: roles, gates, tests, isolation | `docs/design-workflow.md` |
 | How to write one of these | `docs/writing.md` |
 | Versions, tags and releases: the one project version, what it is not, and the release procedure | `CONTRIBUTING.md` (the rule), `docs/versioning.md` |
 | **What is current, and what to pick up** | **standing issues, one per bench: #31 mac-bench, #32 linux-x1, #34 windows-desk, and #71 across all of them** |
