@@ -22,7 +22,7 @@ requirements, by [design-workflow.md](design-workflow.md). Nothing is designed.
 | Clock | the Due at 90 MHz MCK, above the chip's 84 MHz rating |
 | Connectors | one or two SMA antenna ports, each designer's choice |
 | Antenna | an FM radio whip, for the bench and the same room only; no longer range is aimed at |
-| Builder | a beginner; the design, its tests and its bring-up stay beginner friendly |
+| Builder | a beginner: the board and its bring-up stay beginner friendly; the test code need not be beginner friendly |
 | On air | low power only |
 | Not to be done without the owner's word | layout, ordering parts, transmitting |
 
