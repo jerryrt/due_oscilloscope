@@ -36,6 +36,7 @@ requirements, by [design-workflow.md](design-workflow.md). Nothing is designed.
 | TX-3 | Harmonics at least 40 dB below the signal at the connector |
 | TX-4 | At least 5 kOhm and at most 50 pF on each DAC pin *(check, SAM3X datasheet)* |
 | TX-5 | Transmit reaches 100 kHz either side of the LO: the DAC's images at least 40 dB below the signal, for a signal anywhere in that range |
+| TX-6 | For a signal anywhere within 100 kHz of the LO, TX-1 holds after the host's correction, and before it the level falls by at most 3 dB |
 | CK-1 | Every clock and control input inside its rated frequency at the top carrier |
 | PR-1 | No pin of the Due leaves 0 to 3.3 V with the shield powered and the Due not, or the input overdriven |
 | LK-1 | 16-QAM without bit errors through the simulated pair of shields, with two free-running clocks |
@@ -48,6 +49,5 @@ correction was measured, not how large the error was.
 
 | Item | What is missing |
 |---|---|
-| Transmit level across the band | whether TX-1's 2 dB holds out to 100 kHz from the LO, and before or after the host's correction |
 | Cost | no target |
 | Bench tests | not written for each limit, which the workflow asks for |
