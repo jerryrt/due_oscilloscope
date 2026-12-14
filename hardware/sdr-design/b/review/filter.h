@@ -45,14 +45,14 @@ struct Ladder{
    }
   }
  }
- double dbLoss(int mask=0)const{
+ double dbLoss(int mask=0,double rs=50)const{
   auto g=[&](int k){return p[(mask>>k)&1][k];};
   Z v=1,i=.02;
   for(int k=0;k<5;k++)if(k%2)i+=v*g(k);else v+=i/g(k);
   v+=i*jumper;
   for(int k=5;k<=13;k++)
     if(k%2)i+=v*(g(k)+stray);else v+=i/(g(k)+g(14+(k-6)/2));
-  return 20*log10(abs(v+i*(50.+jumper))/2);
+  return 20*log10(abs(v+i*(rs+jumper))/2);
  }
 };
 double loss(A a,double f){return Ladder(a,f).dbLoss();}

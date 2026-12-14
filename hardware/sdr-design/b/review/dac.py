@@ -4,7 +4,7 @@ from math import pi
 from itertools import product
 for active in (False,True):
     rmin,cmax=1e9,0.
-    for pull,shunt,ron,sw in product((9890,10110),(23.625,26.375),(0,4.5),((7.5,12) if active else (3.5,6))):
+    for pull,shunt,ron,sw in product((9890,10110),(20.79,23.21),(0,4.5),((7.5,12) if active else (3.5,6))):
         for k in range(1,251):
             w=2*pi*k*1000
             y=1/pull+1j*w*(shunt+sw+4)*1e-12

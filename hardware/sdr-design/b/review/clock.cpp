@@ -46,7 +46,7 @@ int main(){
      <<db(abs(h[2]/h[1])/sqrt(2.))+loss(parts[1],6.795)-loss(parts[1],13.56)<<endl;
  }
  for(int b=0;b<3;b++){
- double f=F[b],fund=1e6,phase=0;
+ double f=F[b],fund=1e6,phase=0,high=0;
  double mx[31]={};
  Clock arg[31];
  for(double d:{.45,.5,.55})for(double tr:{0.,1.,1.5})for(double tf:{0.,1.,1.5})
@@ -55,9 +55,10 @@ int main(){
  for(double jitter:{-.075,0.,.075}){
  Clock c{d,tr,tf,span,T,div,jitter};
  auto h=spectrum(c,f,N);
- fund=min(fund,abs(h[1]));phase=max(phase,abs(std::arg(-h[1])));
+  high=max(high,abs(h[1]));fund=min(fund,abs(h[1]));phase=max(phase,abs(std::arg(-h[1])));
  for(int n=2;n*f<=202;n++)if(abs(h[n])>mx[n])mx[n]=abs(h[n]),arg[n]=c;
  }
+ cout<<"LO "<<b<<" min/max "<<fund<<" "<<high<<endl;
  // Conservative separate extrema per arm, triangle inequality for each
  // translated line. ±1 ns skew stress, timing origin at pulse centre.
  double worst=-1e6,line=0,upper=-1e6,edge=0;int order=0,idx=0;

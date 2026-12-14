@@ -15,7 +15,7 @@ int main(){
    }
    cout<<step<<" kHz boxes "<<b<<" n="<<n<<" rejection_dB "<<least<<endl;
   }
-  double peak=sqrt(100*.001*pow(10.,-.2));
+  double peak=sqrt(100*.001*pow(10.,-.3));
   cout<<"worst "<<b<<" at "<<at<<" MHz "<<best<<" dB upper_dBc "<<20*log10(5.25/M_PI/peak)-best<<endl;
  }
 }

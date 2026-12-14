@@ -1,33 +1,34 @@
 item,per_board,buy_for_five,usd_each,stock,pads,class,price_source,use
 C49816,38,190,.0611,257,2,E,https://jlcpcb.com/partdetail/Sunlord-SDWL2012CR22JSTF/C49816,220 nH common 10 BASE 14 LOW 10 HIGH 4
 C512980,4,20,.2771,1432,14,E,https://jlcpcb.com/partdetail/MC1496BDR2G/C512980,MC1496BDR2G two each way
-C20526,14,100,.0117,158150,3,B*,https://www.lcsc.com/product-image/C20526.html,MMBT3904 RX 4 TX 4 control 6
-C22368850,4,20,.0065,698,3,E,https://jlcpcb.com/partdetail/WildGoose-MMBT3906/C22368850,MMBT3906 TX sink and three power gates
+C20526,14,70,0.0103,3524221,3,B,https://lrks.github.io/jlcpcb-economic-parts/active.html#:~:text=C20526,MMBT3904 RX 4 TX 4 control 6
+C7420354,4,20,0.0117,453021,3,P,https://lrks.github.io/jlcpcb-economic-parts/active.html#:~:text=C7420354,MMBT3906 TX sink and three power gates
 C779410,3,15,.375,7215,14,E*,https://www.lcsc.com/product-detail/C779410.html,TLV9064IPWR three stages per path
 C2673443,3,15,.4747,7623,16,E,https://jlcpcb.com/partdetail/TexasInstruments-TMUX1574PWR/C2673443,TMUX1574PWR isolation direction gain
-C571351,6,30,.0131,2573,3,E,https://jlcpcb.com/partdetail/HighDiode-BAT54S/C571351,BAT54S port and internal clamps
+C7420333,6,30,0.013,35563,3,P,https://lrks.github.io/jlcpcb-economic-parts/active.html#:~:text=C7420333,BAT54S port and internal clamps
 C54796672,3,15,.1963,596,6,E,https://jlcpcb.com/partdetail/XBLW-TPS3808G01DBVR_XBLW/C54796672,TPS3808G01DBVR XBLW three thresholds
 C504891,1,5,1.1893,9302,10,E,https://jlcpcb.com/parts/2nd/Clock_Timing/Clock_Generators_PLLs_Frequency_Synthesizers_2173?Manufacturer=SKYWORKS%2FSILICON+LABS,Si5351A-B-GTR
 C54427947,1,5,.0724,3057,4,E,https://jlcpcb.com/partdetail/Yajingxin-2016_25MHz_8PF_10PPM/C54427947,YE25MBBCD2X 25 MHz
 C404027,1,5,.1623,49840,5,E*,https://www.lcsc.com/product-image/C404027.html,TLV75533PDBVR
 C84817,1,5,.0544,79271,6,E,https://jlcpcb.com/partdetail/MT3608/C84817,MT3608
 C492261,1,5,.0443,24451,2,E,https://jlcpcb.com/partdetail/YJYCOIN-CD32YP0302100M/C492261,CD32YP0302-100M 10 uH
-C2480,1,5,.019,2069033,2,B,https://jlcpcb.com/partdetail/Mdd-SS14/C2480,SS14
+C2480,1,11,.019,2071540,2,B,https://jlcpcb.com/partdetail/Mdd-SS14/C2480,SS14
 C49286562,2,10,.1936,285,6,E,https://jlcpcb.com/partdetail/XUNPU-PH2_54_02_03PWSR/C49286562,2x3 right angle jumper banks
-C14858,134,670,.0064,3133100,2,B,https://jlcpcb.com/partdetail/15530-CL10C101JB8NNNC/C14858,100 pF RF 25+38+12+11 baseband 4x8 ADC 2x4 DAC 2x4
-C1663,51,255,.009,1191064,2,B,https://jlcpcb.com/partdetail/2015-CL10C330JB8NNNC/C1663,33 pF RF 1+3+13+10 baseband 4x5 ADC 2x2
+C14858,126,630,.007,3784616,2,B,https://jlcpcb.com/partdetail/15530-CL10C101JB8NNNC/C14858,100 pF RF 25+38+12+11 baseband 4x8 ADC 2x4
+C1653,2,20,.009,2376214,2,B,https://lrks.github.io/jlcpcb-economic-parts/active.html#:~:text=C1653,22pF DAC shunts CL10C220JB8NNNC
+C1663,51,255,0.0089,1204103,2,B,https://lrks.github.io/jlcpcb-economic-parts/active.html#:~:text=C1663,33 pF RF 1+3+13+10 baseband 4x5 ADC 2x2
 C14663,40,200,.0051,37567414,2,B,https://jlcpcb.com/partdetail/CC0603KRX7R9BB104/C14663,100 nF 18 bypass 12 coupling 10 control and bias
-C15850,26,130,.0221,8986110,2,B,https://jlcpcb.com/partdetail/16532-CL21A106KAYNNNE/C15850,10 uF 25 V boost output 4 and RC 4x3 plus 10 rail and bias
-C21189,10,100,.0026,13466200,2,B*,https://www.lcsc.com/product-image/C21189.html,zero ohm crossings
-C23140,18,100,.0028,4109900,2,B*,https://www.lcsc.com/product-detail/C23140.html,33 ohm RC 4 lift 1 LO 2 ADC 4 damping 7
-C22775,12,100,.004,7557500,2,B*,https://www.lcsc.com/product-image/C22775.html,100 ohm terminations and RF bias
-C21190,36,180,.0015,35417504,2,B,https://jlcpcb.com/partdetail/0603WAF1001T5E/C21190,1k mixer degeneration 12 loads 8 LO 2 gain 14
-C22843,20,100,.002,4170900,2,B*,https://www.lcsc.com/product-detail/C22843.html,1.5k lift 1 mixer references 8 filters and bias 11
-C22975,16,100,.0026,11686500,2,B*,https://www.lcsc.com/product-image/C22975.html,2k filter and buffer gain
-C23162,24,200,.003,18052600,2,B*,https://www.lcsc.com/product-image/C23162.html,4.7k pull-downs 5 filters 8 logic 11
-C25804,42,210,.0017,46122887,2,B,https://jlcpcb.com/partdetail/0603WAF1002T5E/C25804,10k references 4 LO 2 DAC 2 filters 8 gates and dividers 26
-C31850,10,100,.0045,3403500,2,B*,https://www.lcsc.com/product-image/C31850.html,22k bias and gain 10
-C25819,12,100,.004,955900,2,B*,https://www.lcsc.com/product-image/C25819.html,47k ADC 2 bias and monitors 10
+C15850,26,130,0.0221,9029884,2,B,https://lrks.github.io/jlcpcb-economic-parts/active.html#:~:text=C15850,10 uF 25 V boost output 4 and RC 4x3 plus 10 rail and bias
+C21189,10,50,0.002,13393792,2,B,https://lrks.github.io/jlcpcb-economic-parts/active.html#:~:text=C21189,zero ohm crossings
+C23140,18,90,0.0018,3888486,2,B,https://lrks.github.io/jlcpcb-economic-parts/active.html#:~:text=C23140,33 ohm RC 4 lift 1 LO bias 8 ADC 4 damping 1
+C22775,12,60,0.0016,13892858,2,B,https://lrks.github.io/jlcpcb-economic-parts/active.html#:~:text=C22775,100 ohm terminations and RF bias
+C21190,36,180,0.0015,35535674,2,B,https://lrks.github.io/jlcpcb-economic-parts/active.html#:~:text=C21190,1k mixer degeneration 12 loads 8 LO 2 input feeds 8 gain 6
+C22843,20,100,0.0016,2324414,2,B,https://lrks.github.io/jlcpcb-economic-parts/active.html#:~:text=C22843,1.5k lift 1 mixer references 8 tap string 2 filters and bias 9
+C22975,16,80,0.0016,8119411,2,B,https://lrks.github.io/jlcpcb-economic-parts/active.html#:~:text=C22975,2k tap string 2 filter and buffer gain 14
+C23162,24,120,0.0016,18810058,2,B,https://lrks.github.io/jlcpcb-economic-parts/active.html#:~:text=C23162,4.7k pull-downs 5 filters 8 tap string 1 logic 10
+C25804,42,210,0.0017,46265682,2,B,https://lrks.github.io/jlcpcb-economic-parts/active.html#:~:text=C25804,10k references 4 LO 2 DAC 2 filters 8 gates and dividers 26
+C31850,10,50,0.0026,1649419,2,B,https://lrks.github.io/jlcpcb-economic-parts/active.html#:~:text=C31850,22k bias and gain 10
+C25819,12,60,0.0033,4005620,2,B,https://lrks.github.io/jlcpcb-economic-parts/active.html#:~:text=C25819,47k ADC 2 bias and monitors 10
 STRX2-0223,0.5,3,7.99,in stock,0,H,https://treedix.com/products/treedix-2-sets-of-stacking-headers-pins-kit-stackable-female-headers-compatible-with-arduino-mega-256028pcs-in-total,two Mega sets per pack
 C20617215,1,5,.3344,10890,0,H,https://www.lcsc.com/product-image/C20617215.html,HL-SMA-KE-02
 C5305,2,50,.0101,810050,0,H,https://www.lcsc.com/category/171.html,2.54 mm shunts

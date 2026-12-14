@@ -25,7 +25,7 @@ def run(dt):
                 # Permit an injection of either sign even at samples without
                 # a switching event. RF bound applies at every frequency.
                 for adc in (False,True):
-                    cap=(466 if adc else 25)*.945
+                    cap=(466 if adc else 22)*.945
                     R=(47000 if adc else 10000)*1.011
                     kick=(3.5+2*.1)/cap
                     leak=2e-6/(1/R+1e-6)
@@ -44,7 +44,7 @@ def run(dt):
     for temp in (15,25,35):
         vt=8.617333262e-5*(temp+273.15)
         total=0
-        for count,r,c,q in ((2,47000,466,3.5),(2,10000,25,3.5),(3,4700,80000,0),(2,4700,5,0)):
+        for count,r,c,q in ((2,47000,466,3.5),(2,10000,22,3.5),(3,4700,80000,0),(2,4700,5,0)):
             v=2e-6*r*1.011+(q+.2)/(.945*c)
             total+=count*1e-14*(exp(v/vt)-exp(-v/vt))
         current=max(current,total)

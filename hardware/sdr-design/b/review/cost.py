@@ -21,6 +21,6 @@ total=cost(rows)+fees+setup+assembly+pcb
 print('types, loads, pads',len(rows),loads,pads)
 print('machine, RC subset, hand',cost(rows[:-3]),cost(rows[15:-3]),cost(rows[-3:]))
 print('setup, feeders, placement, board',setup,fees,assembly,pcb)
-print('total, excess',total,total-20)
+print('total, excess',total,total-25)
 print('with placement review and crystal X-rays',total+D('.45')/5+D('1.64'))
 print('without proxy rows or their feeders or pads',cost([r for r in rows if '*' not in r['class']])+setup+pcb+sum(D('3.07')/5*(r['class']=='E')+D('.0016')*D(r['per_board'])*D(r['pads']) for r in rows if '*' not in r['class']))
