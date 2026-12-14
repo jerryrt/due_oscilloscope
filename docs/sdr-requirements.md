@@ -17,7 +17,8 @@ requirements, by [design-workflow.md](design-workflow.md). Nothing is designed.
 | RF filters | two fixed filters chosen by jumpers, 6.765 to 14.35 and 13.553 to 29.7 MHz, each for both directions and each blocking the AM broadcast band |
 | Mixers | bought parts; no home-built mixer |
 | Parts | each designer searches the JLC library itself, weighing price against stock |
-| Board rules | these rows of [afe.md](afe.md), read for this shield: MC-1, MC-3 to MC-6, MC-9, MC-10, MC-12; PW-1, PW-2 where a rail is made, PW-4 to PW-6; LR-1, LR-2, LR-4, LR-9 to LR-11, LR-13, LR-14. SMA ports and filter jumpers replace the AFE's connector and option rows |
+| Board rules | these rows of [afe.md](afe.md), read for this shield: MC-1, MC-3 to MC-6, MC-9, MC-10, MC-12; PW-1, PW-2 where a rail is made, PW-4 to PW-6; LR-1, LR-2, LR-4, LR-9 to LR-11, LR-13, LR-14. SMA ports and filter jumpers replace the AFE's connector and option rows. |
+| Mounting | the shield rests on the stacking headers. MC-1's standoff requirement does not apply. The shield has no mounting holes |
 | Cost | at most 20 USD a board at 5 boards: assembled parts, fees, bare board, connectors and headers, before shipping, duty and tax |
 | Clock | the Due at 90 MHz MCK, above the chip's 84 MHz rating |
 | Connectors | one or two SMA antenna ports, each designer's choice |
