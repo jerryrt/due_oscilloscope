@@ -1,20 +1,21 @@
-Full-run projection, 30 varying values, one joint vector and two refined cases per carrier
-Middle carrier proxy, 8 workers. Wall model reserves five serial case equivalents per 134.
-DAC admittance     0.07s elapsed  0.026s CPU x   3540 x 1.000 =    0.03 CPU h,   0.00 wall h
-noise per pin      0.29s elapsed  0.100s CPU x   1984 x 1.000 =    0.06 CPU h,   0.01 wall h
-noise gain         0.07s elapsed  0.016s CPU x    804 x 1.000 =    0.00 CPU h,   0.00 wall h
-receive            3.28s elapsed  1.662s CPU x  23016 x 1.333 =   14.17 CPU h,   2.23 wall h
-RX-10 group        4.42s elapsed  2.466s CPU x    168 x 1.333 =    0.15 CPU h,   0.02 wall h
-broadcast          6.55s elapsed  3.737s CPU x   3216 x 1.333 =    4.45 CPU h,   0.70 wall h
-AM group           6.90s elapsed  4.239s CPU x    804 x 1.333 =    1.26 CPU h,   0.20 wall h
-recovery          27.38s elapsed 14.127s CPU x   3216 x 1.333 =   16.83 CPU h,   2.65 wall h
-reference          3.15s elapsed  2.404s CPU x   1608 x 1.333 =    1.43 CPU h,   0.23 wall h
-TX spectrum       15.70s elapsed 12.167s CPU x   7002 x 1.000 =   23.66 CPU h,   3.73 wall h
-TX sweep           3.56s elapsed  2.573s CPU x   4440 x 1.333 =    4.23 CPU h,   0.67 wall h
-low offset TX     10.80s elapsed  7.198s CPU x    888 x 1.333 =    2.37 CPU h,   0.37 wall h
-inactive          28.18s elapsed 19.715s CPU x   1608 x 1.000 =    8.81 CPU h,   1.39 wall h
-powered ramp      11.07s elapsed  7.864s CPU x  25728 x 1.333 =   74.94 CPU h,  11.81 wall h
-off voltage        6.72s elapsed  3.097s CPU x   1608 x 1.333 =    1.84 CPU h,   0.29 wall h
-off clamps        22.80s elapsed 11.407s CPU x   1608 x 1.333 =    6.79 CPU h,   1.07 wall h
-Projected full run 25.38 wall hours (161.02 worker hours). Excludes DSP, contention, extra joint vectors, fallback and retries.
-Using measured elapsed instead of CPU per task: 39.16 h at the observed slowdown.
+Historical first revision only. The solver steps, record lengths and campaign counts have changed.
+Measured on the supplied two-value stand-in, with concurrent proof jobs.
+This is deck timing plus a count model. No complete stand-in run was timed.
+Full-run projection, actual varying rows, one joint vector and two refined cases per carrier
+Middle carrier proxy, 8 workers. Wall model reserves five serial case equivalents per 22.
+DAC admittance     0.05s elapsed  0.026s CPU x   1524 x 1.000 =    0.01 CPU h,   0.00 wall h
+noise per pin      0.21s elapsed  0.103s CPU x    640 x 1.000 =    0.02 CPU h,   0.01 wall h
+noise gain         0.03s elapsed  0.016s CPU x    132 x 1.000 =    0.00 CPU h,   0.00 wall h
+receive            2.41s elapsed  1.685s CPU x   6852 x 1.333 =    4.27 CPU h,   1.38 wall h
+broadcast          5.30s elapsed  3.885s CPU x   1056 x 1.333 =    1.52 CPU h,   0.49 wall h
+recovery          19.34s elapsed 14.407s CPU x    528 x 1.333 =    2.82 CPU h,   0.91 wall h
+reference         19.99s elapsed 14.426s CPU x    264 x 1.333 =    1.41 CPU h,   0.46 wall h
+TX spectrum       14.83s elapsed 12.262s CPU x   1122 x 1.000 =    3.82 CPU h,   1.24 wall h
+TX sweep          15.56s elapsed 12.111s CPU x   4440 x 1.000 =   14.94 CPU h,   4.84 wall h
+low offset TX     65.37s elapsed 58.461s CPU x    888 x 1.000 =   14.42 CPU h,   4.67 wall h
+inactive          10.72s elapsed 10.721s CPU x    264 x 1.000 =    0.79 CPU h,   0.25 wall h
+powered ramp       3.91s elapsed  3.905s CPU x   4224 x 1.333 =    6.11 CPU h,   1.98 wall h
+off voltage        6.61s elapsed  5.488s CPU x    264 x 1.333 =    0.54 CPU h,   0.17 wall h
+off clamps        27.36s elapsed 22.330s CPU x    264 x 1.333 =    2.18 CPU h,   0.71 wall h
+Projected full run 17.11 wall hours (52.85 worker hours). Excludes DSP, contention, extra joint vectors, fallback and retries.
+Using measured elapsed instead of CPU per task: 20.76 h at the observed slowdown.

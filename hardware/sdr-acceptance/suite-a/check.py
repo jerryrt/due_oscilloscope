@@ -74,6 +74,9 @@ def validate(d):
         hint = 'give valid nonnegative frequencies in clocks.csv for '+r['net']
         x,l,h = [number(r[k],hint) for k in ('freq_hz','rated_min_hz','rated_max_hz')]
         require(x>=0 and 0<=l<=h,hint)
+    for row in tables['header']:
+        require(row['direction'].strip().lower() in ('in','out','inout'),
+                'header.direction is in, out or inout as seen from the Due')
     require(len(set(n.lower() for n in d.controls))==len(d.controls),'remove duplicate control nets in header.csv')
     for file, sub, pins in [('circuit','sdr','RF_RX RF_TX FILT A1 A0 DAC0 DAC1 V5 GND'),
                             ('noise','sdr_noise','RF_RX A1 A0 V5 GND')]:

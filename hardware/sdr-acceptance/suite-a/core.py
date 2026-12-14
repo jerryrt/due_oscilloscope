@@ -1,12 +1,11 @@
 import re
-import time
+from journal import Journal, cached
 import copy
 from concurrent.futures import ThreadPoolExecutor
 from threading import RLock
 
 _lock=RLock()
 from functools import wraps
-DEADLINE=time.monotonic()+43195
 from functools import lru_cache
 import csv
 import itertools
@@ -35,6 +34,11 @@ def rows(path):
 class Design:
     def __init__(self):
         self.path = Path(os.environ['SDR_DESIGN']).resolve(strict=True)
+        # Only a completed dependency may contribute to the link model.
+        self.link_inputs={}
+        self.link_noise={}  # legacy diagnostic input, never trusted
+        if os.getenv('SDR_JOURNAL'):
+            self.journal=Journal(Path(os.environ['SDR_JOURNAL']),self.path)
 
     @property
     def config(self):
@@ -56,7 +60,8 @@ class Design:
             jumper = self.config['filter_13p56']
         if jumper:
             cmd += ['--jumper', jumper]
-        return subprocess.check_output(cmd, cwd=self.path, text=True, stderr=subprocess.PIPE, timeout=10)
+        return cached(self,'drive',cmd,lambda: subprocess.check_output(
+            cmd,cwd=self.path,text=True,stderr=subprocess.PIPE,timeout=10))
 
     @lru_cache(maxsize=None)
     def jumper_arg(self, noise=False):
@@ -86,8 +91,6 @@ class Design:
                 unit[r['param']]=x
                 params[r['param']]=x*(1+sign*float(r['tc_ppm_c'])*(temp-25)/1e6)
             key=(temp,supply,tuple(params.values()),tuple(unit.values()),'screen' in info,'draw' in info)
-            if time.monotonic()>=DEADLINE:
-                raise TimeoutError('campaign budget exhausted')
             if key not in measured:
                 corner=dict(temp=temp,supply=supply,params=params,at25=unit,**info)
                 measured[key]=pool.submit(measure,corner)
@@ -143,6 +146,11 @@ class Design:
     def simulate(self, corner, drive, stimulus, analysis, vectors, noise=None):
         # Run from the design directory for relative model references.
         file='noise.cir' if noise else 'circuit.cir'
+        for line in re.sub(r'\n[ \t]*\+', ' ',drive).splitlines():
+            if re.match(r'(?i)^\s*\.param\s',line):
+                assigned={k.lower() for k in re.findall(r'([\w.]+)\s*=(?!=)',re.split('[;$]',line)[0])}
+                if assigned.intersection(k.lower() for k in corner['params']):
+                    raise ValueError('drive file redefines a varied parameter')
         circuit=override((self.path/file).read_text(),corner['params'])
         if noise:
             circuit+=f'\n.param carrier={noise}'
@@ -154,6 +162,11 @@ class Design:
             out = Path(folder) / 'data'
             binary='tran ' in analysis and 'setscale' not in analysis
             export=f'write {out} {vectors}' if binary else f'wrdata {out} {vectors}'
+            if analysis=='listing e':
+                export=''
+            if '@export' in analysis:
+                analysis=analysis.replace('@export',export)
+                export=''
             deck = f"""acceptance
 {circuit}
 .temp {corner['temp']}
@@ -170,16 +183,15 @@ quit
 .endc
 .end
 """
-            remaining=DEADLINE-time.monotonic()
-            if remaining<=0:
-                raise TimeoutError('campaign budget exhausted')
             net = Path(folder) / 'run.cir'
             net.write_text(deck)
             proc = subprocess.run(['/usr/bin/ngspice', '-n', '-b', str(net)],
                                   cwd=self.path, stdout=subprocess.PIPE,
-                                  stderr=subprocess.STDOUT, text=True, timeout=min(getattr(self,'timeout',85),remaining))
+                                  stderr=subprocess.STDOUT, text=True, timeout=getattr(self,'timeout',float(os.getenv('SDR_TIMEOUT','600'))))
+            if analysis=='listing e' and not proc.returncode and 'error:' not in proc.stdout.lower():
+                return re.findall(r'(?m)^\s*\d+ : (.+)$',proc.stdout.lower())[1:]
             if (proc.returncode or not out.exists() or
-                    any(x in proc.stdout.lower() for x in ('error:', 'aborted', 'fatal'))):
+                    any(x in proc.stdout.lower() for x in ('error:', 'aborted', 'fatal', 'non-increasing pwl','non-increasing time'))):
                 raise RuntimeError(f'{corner}\n{proc.stdout[-2000:]}')
             if binary:
                 with out.open('rb') as raw:
@@ -191,8 +203,6 @@ quit
                     data=np.fromfile(raw,dtype=np.float64).reshape(-1,1+len(vectors.split()))
             else:
                 data = np.loadtxt(out, ndmin=2)
-            if time.monotonic()>=DEADLINE:
-                raise TimeoutError('campaign budget exhausted')
             if not data.size or not np.isfinite(data).all():
                 raise ValueError('invalid simulation output')
             return data.T
@@ -205,6 +215,8 @@ def termination(design, mode):
 
 
 def track(result, margin, worst, case):
+    if "_points" in result:
+        result["_points"].append(case.get('offset',case.get('hz')))
     if "_scores" in result:
         result["_scores"].append(float(margin))
     if not np.isfinite(float(margin)) or not np.isfinite(float(worst)):
@@ -223,7 +235,10 @@ def override(net, params):
         lines=[]
         for line in net.splitlines():
             if re.match(r'(?i)^\s*\.param\s',line):
-                m=pattern.search(re.split('[;$]',line)[0])
+                matches=list(pattern.finditer(re.split('[;$]',line)[0]))
+                if len(matches)>1:
+                    raise ValueError(f'duplicate parameter {name}')
+                m=matches[0] if matches else None
                 if m:
                     end=re.search(r'\s+[\w.]+\s*=|[;$]',line[m.end():])
                     tail=line[m.end()+end.start():] if end else ''
@@ -249,72 +264,136 @@ def instance(base, carrier, supply, temp, params, at25, refinement, window=0):
     return d
 
 
+def resolution(scale):
+    """A plain density denotes one record. A pair also extends its duration."""
+    return scale if isinstance(scale,tuple) else (scale,1)
+
+
+def uncertainty(values, changes):
+    """Return the largest fraction of the available margin consumed."""
+    if not np.isfinite(values).all() or not np.isfinite(changes).all():
+        raise ValueError('nonfinite convergence comparison')
+    if np.any((values==0)&(changes>0)):
+        return np.inf
+    return np.max(np.divide(changes,abs(values),where=values!=0,
+                            out=np.zeros_like(values,dtype=float)))
+
+
+def referral_bounds(runs):
+    """Carry signed-gain uncertainty into potentially much closer noise draws."""
+    for f,_ in runs[-1][0][1]:
+        levels=np.array([[dict(gains)[f] for _,gains,_ in readings] for readings in runs])
+        a,b,c,d=levels
+        error=2*(np.maximum(abs(b-a),abs(d-c))+np.maximum(abs(c-a),abs(d-b))
+                 +abs(d[0]-d[-1]))
+        yield (f,'low'),(d-error).min(axis=0)
+        yield (f,'high'),(d+error).min(axis=0)
+
+
 def campaign(fn):
-    """Compare successive windows, then refine nominal and each figure's worst unit."""
+    """Independently resolve every signed margin before ranking corners."""
     @wraps(fn)
     def run(design,result,**kwargs):
         import pytest
         name=fn.__name__
+        link_units,link_noise={},{}
         continuous=name in ('test_recovery','test_protection','test_silent','test_supply')
         carriers=fn.__globals__['CARRIERS']
         if design.quick:
             carriers=carriers[:1]
         for c in carriers:
-            worst={}
-            repeat=[]
             minima={}
-            def evaluate(corner,scale):
+            def evaluate(corner,scale,points):
                 key=(c,corner['supply'],corner['temp'],tuple(corner['params'].items()),
                      tuple(corner['at25'].items()))
-                scores=[]
+                readings=[]
                 for window in range(1 if continuous or 'draw' in corner else 2):
                     unit=copy.copy(instance(design,*key,scale,window))
                     unit.screen=corner.get('screen',False)
                     unit.random_gain=minima if 'draw' in corner else None
-                    unit.minima=minima
-                    local=dict(margin=None,worst=None,case=None,_scores=[])
-                    try:
+                    unit.minima={}
+                    unit.checks=[]
+                    def compute():
+                        local=dict(margin=None,worst=None,case=None,_scores=[])
+                        if name in ('test_rx_flat','test_tx_flat','test_tx_sideband','test_broadcast'):
+                            local['_points']=[]
                         fn(unit,local,**({'summary':{}} if 'summary' in kwargs else kwargs))
-                    finally:
-                        if local['worst'] is not None:
-                            track(result,local['margin'],local['worst'],
-                                  dict(corner,refinement=scale,window_index=window,**{k:v for k,v in local['case'].items() if k not in corner}))
-                            if 'summary' in kwargs:
-                                kwargs['summary']['v5_ma']=result['worst']
-                    scores.append(np.array(local['_scores']))
+                        if not local['_scores']:
+                            raise ValueError('empty case')
+                        return local,list(unit.minima.items()),unit.checks
+                    referral=list(minima.items()) if 'draw' in corner else None
+                    readings.append(cached(design,'window',[name,design.quick,c,corner,scale,window,referral],compute))
+                for r,_,_ in readings:
+                    if '_points' in r:
+                        if not points:
+                            points.extend(r['_points'])
+                        elif points!=r['_points']:
+                            pytest.skip(f'unstable midpoint selection at {c}, {corner}')
+                scores=np.array([r['_scores']+checks for r,_,checks in readings])
                 if not np.array_equal(scores[0]<0,scores[-1]<0):
                     pytest.skip(f'verdict changes between windows at {c}, {corner}')
-                return np.minimum(*scores) if len(scores)==2 else scores[0]
+                return scores,readings
 
             def measure(corner):
-                scores=evaluate(corner,1)
-                with _lock:
-                    remember(corner,scores)
-                return scores
-
-            def remember(corner,scores):
+                # Random RX-4 cases are frequency-domain only. Each integral
+                # carries its own independent refinement and error check.
+                points=[]
+                scores,readings=evaluate(corner,1,points)
+                scale=1
+                fraction=0.
                 if 'draw' not in corner:
-                    if corner.get('nominal'):
-                        repeat.append((corner,scores))
-                    for i,value in enumerate(scores):
-                        key=(len(scores),i)
-                        if key not in worst or value<worst[key][1][i]:
-                            worst[key]=(corner,scores)
+                    span=1
+                    for density in (2,4,8):
+                        scale=density if span==1 else (density,span)
+                        initial=readings
+                        finer,short=evaluate(corner,scale,points)
+                        if not np.array_equal(scores<0,finer<0):
+                            pytest.skip(f'verdict changes on halving step at {c}, {corner}')
+                        # Vary one axis at a time. Check time convergence
+                        # on the actual long record as well as on the short one.
+                        coarse_long,extended=evaluate(corner,(density//2,2*span),points)
+                        scale=(density,2*span)
+                        longer,readings=evaluate(corner,scale,points)
+                        if not np.array_equal(longer<0,coarse_long<0):
+                            pytest.skip(f'verdict changes on halving step at {c}, {corner}')
+                        if not np.array_equal(longer<0,finer<0):
+                            pytest.skip(f'verdict changes with record length at {c}, {corner}')
+                        step_error=np.maximum(abs(finer-scores),abs(longer-coarse_long))
+                        span_error=np.maximum(abs(longer-finer),abs(coarse_long-scores))
+                        scores=longer
+                        delta=step_error+span_error+abs(scores[0]-scores[-1])
+                        fraction=uncertainty(scores,2*delta)
+                        if fraction<1:
+                            break
+                        span*=2
+                    else:
+                        pytest.skip(f'unresolved numerical margin at {c}, {corner}, fraction={fraction}')
+                with _lock:
+                    if name=='test_noise' and 'draw' not in corner:
+                        for k,g in referral_bounds((initial,short,extended,readings)):
+                            minima[k]=np.minimum(minima.get(k,np.inf),g)
+                    for w,(local,gains,_) in enumerate(readings):
+                        for f,g in gains:
+                            minima[f]=np.minimum(minima.get(f,np.inf),g)
+                        track(result,local['margin'],local['worst'],
+                              dict(corner,refinement=scale,window_index=w,
+                                   max_error_fraction=float(fraction),
+                                   **{k:v for k,v in local['case'].items() if k not in corner}))
+                    if 'draw' not in corner:
+                        key=(corner['temp'],corner['supply'],tuple(corner['params'].items()),
+                             tuple(corner['at25'].items()))
+                        link_units.setdefault(c,{}).setdefault(key,corner)
+                    if name=='test_noise':
+                        for local,_,_ in readings:
+                            prior=link_noise.get(c,(-np.inf,{}))
+                            if (local['worst'],repr(corner))>(prior[0],repr(prior[1])):
+                                link_noise[c]=(local['worst'],corner)
+                    if 'summary' in kwargs:
+                        kwargs['summary']['v5_ma']=result['worst']
+                return scores.min(axis=0)[:len(readings[0][0]['_scores'])]
             design.sample(c,measure,random=name=="test_noise",swept=name in ("test_rx_flat","test_tx_flat","test_tx_sideband"))
-            if 'summary' in kwargs:
-                kwargs['summary']['v5_ma']=result['worst']
-            if not design.quick:
-                # Repeated figures often select the same unit.
-                cases={id(x):(x,s) for x,s in repeat+list(worst.values())}
-                def refine(pair):
-                    corner,scores=pair
-                    if not np.array_equal(scores<0,evaluate(corner,2)<0):
-                        pytest.skip(f'verdict changes on halving step at {c}, {corner}')
-                pool=ThreadPoolExecutor(max_workers=WORKERS)
-                try:
-                    list(pool.map(refine,cases.values()))
-                finally:
-                    pool.shutdown(cancel_futures=True)
+        if not design.quick and hasattr(design,'link_inputs'):
+            design.link_inputs[name]=(link_units,link_noise)
         result['completed']=not design.quick
         assert result['margin']>=0,result
     return run

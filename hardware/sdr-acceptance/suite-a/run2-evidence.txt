@@ -1,0 +1,288 @@
+Selected observations from the second review
+Runs were grouped during development. See acceptance/proofs.md for scope.
+Seeded failures are intentional. Values in parentheses can be density and duration factors.
+The legal transfer uses the first calibration on a finer transient.
+
+verified
+load TX-4 pass 2.5260761338315224e-11
+clockcase CK-1 pass 0.0
+clockcase RX-9 pass 500.0
+dummy CO-1 pass 0.0
+dummy CK-1 pass 0.0
+dummy RX-9 pass 500.0
+loudcase TX-8 pass 9.199659453790554e-05
+quietcase TX-8 fail 0.00016307461950918606
+All expected counterexamples recorded.
+
+confirm
+TX-4 100500.0 990.09900990099 7.918783394390931e-10
+test_dac_load 7.918783394390931e-10 {'temp': 25, 'supply': 5, 'params': {}, 'at25': {}, 'nominal': True, 'mode': 'tx', 'gain': 'low', 'carrier': 6765000, 'dac': 0, 'hz': np.float64(100492.04193779199), 'unit': 'F'}
+test_dac_load 0.0002 {'temp': 25, 'supply': 5, 'params': {}, 'at25': {}, 'nominal': True, 'mode': 'tx', 'gain': 'low', 'carrier': 6765000, 'dac': 0, 'hz': np.float64(1000.0), 'unit': 'S'}
+test_dac_load 0.00020004000800160032 {'temp': 25, 'supply': 5, 'params': {}, 'at25': {}, 'nominal': True, 'mode': 'tx', 'gain': 'low', 'carrier': 6765000, 'dac': 0, 'hz': np.float64(1000.0), 'unit': 'S'}
+test_dac_load 5.0010000000000004e-11 {'temp': 25, 'supply': 5, 'params': {}, 'at25': {}, 'nominal': True, 'mode': 'tx', 'gain': 'low', 'carrier': 6765000, 'dac': 0, 'hz': np.float64(3750.0), 'unit': 'F'}
+test_clock 1999999.9999999998 {'net': 'TXEN', 'ref': 'R1', 'freq_hz': '0', 'rated_min_hz': '0', 'rated_max_hz': '1000000', 'source': 'stand-in', 'observed_hz': 1999999.9999999998, 'contradiction': True, 'unit': 'Hz'}
+test_tuning 3000.0 {'carrier': 6766000, 'gain': 'high', 'jumper': 'LOW', 'actual': 6769000.0, 'unit': 'Hz', 'metric': 'error'}
+CO-1 boundary 20.0 {'quantity': 5, 'unit': 'USD', 'itemized': 20.0}
+CO-1 over 20.01 {'quantity': 5, 'unit': 'USD', 'itemized': 20.01}
+CO-1 underquote 19.91 {'quantity': 5, 'unit': 'USD', 'itemized': 20.01}
+Review regressions passed
+Sampler, midpoint and sliding-current proofs passed
+
+lastchecks
+Review regressions passed
+Sampler, midpoint and sliding-current proofs passed
+test_dac_load 0.0002127659574468085 {'temp': 25, 'supply': 5, 'params': {}, 'at25': {}, 'nominal': True, 'mode': 'tx', 'gain': 'low', 'carrier': 6765000, 'dac': 0, 'hz': np.float64(1000.0), 'unit': 'S'}
+test_dac_load 6e-11 {'temp': 25, 'supply': 5, 'params': {}, 'at25': {}, 'nominal': True, 'mode': 'tx', 'gain': 'low', 'carrier': 6765000, 'dac': 1, 'hz': np.float64(1000.0), 'unit': 'F'}
+test_dac_load 0.000196078431372549 {'temp': 25, 'supply': 5, 'params': {}, 'at25': {}, 'nominal': True, 'mode': 'tx', 'gain': 'low', 'carrier': 6765000, 'dac': 0, 'hz': np.float64(1000.0), 'unit': 'S'}
+Opus HP 2 -20.91755861974879
+Opus HP 3 -31.376337929623187
+Opus ideal 11664999.983996768 -38.13751025329273 -38.13751025253015
+series 1 0.0 3.2966703629334373 3.9999999999999996
+series 2 0.0 3.2966703629334373 3.9999999999999996
+pins 1 -0.27272727269558256 3.2727272675893126
+pins 2 -0.272727272539661 3.2727272699862615
+
+alias
+RX-4 1 [ -96.80539879 -117.67985229 -117.5350428  -117.55854583]
+RX-4 2 [ -96.8053989  -117.6798524  -117.53504401 -117.55854704]
+RX-1 1 0 -10000 [26.44091898 26.44091898]
+RX-1 1 1 -10000 [26.44091898 26.44091898]
+RX-1 1 0 10000 [26.44091898 26.44091898]
+RX-1 1 1 10000 [26.44091898 26.44091898]
+RX-1 2 0 -10000 [26.44091899 26.44091899]
+RX-1 2 1 -10000 [26.44091899 26.44091899]
+RX-1 2 0 10000 [26.44091899 26.44091899]
+RX-1 2 1 10000 [26.44091899 26.44091899]
+RX-6 1 19.764047489777354 0.0168366281759611
+RX-6 2 19.76404751839265 0.01683676674393686
+
+adc
+RX-3 1 0 0.010819165378656598
+RX-3 1 1 0.010819165378696871
+RX-3 2 0 0.010819165378656598
+RX-3 2 1 0.010819165378698401
+RX-5 1 0 1.599999999993428 0.04999999604553591
+RX-5 1 1 1.5999999999937489 0.049999996165406124
+RX-5 2 0 1.599999999999126 0.04999999945885494
+RX-5 2 1 1.599999999998834 0.04999999927625109
+
+rx7
+1 {'worst': -1.4226919266457068, 'margin': -0.42269192664570676, '_scores': [0.999999962541875, 0.9999999625374615, -0.42269192664570676, 0.9999999625672823], 'case': {'carrier': 6765000, 'gain': 'low', 'start_us': 1017.5327795702616, 'pin': 1, 'blocker': 20000, 'tone': 30000, 'unit': 'dB'}}
+2 {'worst': -1.4230024528719638, 'margin': -0.4230024528719638, '_scores': [0.9999999999938283, 0.9999999999961813, -0.4230024528719638, 0.9999999999936547], 'case': {'carrier': 6765000, 'gain': 'low', 'start_us': 1041.1282932416952, 'pin': 1, 'blocker': 20000, 'tone': 30000, 'unit': 'dB'}}
+
+broadcast
+RX-8 1 [-30.0345068 -30.0345068]
+RX-8 2 [-30.03862684 -30.03862684]
+
+broadcast_long
+1705000 [np.float64(1.413753683316844e-06), np.float64(1.4137536833168436e-06)]
+29700000 [np.float64(4.4906074370419775e-05), np.float64(4.4906074370481975e-05)]
+long highpass [-30.03862684 -30.03862684]
+
+near
+nearby (2, 2) 0 0.3162277659322033 [np.float64(0.012649110641358355), np.float64(0.012649110641444646), np.float64(0.01264911064045651)]
+nearby (2, 2) 1 0.31622776593220336 [np.float64(0.012649110641358107), np.float64(0.012649110641444215), np.float64(0.012649110640456302)]
+levelspur (2, 2) 0 0.21999999995282724 [np.float64(0.018181818181847026), np.float64(0.018181818181956313), np.float64(0.018181818180538923)]
+levelspur (2, 2) 1 0.21999999995282696 [np.float64(0.018181818181847078), np.float64(0.018181818181955887), np.float64(0.01818181818054012)]
+
+bias
+bias 1 (0.11994677589512734, 0.0009040674977613142, 1.0000000000000169, 8.52519010247077e-15) 113.98937161683185 0.010647864698544417
+bias 2 (0.11994677842412627, 0.00090396836401954, 1.00000000000001, 5.572582326140996e-15) 113.98937212263155 0.010667778383970398
+
+legal
+legal 1 (0.0, 0.0006898301555684193, 0.9523798805228259, -0.00020324771890874925) 5.124316185631436e-07
+
+transfer
+bounded transfer {'bias': (0.0, 0.0006898301555684193), 'scale': 0.9523799022104085, 'phase': -0.00021341034179722822, 'amplitude': 0.9}
+fine record -0.08532304309361471 5.265375447232605e-07
+
+silentfinal
+TX-8 quiet 1 [0, 3.7149509498605595e-32]
+TX-8 quiet 2 [0, 8.382061028320943e-33]
+TX-8 quiet (2, 2) [0, 1.5093533074100094e-32]
+TX-8 loud 1 [np.float64(0.0), 0.00010432900000000009]
+TX-8 loud 2 [np.float64(0.0), 0.00010432899999999985]
+TX-8 loud (2, 2) [np.float64(0.0), 0.00010432900000000005]
+TX-8 bins 1 [8.99999999999997e-05, 0.00010889999999999986]
+TX-8 bins 2 [8.999999999999986e-05, 0.00010890000000000018]
+TX-8 bins (2, 2) [8.999999999999976e-05, 0.00010890000000000023]
+
+rebias
+28th 1 113.98937161683185 0.010647864698521452
+28th 2 113.98937212263155 0.01066777838396061
+
+newcluster
+Review regressions passed
+Sampler, midpoint and sliding-current proofs passed
+test_dac_load 0.0002127659574468085 {'temp': 25, 'supply': 5, 'params': {}, 'at25': {}, 'nominal': True, 'mode': 'tx', 'gain': 'low', 'carrier': 6765000, 'dac': 0, 'hz': np.float64(1000.0), 'unit': 'S'}
+test_dac_load 6e-11 {'temp': 25, 'supply': 5, 'params': {}, 'at25': {}, 'nominal': True, 'mode': 'tx', 'gain': 'low', 'carrier': 6765000, 'dac': 1, 'hz': np.float64(1000.0), 'unit': 'F'}
+test_dac_load 0.000196078431372549 {'temp': 25, 'supply': 5, 'params': {}, 'at25': {}, 'nominal': True, 'mode': 'tx', 'gain': 'low', 'carrier': 6765000, 'dac': 0, 'hz': np.float64(1000.0), 'unit': 'S'}
+Opus HP 2 -20.91755861974879
+Opus HP 3 -31.376337929623187
+Opus ideal 11664999.983088814 -38.13751025329273 -38.137510252509536
+
+envelope
+RX polynomial 20 {'rx_image': 3.8290635641091796e-10, 'rx_image_rad': -3.141346675838068, 'rx_third': 0.036579692211734044, 'rx_third_rad': -2.4721350206809896e-07, 'rx_reverse': 0.00914492353154791, 'rx_reverse_rad': 2.458588648472533e-07}
+RX polynomial 10 {'rx_image': 4.786427606187981e-11, 'rx_image_rad': -3.141469084933257, 'rx_third': 0.0365788373291173, 'rx_third_rad': -3.090750197733758e-08, 'rx_reverse': 0.009144709392108926, 'rx_reverse_rad': 3.0723840764494225e-08}
+maximum normalized complex error 100 1.6079436947847434e-05
+maximum normalized complex error 50 3.927006588085835e-06
+
+link_final_pair
+LK-1 pair False False 0.0 2317
+LK-1 pair False True 0.0 0
+LK-1 pair True False 49469.0 2329
+LK-1 pair True True 49469.0 0
+LK-1 False 49469.0
+LK-1 True 49469.0
+
+resume
+18 AC records before restart, 1122 after, second replay {'fingerprint': '961e4ed502241f37951d3ed1daff713038dc5a9671e0cb7e3524d64b1d95cea1', 'reused': 1136, 'saved': 0} new input 0.001
+
+receive2
+RX-1 pass -0.04812576225984344
+RX-3 pass 5.122032139969468e-14
+RX-5 pass 3.344701581325188e-15
+RX-6 pass 0.0016000000000000458
+RX-8 pass 0.010000000000000005
+RX-10 pass 3.085847892970513e-14
+journal {'fingerprint': 'cac60f883c42743aa4b678a89ea17ed59bec0c6510b96083468106998688d921', 'reused': 8, 'saved': 110266}
+RX-1 pass -0.04812576225984344
+RX-3 pass 5.122032139969468e-14
+RX-5 pass 3.344701581325188e-15
+RX-6 pass 0.0016000000000000458
+RX-8 pass 0.010000000000000005
+RX-10 pass 3.085847892970513e-14
+replay {'fingerprint': 'cac60f883c42743aa4b678a89ea17ed59bec0c6510b96083468106998688d921', 'reused': 4349, 'saved': 0}
+RX-1 fail 2000.0
+RX-3 fail 0.024390243902476037
+RX-5 fail -6.020599913279634
+RX-6 fail 0.03200000000000003
+RX-8 fail 0.10000000000000005
+RX-10 fail -6.020599913279646
+journal {'fingerprint': '56e03d6c8381a3b4394a8080a05c38183d8986d78656a69572b9595fed169750', 'reused': 4, 'saved': 111199}
+RX-1 fail 2000.0
+RX-3 fail 0.024390243902476037
+RX-5 fail -6.020599913279634
+RX-6 fail 0.03200000000000003
+RX-8 fail 0.10000000000000005
+RX-10 fail -6.020599913279646
+replay {'fingerprint': '56e03d6c8381a3b4394a8080a05c38183d8986d78656a69572b9595fed169750', 'reused': 4493, 'saved': 0}
+
+freq
+TX-4 pass 2.5000000000000004e-11
+RX-4 pass -112.37644648777899
+journal {'fingerprint': 'a1f395e82f6da21b6accc8f735a1a7ab92b87c19ee9215dcfee8efe157fb94ed', 'reused': 395, 'saved': 5975}
+TX-4 pass 2.5000000000000004e-11
+RX-4 pass -112.37644648777899
+replay {'fingerprint': 'a1f395e82f6da21b6accc8f735a1a7ab92b87c19ee9215dcfee8efe157fb94ed', 'reused': 1863, 'saved': 0}
+TX-4 fail 0.0010111121222232333
+RX-4 fail -77.59819076740541
+journal {'fingerprint': 'd3d0eb4bdeb90a7fca65b0f82a12f3fa358a77ae0a8f8549ce4dbb3e0d6ac405', 'reused': 395, 'saved': 5975}
+TX-4 fail 0.0010111121222232333
+RX-4 fail -77.59819076740541
+replay {'fingerprint': 'd3d0eb4bdeb90a7fca65b0f82a12f3fa358a77ae0a8f8549ce4dbb3e0d6ac405', 'reused': 1863, 'saved': 0}
+
+checktx
+CK-1 pass 0.0
+CO-1 pass 20.0
+RX-9 pass 500.0
+RX-7 pass 0.0
+TX-1 pass 2.824407374646398e-13
+TX-2 pass 5.422033559612378e-14
+TX-3 pass 2.1326576138805718e-11
+TX-5 pass 5.749824503087584e-14
+TX-6 pass 1.4601653219870059e-12
+TX-7 pass 1.2817059350299648e-13
+journal {'fingerprint': 'a8415549b7bbb384f87791ea88551aab77c49bd1876ad1c8ae25181b71e76cca', 'reused': 3, 'saved': 8780}
+CK-1 pass 0.0
+CO-1 pass 20.0
+RX-9 pass 500.0
+RX-7 pass 0.0
+TX-1 pass 2.824407374646398e-13
+TX-2 pass 5.422033559612378e-14
+TX-3 pass 2.1326576138805718e-11
+TX-5 pass 5.749824503087584e-14
+TX-6 pass 1.4601653219870059e-12
+TX-7 pass 1.2817059350299648e-13
+replay {'fingerprint': 'a8415549b7bbb384f87791ea88551aab77c49bd1876ad1c8ae25181b71e76cca', 'reused': 3305, 'saved': 0}
+CK-1 fail 1000001.0
+CO-1 fail 20.01
+RX-9 fail 2500.0
+RX-7 fail -6.020599913279651
+TX-1 fail -10.000000000012179
+TX-2 fail 0.20000000000196175
+TX-3 fail 0.20000008820966608
+TX-5 fail 0.200000000002284
+TX-6 fail -10.000000000012356
+TX-7 fail 0.2000000000020768
+journal {'fingerprint': '7627ededad2b7a3ca08e6ebfc83266a1557eae37092ecbc07cb6bf7289e647d4', 'reused': 3, 'saved': 8828}
+CK-1 fail 1000001.0
+CO-1 fail 20.01
+RX-9 fail 2500.0
+RX-7 fail -6.020599913279651
+TX-1 fail -10.000000000012179
+TX-2 fail 0.20000000000196175
+TX-3 fail 0.20000008820966608
+TX-5 fail 0.200000000002284
+TX-6 fail -10.000000000012356
+TX-7 fail 0.2000000000020768
+replay {'fingerprint': '7627ededad2b7a3ca08e6ebfc83266a1557eae37092ecbc07cb6bf7289e647d4', 'reused': 3305, 'saved': 0}
+
+power
+TX-8 pass 0.0
+V5 pass 52.5
+PR-1 pass 1.0
+journal {'fingerprint': 'db9ed40ce0e405a352d4f22898d160964d4a3f866c3ac0c6866930c24aad375e', 'reused': 155525, 'saved': 158247}
+TX-8 pass 0.0
+V5 pass 52.5
+PR-1 pass 1.0
+replay {'fingerprint': 'db9ed40ce0e405a352d4f22898d160964d4a3f866c3ac0c6866930c24aad375e', 'reused': 653, 'saved': 0}
+TX-8 fail 0.001
+V5 fail 131.25000000000003
+PR-1 fail 3.65
+journal {'fingerprint': 'e895446c80cb7b9b90c3199b61522e3d55459eebd1e29fb1f59da22680fe28da', 'reused': 155525, 'saved': 158247}
+TX-8 fail 0.001
+V5 fail 131.25000000000003
+PR-1 fail 3.65
+replay {'fingerprint': 'e895446c80cb7b9b90c3199b61522e3d55459eebd1e29fb1f59da22680fe28da', 'reused': 653, 'saved': 0}
+
+poweronly
+TX-8 fail 0.001
+V5 fail 131.25000000000003
+PR-1 fail 3.65
+{'fingerprint': '1c53f98fa3f5c79e21799f773df8d36ccbc8c8b595db504e75330711eb106d93', 'reused': 155525, 'saved': 158247}
+TX-8 fail 0.001
+V5 fail 131.25000000000003
+PR-1 fail 3.65
+{'fingerprint': '1c53f98fa3f5c79e21799f773df8d36ccbc8c8b595db504e75330711eb106d93', 'reused': 653, 'saved': 0}
+
+noise0
+RX-4 pass -112.37644648777899
+journal {'fingerprint': '9462929159dd06b14a4a6454d759e1acbc21cfa8449fc96f13963f8e2a4438b8', 'reused': 659, 'saved': 4687}
+RX-4 pass -112.37644648777899
+replay {'fingerprint': '9462929159dd06b14a4a6454d759e1acbc21cfa8449fc96f13963f8e2a4438b8', 'reused': 570, 'saved': 0}
+
+noise1
+RX-4 fail -77.59819076740541
+journal {'fingerprint': 'a69baf1484444eff70c2150ff6079da65e847c5f7f26485544ff2f7791dbe202', 'reused': 659, 'saved': 4687}
+RX-4 fail -77.59819076740541
+replay {'fingerprint': 'a69baf1484444eff70c2150ff6079da65e847c5f7f26485544ff2f7791dbe202', 'reused': 570, 'saved': 0}
+
+standin
+. interface pass (0.33 s)
+. CO-1 pass (0.00 s)
+s CK-1 not run (0.28 s)
+. RX-9 pass (9.88 s)
+                                                                         [100%]
+3 passed, 1 skipped, 19 deselected in 10.60s
+
+finalchecks
+Review regressions passed
+Sampler, midpoint and sliding-current proofs passed
+LK-1 pair False False 0.0 2317
+LK-1 pair False True 0.0 0
+LK-1 pair True False 49469.0 2329
+LK-1 pair True True 49469.0 0
+LK-1 False 49469.0
+LK-1 True 49469.0
+18 AC records before restart, 1122 after, second replay {'fingerprint': '52db835f0333833f2e1cb8abf23b953c9dc2f4ad20280586f282a93df0c10462', 'reused': 1136, 'saved': 0} new input 0.001

@@ -3,7 +3,7 @@ import os,tempfile
 from unittest.mock import patch
 import numpy as np
 import pytest
-import core,test_limits,test_rx,test_static,test_system,test_tx,signals,transmit
+import link_model,core,test_limits,test_rx,test_static,test_system,test_tx,signals,transmit
 from prove import fixture
 
 
@@ -11,7 +11,7 @@ def run(path,broken):
     os.environ['SDR_DESIGN']=str(path)
     d=core.Design()
     d.quick=True
-    def tone(unit,c,g,f,a,step=2):
+    def tone(unit,c,g,f,a,step=None,**kwargs):
         gain=1000 if g=='high' else 10**1.5
         t=.001+unit.window*.0002+np.arange(10000)*2e-8
         if abs(f)>=400000:
@@ -31,7 +31,7 @@ def run(path,broken):
         return [1e-3 if broken else 0],110 if broken else 50
     def broadcast(unit,drive,corner,f,step):
         return 1 if f>=6e6 else (.1 if broken else .01)
-    with patch.object(test_tx,'OFF',(30000,)),patch.object(test_rx,'wave',tone),patch.object(test_system,'wave',tone),patch.object(test_limits,'filter_gain',broadcast),patch.object(test_tx,'inactive',quiet),patch.object(test_tx,'tx',signal),patch.object(transmit,'tx',signal):
+    with patch.object(test_tx,'OFF',(30000,)),patch.object(test_rx,'wave',tone),patch.object(test_system,'wave',tone),patch.object(link_model,'wave',tone),patch.object(test_limits,'filter_gain',broadcast),patch.object(test_tx,'inactive',quiet),patch.object(test_tx,'tx',signal),patch.object(transmit,'tx',signal):
         for fn in (test_static.test_carriers,test_limits.test_receive_gain,test_rx.test_rx_flat,
                    test_rx.test_blocker,test_limits.test_broadcast,test_tx.test_silent,test_tx.test_supply,
                    test_rx.test_rx_image,test_rx.test_noise,test_system.test_link,

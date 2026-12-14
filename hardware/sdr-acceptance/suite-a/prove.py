@@ -180,7 +180,8 @@ def recovery(path):
     import re
     net=path/'circuit.cir'
     orig=net.read_text()
-    for gain,expected in [('1','pass'),('(time>10m ? 0.5 : 1)','fail')]:
+    orig=orig.replace('.ends','Benergy 0 energy I=V(RF_RX)*V(RF_RX)\nCenergy energy 0 1\nRenergy energy 0 1meg\n.ends')
+    for gain,expected in [('1','pass'),('(V(energy)>0.00025 ? 0.5 : 1)','fail')]:
         net.write_text(re.sub(r'(B[iq] .*? V =).*',lambda m:m[1]+f' 1.65+0.16*{gain}*sin(2*pi*30000*time)',orig))
         check(path,'test_recovery',expected)
 
