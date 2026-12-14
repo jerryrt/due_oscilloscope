@@ -62,7 +62,8 @@ is what the project fixes on top of it, and the skill is not forked.
   nearly spent on a fix for a 7.29 MHz result against an 8 MHz figure in
   `docs/afe.md` that D3 set for the scope path (SM-3) and AW-3 only inherited.
   A reviewer does this trace for every failing limit.
-- **Only a question that decides something goes to the owner.** Each reviewer
+- **Only a question that decides something goes to the owner** (accepted by the
+  owner, 2026-12-13). Each reviewer
   marks each owner question "changes the outcome" or "confirmation only". The
   author may close a question without the owner only if every reviewer who raised
   it marked it "confirmation only", and writes "closed, because ..." with the
