@@ -14,7 +14,7 @@ requirements, by [design-workflow.md](design-workflow.md). Nothing is designed.
 | Scope | receive and transmit, both. A design review takes this as given |
 | Duplex | half duplex only: a board receives or transmits at any one time, and a loopback is from one board to another |
 | Signal | analog I/Q on two ADC inputs and the two DAC outputs, corrected on the host |
-| RF filters | two fixed filters chosen by jumpers, 6.765 to 14.35 and 13.553 to 29.7 MHz, each for both directions and each blocking the AM broadcast band |
+| RF filters | two fixed filters chosen by jumpers, 6.765 to 14.35 and 13.553 to 29.7 MHz, each for both directions and each blocking the AM broadcast band. A design may add a third, used at 6.765 MHz, if circuit changes alone cannot meet TX-3 there. It does not change the carrier ranges |
 | Mixers | bought parts; no home-built mixer |
 | Parts | each designer searches the JLC library itself, weighing price against stock |
 | Board rules | these rows of [afe.md](afe.md), read for this shield: MC-1, MC-3 to MC-6, MC-9, MC-10, MC-12; PW-1, PW-2 where a rail is made, PW-4 to PW-6; LR-1, LR-2, LR-4, LR-9 to LR-11, LR-13, LR-14. SMA ports and filter jumpers replace the AFE's connector and option rows. |
@@ -30,7 +30,7 @@ requirements, by [design-workflow.md](design-workflow.md). Nothing is designed.
 
 ## Limits
 
-"In band" means 10 to 100 kHz either side of the LO. Where both filters cover a
+"In band" means 10 to 100 kHz either side of the LO. Where more than one filter covers a
 carrier, the design states which one it uses there.
 
 | ID | Requirement |
@@ -66,8 +66,8 @@ Every limit holds from 15 to 35 degrees C ambient, with parts at their
 datasheet and tolerance extremes. A correction measured on a unit at 25 degrees
 C holds across that range.
 
-At 6.765 MHz the second harmonic lies inside the LOW filter's passband, so TX-3
-cannot rest on the filter there.
+At 6.765 MHz the second harmonic lies inside the LOW filter's passband. TX-3 is
+to be met there by the circuit, or with the help of the third filter.
 
 A 40 dB image allows 2% of gain error or 1.1 degrees of phase error. What
 matters after correction is how far the circuit drifts from where the

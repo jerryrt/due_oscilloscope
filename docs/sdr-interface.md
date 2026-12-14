@@ -19,7 +19,7 @@ circuit. [design-workflow.md](design-workflow.md) says who reads it.
 | RF_TX | transmit port, SMA | loaded with 50 Ω |
 | one shared port | | receive attaches only the source, transmit only the load |
 | controls | any other header pins, listed by the design | 3.3 V logic; in reset and until firmware runs they are inputs with about 100 kΩ pull-ups |
-| jumpers | the filter choice | a parameter of the circuit, `LOW` or `HIGH`, set by the drive file |
+| jumpers | the filter choice | a parameter of the circuit, `LOW`, `HIGH` or, for a design with a third filter, `BASE`, set by the drive file |
 
 The board is a shield on the Due V03 that passes unused pins through. A
 reviewer checks the source impedance at A0 and A1, and that 3V3 and AREF are
@@ -54,8 +54,8 @@ not loaded.
 | RX-5 full scale | a 100 kHz tone at the level that the small-signal gain says reaches full scale, at both gains; residue is the rms of everything at the pin but DC and that tone |
 | RX-6 | offsets of 400 kHz, 500 kHz, 1, 2 and 5 MHz, each sign; the waveform at the pin less the waveform with no input, its largest excursion, not sampled |
 | RX-7 | the recovery tone is at 30 kHz from the LO and starts as the 0 dBm tone stops; its level is fitted over each 66.7 µs window from 1 to 2 ms after, against the same tone with no 0 dBm tone before it |
-| RX-8 | tones at 0.53, 0.75, 1.0, 1.35 and 1.705 MHz, and halfway beside the worst, each against the carrier at the same input level, by transient, amplitudes fitted over 1 ms. The LOW filter is judged at 6.765 MHz and HIGH at 29.7 MHz; at 13.56 MHz only the filter `design.json` states |
-| RX-9 | for each filter's range, ask for `low`, `high − 2000` and 20 carriers from `default_rng(3).integers(low, high − 2000, 20)`. For each carrier f also ask f + 500, f + 1000, f + 1500 and f + 2000 Hz. Every `lo_hz` is within 500 Hz of what was asked, and successive values differ by at most 1000 Hz. A reviewer checks the synthesizer's step against its datasheet |
+| RX-8 | tones at 0.53, 0.75, 1.0, 1.35 and 1.705 MHz, and halfway beside the worst, each against the carrier at the same input level, by transient, amplitudes fitted over 1 ms. LOW is judged at 6.765 MHz and HIGH at 29.7 MHz. BASE, where there is one, is also judged at 6.765 MHz. At 13.56 MHz only the filter `design.json` states is judged |
+| RX-9 | for each of the LOW and HIGH ranges, ask for `low`, `high − 2000` and 20 carriers from `default_rng(3).integers(low, high − 2000, 20)`. For each carrier f also ask f + 500, f + 1000, f + 1500 and f + 2000 Hz. Every `lo_hz` is within 500 Hz of what was asked, and successive values differ by at most 1000 Hz. A reviewer checks the synthesizer's step against its datasheet |
 | TX-3 sidebands | every line within 2 MHz of each harmonic of the carrier |
 | TX-4 | the small-signal admittance Y of each DAC pin at 1.65 V, 1 to 250 kHz, in receive and in transmit: 1/Re(Y) and Im(Y)/2πf |
 | TX-5 | signal offsets f of 10, 30 and 100 kHz, each sign; the images are the lines at k × 500 kHz ± f from the LO, k from 1, up to 2 MHz either side; the signal itself is not one |
@@ -180,7 +180,7 @@ One directory, which a test takes from the environment variable `SDR_DESIGN`.
 |---|---|
 | `circuit.cir` | an ngspice subcircuit `sdr` with ports `RF_RX RF_TX FILT A1 A0 DAC0 DAC1 V5 GND` and then its controls in the order of `header.csv`, and a parameter `jumper` that `drive.py` sets |
 | `drive.py` | the drive file; see below |
-| `design.json` | `tx_amplitude_v`, the drive's peak; `antenna_ports`, 1 or 2; `filter_13p56`, `LOW` or `HIGH` |
+| `design.json` | `tx_amplitude_v`, the drive's peak; `antenna_ports`, 1 or 2; `filter_13p56`, `LOW` or `HIGH`; `filter_6p765`, `LOW` (when absent) or `BASE`, the filter used at 6.765 MHz |
 | `noise.cir` | the receive path as a linear circuit that `.noise` can run, with the mixer replaced by its equivalent: a subcircuit `sdr_noise` with ports `RF_RX A1 A0 V5 GND` and then the controls, and the parameter `jumper`; see Noise |
 | `clocks.csv` | every clock and switched control input on the shield: `net,ref,freq_hz,rated_min_hz,rated_max_hz,source`, one row for each input a net drives, with every control the Due drives among them (a static one at 0 Hz); the frequency at the 29.7 MHz carrier and the datasheet page of the rating; a reviewer checks the list against the circuit and the datasheets |
 | `cost.csv` | `item,usd_board_5,usd_board_20,source` for the items `parts`, `part_type_fees`, `assembly`, `setup`, `bare_board` and `connectors`; CO-1 is their sum. `parts` equals the sum of the unit prices in `parts.csv` within 1 %; a reviewer checks prices and fees against their sources |
@@ -189,7 +189,7 @@ One directory, which a test takes from the environment variable `SDR_DESIGN`.
 | `header.csv` | every control pin and its direction: `net,due_pin,header_pad,direction` |
 
 The drive file runs as `python3 drive.py --mode rx|tx|idle|reset --carrier HZ
---gain low|high [--jumper LOW|HIGH]`. It prints:
+--gain low|high [--jumper LOW|HIGH|BASE]`. It prints:
 
 - the ngspice sources for the control ports and the clocks, where a modelled
   clock carries its datasheet's edge times and skew;
