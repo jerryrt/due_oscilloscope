@@ -98,7 +98,8 @@
   "test_v1_sim_study.py": "frozen",
   "test_v2_range5v.py": "commit",
   "test_v2_sim_port.py": "release",
-  "pcbtools/test_tiers.py": "commit"
+  "pcbtools/test_tiers.py": "commit",
+  "pcbtools/test_golden_cache.py": "commit"
  },
  "tests": {
   "open_models/test_lm27762_open.py::test_switching_pump_at_heavy_load_is_constant_frequency_and_matches_fig_5_4": "push",

@@ -122,3 +122,5 @@ hardware/**/~*.lck
 .venv-pcb/
 hardware/afe-proto/pcbtools/.scratch/
 .pytest_cache/
+
+hardware/afe-proto/tests/.golden-state.json

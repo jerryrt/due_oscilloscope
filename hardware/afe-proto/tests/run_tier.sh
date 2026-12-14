@@ -14,7 +14,7 @@ t0=$(date +%s)
 case "$tier" in
   commit)  $py hardware/afe-proto/tests -m commit -q "$@" ;;
   push)    $py hardware/afe-proto/tests -m "commit or push" -q "$@" ;;
-  release) $py hardware/afe-proto/tests -m "commit or push or release" -q "$@" ;;
+  release) AFE_GOLDEN_FORCE=1 $py hardware/afe-proto/tests -m "commit or push or release" -q "$@" ;;
   frozen)  AFE_RUN_FROZEN=1 $py hardware/afe-proto/tests -m frozen -q "$@" ;;
   event)
     files=()

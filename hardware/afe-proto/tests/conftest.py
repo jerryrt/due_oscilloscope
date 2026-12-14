@@ -257,6 +257,8 @@ def pytest_collection_modifyitems(config, items):
         if missing:
             raise pytest.UsageError("no tier for:\n  " + "\n  ".join(missing[:20]) + (f"\n  ... {len(missing) - 20} more" if len(missing) > 20 else "")
                                     + "\nadd the file to tests/tiers.json (docs/testing.md), or mark the test with its tier")
+    if not config.getoption("--no-tiers"):
+        _golden_skip(config, items)
     last = [i for i in items if i.get_closest_marker("guard_last")]
     rest = [i for i in items if not i.get_closest_marker("guard_last")]
     items[:] = rest + last
@@ -278,6 +280,66 @@ def pytest_collection_modifyitems(config, items):
                     item.runtest = _fail_with(msg)
                 else:
                     item.add_marker(pytest.mark.skip(reason=msg))
+
+
+_GOLDEN = {"files": {}, "failed": set(), "deselected": {}, "skipped_unchanged": set()}
+
+
+def _golden_skip(config, items):
+    """a golden-comparison file whose inputs are unchanged since it last passed is skipped, unless AFE_GOLDEN_FORCE=1 (golden_cache.py)"""
+    import golden_cache
+    sp = golden_cache.spec()
+    state = golden_cache.load_state()
+    force = bool(os.environ.get("AFE_GOLDEN_FORCE"))
+    for item in items:
+        rel = tiers_relid(item.nodeid).split("::", 1)[0]
+        if rel not in sp["files"] or item.get_closest_marker("frozen"):
+            continue
+        _GOLDEN["files"].setdefault(rel, []).append(item.nodeid)
+        if not force and golden_cache.unchanged(rel, state, sp):
+            item.add_marker(pytest.mark.skip(reason="golden inputs unchanged since it last passed (AFE_GOLDEN_FORCE=1 runs it)"))
+            _GOLDEN["skipped_unchanged"].add(rel)
+
+
+def tiers_relid(nodeid):
+    try:
+        import tiers
+    except ImportError:                       # an isolated child run (test_harness) has this conftest and none of the tier files
+        return nodeid
+    return tiers.relid(nodeid)
+
+
+def pytest_deselected(items):
+    for it in items:
+        rel = tiers_relid(it.nodeid).split("::", 1)[0]
+        _GOLDEN["deselected"][rel] = _GOLDEN["deselected"].get(rel, 0) + 1
+
+
+def pytest_runtest_logreport(report):
+    if report.failed:
+        _GOLDEN["failed"].add(tiers_relid(report.nodeid).split("::", 1)[0])
+
+
+def pytest_sessionfinish(session, exitstatus):
+    """record a pass for each golden file that ran whole (nothing deselected, nothing failed, nothing skipped by us)"""
+    if not _GOLDEN["files"] or session.config.getoption("--no-tiers"):
+        return
+    import golden_cache
+    sp = golden_cache.spec()
+    state = golden_cache.load_state()
+    changed = False
+    for rel in _GOLDEN["files"]:
+        if rel in _GOLDEN["failed"] or rel in _GOLDEN["skipped_unchanged"] or _GOLDEN["deselected"].get(rel):
+            continue
+        h = golden_cache.file_hash(rel, sp)
+        if state.get(rel) != h:
+            state[rel] = h
+            changed = True
+    if changed:
+        try:
+            golden_cache.save_state(state)
+        except OSError:
+            pass
 
 
 def _fail_with(msg):

@@ -39,6 +39,19 @@ test files that read it, and `run_tier.sh event <path>` runs them.
 | a rule in `pcbtools/rules` | the rule's equivalence, synthetic and live tests |
 | `tiers.json` or `events.json` | the tier-table tests |
 
+## Golden tests are skipped when nothing they read has changed
+
+A golden test runs a pinned tool on a frozen input and compares the output with a
+saved file, so its result is fixed by four things: the tool's code, the input, the
+golden, and the container image. `tests/golden_inputs.json` lists each such test file
+and what it reads. When the hash of those inputs equals the hash recorded the last time
+the whole file passed, the file is skipped with that reason. The record is per machine
+and untracked (`tests/.golden-state.json`); a file is recorded only when all of it ran
+and passed. A release sets `AFE_GOLDEN_FORCE=1` and runs everything, so a skip never
+reaches a fab. Code in `pcbtools`, `pcbkit` and `simtools` is a shared input of every
+golden file, so an edit there reruns them all; a change to one board reruns only the
+files that read it.
+
 ## Frozen designs
 
 A failed design keeps its files and its git tag and is not tested. Its tests carry
@@ -55,6 +68,7 @@ the header guard. Its fab note says so. The tier table keeps the AFE-1 tests und
 | Break the thing the test guards once, and watch it fail | A guard that cannot fail reports as protected what it does not watch (`CLAUDE.md`) |
 | Never add a test for a frozen design | Its result decides nothing |
 | A new test file needs a line in `tiers.json` | Collection refuses a test with no tier |
+| A test that compares a tool with a saved golden is listed in `golden_inputs.json` | Otherwise it reruns on every commit for nothing |
 | A `release` test names the artifact it pins | It is the one place a stale package is caught |
 
 ## Running
