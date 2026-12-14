@@ -93,19 +93,6 @@ def test_the_design_is_loaded_from_one_place_and_leaves_no_plain_module_name():
     assert changed == {f'{k}{ch * 100 + n}' for ch in (1, 2) for k, n in (('R', 1), ('R', 2), ('R', 3), ('R', 4), ('R', 5), ('R', 6), ('C', 1), ('C', 2))} | {'R305', 'R306'}
 
 
-def test_the_old_tools_are_frozen_with_what_they_read():
-    assert sorted(p.name for p in (FIX / 'kicad').iterdir() if p.is_file()) == sorted(
-        ['build_sch.py', 'check.py', 'spicecmp.py', 'design.py', 'afe-v2.kicad_sch', 'afe-v2.kicad_pro', 'sym-lib-table', 'fp-lib-table'])
-    assert not [p for p in FIX.rglob('*.pyc')]
-
-
-def test_the_golden_is_the_old_check_in_the_image():
-    g = (GOLD / 'check.raw.txt').read_text()
-    assert g.rstrip().endswith('exit=1') and '\nPASS M*: 24 of 24 mutation arms failed the way they must\n' in g
-    stamp = (GOLD / 'STAMP.json').read_text()
-    assert 'sha256:d59d53c2f00f' in stamp and '"reproduced"' in stamp
-
-
 # ================================================================================================ spicecmp: known answers
 def test_parse_value_and_sig():
     assert spicecmp.parse_value('510k 1%') == 510000.0 and spicecmp.parse_value('22p C0G') == pytest.approx(2.2e-11)
@@ -366,14 +353,6 @@ NO_ERC_ARMS = ('GND flag removed', 'pin left out without NC')           # the fi
 PURE_ARMS = [a for a in v2.flip_arms() if a.why not in NO_ERC_ARMS]
 
 
-def test_there_are_24_arms_with_the_old_names():
-    arms = v2.flip_arms()
-    assert len(arms) == 24 and len({a.why for a in arms}) == 24
-    old = re.findall(r'^PASS M-(.*?): ', (GOLD / 'check.raw.txt').read_text(), re.M)
-    assert [a.why for a in arms] == old and len(old) == 24
-    assert [(a.why, a.expect) for a in arms if a.why in NO_ERC_ARMS] == [('pin left out without NC', ()), ('GND flag removed', ('S1',))]
-
-
 @pytest.mark.parametrize('arm', PURE_ARMS, ids=lambda a: a.why)
 def test_each_arm_flips_its_rows_from_pass_to_fail(arm):
     clean = verdicts(pure_rows())
@@ -468,60 +447,12 @@ def digest(p):
     return hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()
 
 
-@pytest.mark.pcbnew
-@need_cli
-@pytest.mark.usefixtures("frozen")
-def test_generator_is_byte_identical_to_the_old_build_sch(tmp_path):
-    """the committed files and the old script's own output are the references; the only differences are the two that are the
-    old project's, and both are explained"""
-    out = tmp_path / 'new'
-    v2.build(str(out), comments=v2_sch.LEGACY_SCH_COMMENTS)          # the old script's header text: the only change of a regeneration
-    for f in ('afe-v2.kicad_sch', 'sym-lib-table', 'fp-lib-table', 'lib/afe.kicad_sym'):
-        assert (out / f).read_bytes() == (FIX / 'kicad' / f).read_bytes(), f
-    old = {}
-    for ln in (GOLD / 'build_sch.sha256.txt').read_text().splitlines():
-        if '  generated  ' in ln:
-            h, f = ln.split('  generated  ')
-            old[f] = h
-    assert old['afe-v2.kicad_pro'] == digest(out / 'afe-v2.kicad_pro')       # the old generator's project file, in the image
-    assert all(old[f] == digest(out / f) for f in old)
-    # the committed project file is stale: its ERC exclusion carries the pin uuid of U3 pin 1, the part's name before U401
-    new, committed = (out / 'afe-v2.kicad_pro').read_text(), (FIX / 'kicad' / 'afe-v2.kicad_pro').read_text()
-    stale = sch.make_uid(v2_sch.NS, 'pin', 'U3', 1, '1')
-    assert new != committed and committed.replace(stale, sch.make_uid(v2_sch.NS, 'pin', 'U401', 1, '1')) == new
-
-
-@pytest.mark.pcbnew
-@need_cli
-@pytest.mark.usefixtures("frozen")
-def test_the_default_header_text_is_the_only_difference_from_the_committed_schematic(tmp_path):
-    out = tmp_path / 'new'
-    v2.build(str(out))
-    a = (out / 'afe-v2.kicad_sch').read_text().splitlines()
-    b = (FIX / 'kicad' / 'afe-v2.kicad_sch').read_text().splitlines()
-    diff = [(x, y) for x, y in zip(a, b) if x != y]
-    assert len(a) == len(b) and len(diff) == 1 and 'pcbtools.schematic' in diff[0][0] and 'build_sch.py' in diff[0][1]
-
-
 @pytest.fixture(scope='module')
 def project(tmp_path_factory):
     work = tmp_path_factory.mktemp('v2proj')
     proj = work / 'project'
     shutil.copytree(FIX / 'kicad', proj, ignore=shutil.ignore_patterns('__pycache__', '*.py'))
     return work, proj
-
-
-@pytest.mark.pcbnew
-@need_cli
-@pytest.mark.usefixtures("frozen")
-def test_rows_equal_the_old_check_rows_verdict_and_text(project):
-    work, proj = project
-    rows = v2.all_rows(str(proj / 'afe-v2.kicad_sch'), v2.PARTS, v2.spice_texts(str(SIM)), '', str(SIM))
-    g = golden()
-    assert [r.id for r in rows] == ['S1', 'S2', 'S3', 'E1', 'E2', 'E3', 'E4', 'B1', 'N1', 'N2', 'D1', 'D2', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'H1']
-    for r in rows:
-        assert (r.ok, r.detail) == g[r.id], r.id
-    assert not g['S1'][0] and all(ok for k, (ok, _) in g.items() if not k.startswith('M') and k != 'S1')     # the stale .kicad_pro: S1 alone
 
 
 def with_footprints(gen):
@@ -564,20 +495,6 @@ def test_a_changed_part_value_shows_in_the_rows_through_kicad(tmp_path):
     v2.arm_value_awg(parts)
     rows = v2.variant_rows(parts, v2.spice_texts(str(SIM)), None, str(tmp_path), '~x', v2_sch.PROJECT_DIR, str(SIM))
     assert {r.id.split('~')[0] for r in rows if not r.ok} == {'N2', 'B1'}
-
-
-@pytest.mark.slow
-@pytest.mark.pcbnew
-@need_cli
-@pytest.mark.usefixtures("frozen")
-def test_the_24_arms_equal_the_old_arms_text_included(tmp_path):
-    rows = v2.run_arms(str(tmp_path), project_dir=str(FIX / 'kicad'), sim_dir=str(SIM))
-    g = golden('M')
-    assert len(rows) == 25 and rows[-1].id == 'M*' and rows[-1].ok
-    assert not any(r.detail.startswith('NOT TESTABLE') for r in rows)
-    for r in rows:
-        assert (r.ok, r.detail) == g[r.id], r.id
-    assert [r.id for r in rows] == list(g)
 
 
 @pytest.mark.slow

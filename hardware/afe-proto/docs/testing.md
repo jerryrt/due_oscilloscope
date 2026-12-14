@@ -9,9 +9,9 @@ marker, and a test with none fails the suite.
 
 | tier (marker) | runs | holds |
 |---|---|---|
-| `commit` | before every commit; the whole tier stays under 100 s | Parsers, rule logic on synthetic boards, the J602 header guard on the live boards, schematic and pin-label checks, silk rules, planarity, fast mutation checks. No gate-3 rebuild, no full-board DRC, no ngspice study |
+| `commit` | before every commit; the whole tier stays under 100 s | Parsers, rule logic on synthetic boards and on the pinned snapshots, the header guard's broken-on-purpose arms, schematic and pin-label checks, planarity, fast mutation checks. No gate-3 rebuild, no full-board DRC, no ngspice study. The live board of the current design joins it when that design exists |
 | `push` | before a push, and in CI on a branch; includes `commit` | Tests of 1 to 10 s: the schematic-parity DRC per live board, cleanup and fab regeneration, the quick simulation arms |
-| `release` | when the owner sends a board out; includes `commit` and `push` | Gate-3 rebuilt byte for byte, full ngspice studies and their mutation arms, pour stitching, full cap and schematic checks against the old tools. The package must match the board file or the release is refused |
+| `release` | when the owner sends a board out; includes `commit` and `push` | Gate-3 rebuilt byte for byte, full ngspice studies and their mutation arms, pour stitching, the capacitance extractor's report and convergence. The package must match the board file or the release is refused |
 | `frozen` | never by default | The tests of a failed design |
 
 A test's tier is declared, never inferred: `tests/tiers.json` gives one tier per
@@ -55,10 +55,14 @@ files that read it.
 ## Frozen designs
 
 A failed design keeps its files and its git tag and is not tested. Its tests carry
-`frozen`, and the default run excludes the marker with the reason written in
-`tests/pytest.ini`. AFE-1 is frozen: its J602 pin order is wrong, the owner will
-not correct it, and nothing is checked on it, including its expected failure in
-the header guard. Its fab note says so. The tier table keeps the AFE-1 tests under `frozen`, and a test fails if one is moved out.
+`frozen`, and the default run skips them with the reason written in `tests/tiers.py`.
+AFE-1 and AFE-2 are frozen: each has its J602 pin order wrong, the owner will not
+correct either, and nothing is checked on them. A test whose subject is the board,
+its fab or gate-3 package, its renders, its copper or its silk freezes with it. A test
+of a shared tool, rule, circuit study or process stays live even when a frozen
+board is its sample input. `AFE_RUN_FROZEN=1` runs the frozen tests. The guard in
+`test_tiers.py` reads the collected test ids and fails when an AFE-1 test, or an
+AFE-2 test outside its short allow-list, is not frozen.
 
 ## Rules for a new test
 

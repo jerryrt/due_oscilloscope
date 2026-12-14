@@ -1,5 +1,6 @@
 """The tier table is complete and consistent (docs/testing.md). Fast; belongs to the commit tier itself."""
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -36,12 +37,32 @@ def test_events_point_at_real_test_files():
             assert (TESTS / t).exists(), f"{row['path']}: {t}"
 
 
+FAILED = re.compile(r"AFE-1|(?<![a-z0-9])v1(?![a-z0-9])|_v1_|/test_v1_", re.I)         # AFE-1
+FAILED_2 = re.compile(r"AFE-2")                                                           # AFE-2, by its parameter id
+LIVE_ARMS_ON_A_COPY = {      # the guard's own broken-on-purpose arms, run on a J602-corrected copy of the AFE-2 text; they stay live until AFE-3 is in BOARDS
+    "test_a_board_with_j602_corrected_passes", "test_the_original_channel_reading_fails_the_corrected_board",
+    "test_a_mirrored_frame_fails", "test_dac0_one_pin_over_fails", "test_a_reference_net_on_a_scope_pin_fails",
+}
+
+
+def _collected():
+    r = subprocess.run([sys.executable, "-m", "pytest", "-p", "no:cacheprovider", "--no-tiers", "--collect-only", "-q", str(TESTS)],
+                       capture_output=True, text=True, cwd=TESTS)
+    ids = [l.strip() for l in r.stdout.splitlines() if "::" in l]
+    assert ids, r.stdout[-500:] + r.stderr[-500:]
+    return ids
+
+
 def test_a_failed_design_is_frozen_and_never_a_live_tier():
+    """read the collected ids, not the table: a v1 test with an unrevealing name must still be frozen"""
     table = tiers.load()
-    frozen = [k for k, v in {**table["files"], **table["tests"]}.items() if v == "frozen"]
-    assert frozen, "no frozen tests: AFE-1 must be frozen"
-    live = [k for k, v in {**table["files"], **table["tests"]}.items() if v != "frozen" and "AFE-1" in k]
-    assert not live, live
+    ids = _collected()
+    live = [i for i in ids if tiers.resolve(i, table) != "frozen"]
+    assert len(ids) > 500 and len(live) < len(ids)
+    one = [i for i in live if FAILED.search(i)]
+    assert not one, f"AFE-1 tests outside frozen: {one[:8]}"
+    two = [i for i in live if FAILED_2.search(i) and i.split("::")[1].split("[")[0] not in LIVE_ARMS_ON_A_COPY]
+    assert not two, f"AFE-2 tests outside frozen: {two[:8]}"
 
 
 def test_an_unlisted_file_is_refused_at_collection(tmp_path):

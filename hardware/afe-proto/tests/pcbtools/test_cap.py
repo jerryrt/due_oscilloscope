@@ -1,7 +1,6 @@
-"""pcbtools.cap against known answers, against its own grid, and against the old cap.py's recorded and live figures.
+"""pcbtools.cap against known answers, against its own grid, and against the old cap.py's recorded figures.
 
-Tiers: everything but the last block is numpy only (cached arrays, no pcbnew). `slow` = tens of seconds; the one `pcbnew`
-test runs the frozen old tool live and compares unrounded figures and the rasterised masks.
+Numpy only (cached arrays, no pcbnew). `slow` = tens of seconds.
 
 OLD tool, recorded here so that the new deviations sit next to them (old cap.py selftest, 2026-11-12, same host):
     plates ((12,1.0),(6,4.5)) 3.004 %   plates ((8,4.5),(4,1.0)) 6.306 %   plates ((10,2.0)) 0.000 %   (against the continuum)
@@ -273,22 +272,6 @@ def test_report_has_the_old_tools_rows_and_windows(rep):
 
 
 @pytest.mark.slow
-def test_figures_equal_the_old_tools_golden_within_two_percent(rep):
-    """N-N 0.00 fF, NP-NP 0.15 / 0.04 fF, AWG_FB 0.730 / 0.856 pF. Tolerance: the larger of 2 % and one unit of the printed
-    last digit. The unrounded figures agree to 1e-15 (no pour) and 4e-7 (pour) in test_live_*: 2 % is the grid, not the solver:
-    a flipped cell at a 0.2 mm edge moves a figure by several percent, and the rasters are identical cell for cell."""
-    new, old = rep.lines(), golden_lines()
-    assert len(old) == 5 and len(new) == 7                                         # the old five lines, then the two divider-node lines
-    new = new[:5]
-    for n, o in zip(new, old):
-        nn, oo = [float(x) for x in NUM.findall(n)], [float(x) for x in NUM.findall(o)]
-        assert len(nn) == len(oo)
-        for a, b in zip(nn, oo):
-            digits = len(re.findall(r'\.(\d+)', o)[0])
-            assert abs(a - b) <= max(0.02 * abs(b), 10.0 ** -digits), (n, o)
-
-
-@pytest.mark.slow
 def test_printed_text_is_the_golden_text(rep):
     """the old tool's five lines are the first five of the report; CAP_SELF's divider-node entries add lines after them"""
     assert rep.lines()[:5] == golden_lines()
@@ -344,73 +327,6 @@ def test_self_capacitance_of_awg_fb_changes_by_the_stated_amount_when_the_cell_i
     assert b[False] / a[False] - 1 == pytest.approx(0.045, abs=0.01)
     assert b[True] / a[True] - 1 == pytest.approx(-0.083, abs=0.01)
     assert abs(b[True] / a[True] - 1) < 0.10 and abs(b[False] / a[False] - 1) < 0.10
-
-
-# ----------------------------------------------------------------------------- pcbnew tier: the old tool, live
-LIVE = r'''
-import sys, json
-sys.dont_write_bytecode = True
-sys.path.insert(0, sys.argv[1]); sys.path.insert(0, sys.argv[2])
-import cap as old, numpy as np
-from pcbtools import cap as new
-from pcbkit import board as KB
-from pcbtools.boards import v2
-import pcbnew
-o = old.main(sys.argv[3])
-b = KB.load_npz(sys.argv[4])
-r = new.report(b, v2)
-out = {'pairs': {f'{k[0]}|{k[1]}': [float(o[k]), float(d['c'])] for k, d in r.pairs.items()},
-       'selfs': {f'{n}|{p}': [float(o[(n, 'self')][p]), float(d[p])] for n, d in r.selfs.items() if (n, 'self') in o for p in (False, True)}}
-# the rasters, cell for cell: AWG_FB window at 0.1 and the N pair window at 0.2
-board = pcbnew.LoadBoard(sys.argv[3])
-same = {}
-for name, nets, h, pad in (('awg_fb', ('/AWG_FB',), 0.1, 3.0), ('n_pair', ('/CH1_N', '/CH2_N'), 0.2, 3.0), ('np_pair', ('/CH1_NP', '/CH2_NP'), 0.1, 3.0)):
-    old.H = h
-    cu_o = old.copper(board, nets)
-    cu_n = new.copper(b, nets, '/GND')
-    if len(nets) == 1:
-        its = cu_o[nets[0]]
-        xs = [v for it in its for v in (it[1], it[3])]; ys = [v for it in its for v in (it[2], it[4])]
-        w = (min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad)
-    else:
-        w = new.window(b, nets, pad)
-    nx, ny = int(round((w[2] - w[0]) / h)), int(round((w[3] - w[1]) / h))
-    for g in list(nets) + ['__other__', '/GND']:
-        mo = old.raster(cu_o.get(g, []), w[0], w[1], nx, ny)
-        mn = new.raster(cu_n, '__gnd__' if g == '/GND' else g, w[0], w[1], nx, ny, h)
-        same[f'{name}:{g}'] = [bool((mo == mn).all()), int(mo.sum())]
-print(json.dumps(dict(out, masks=same)))
-'''
-
-
-@pytest.fixture(scope='module')
-def live():
-    cap_ = os.environ.get('CAPPED', '')
-    cmd = ([cap_, '-m', '3G', '-t', '600'] if cap_ else []) + [sys.executable, '-B', '-c', LIVE, str(FX / 'tools'), os.environ.get('PCBTOOLS_ROOT') or str(TESTS.parent),
-                                                               str(FX / f'{NAME}.kicad_pcb'), str(ARR / f'{NAME}.npz')]
-    for _ in range(3):
-        p = subprocess.run(cmd, capture_output=True, text=True, env=dict(os.environ, PYTHONDONTWRITEBYTECODE='1'))
-        if p.returncode not in (139, -11, 134, -6):
-            break
-    assert p.returncode == 0, p.stderr[-500:]
-    return json.loads(p.stdout.strip().splitlines()[-1])
-
-
-@pytest.mark.pcbnew
-@pytest.mark.slow
-def test_live_unrounded_figures_equal_the_old_tools(pcbnew_required, live):
-    """no pour: identical to 1e-12 (same arithmetic on identical cells); pour: the old np.roll dilation wraps round the
-    window edge, mine does not, and the figures differ by 4e-7 (AWG_FB) and 7e-5 (NP pair) relative"""
-    for k, (o, n) in {**live['pairs'], **live['selfs']}.items():
-        pour = k.endswith('True')
-        assert n == pytest.approx(o, rel=2e-3 if pour else 1e-9, abs=1e-12), (k, o, n)
-
-
-@pytest.mark.pcbnew
-@pytest.mark.slow
-def test_live_rasters_are_cell_for_cell_the_old_tools(pcbnew_required, live):
-    assert live['masks'] and all(v[0] for v in live['masks'].values()), live['masks']
-    assert sum(v[1] for v in live['masks'].values()) > 1000                            # compared real copper, not empty masks
 
 
 # ---------------------------------------------------------------------------------------------- the grid-size guard

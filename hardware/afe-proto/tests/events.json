@@ -1,13 +1,52 @@
 {
  "_": "a changed path (git path, from the repository root) -> the test files that read it; first match wins per pattern, all matching rows run. See docs/testing.md.",
  "events": [
-  {"path": "hardware/afe-proto/*/layout/*.kicad_pcb",  "tests": ["pcbtools/test_header_identity.py", "pcbtools/test_fab.py", "pcbtools/test_copper_cleanup.py", "pcbtools/test_stored_fill.py"]},
-  {"path": "hardware/afe-proto/v2/layout/integrated/*", "tests": ["pcbtools/test_header_identity.py", "pcbtools/test_fab.py", "pcbtools/test_gate3_equivalence.py", "pcbtools/test_gate3_board_hash.py"]},
-  {"path": "hardware/afe-proto/v3/*",                   "tests": ["pcbtools/test_header_identity.py"]},
-  {"path": "docs/afe.md",                               "tests": ["pcbtools/test_gate3_equivalence.py", "pcbtools/test_gate3_pieces.py", "pcbtools/test_gate3_table.py"]},
-  {"path": "hardware/afe-proto/pcbtools/rules*",        "tests": ["pcbtools/test_rules_equivalence.py", "pcbtools/test_rules_synthetic.py", "pcbtools/test_rules_live.py", "pcbtools/test_rules_review.py"]},
-  {"path": "hardware/afe-proto/pcbtools/header_identity.py", "tests": ["pcbtools/test_header_identity.py"]},
-  {"path": "hardware/afe-proto/tests/tiers.json",       "tests": ["pcbtools/test_tiers.py"]},
-  {"path": "hardware/afe-proto/tests/events.json",      "tests": ["pcbtools/test_tiers.py"]}
+  {
+   "path": "hardware/afe-proto/*/layout/*.kicad_pcb",
+   "tests": [
+    "pcbtools/test_header_identity.py",
+    "pcbtools/test_stored_fill.py"
+   ]
+  },
+  {
+   "path": "hardware/afe-proto/v3/*",
+   "tests": [
+    "pcbtools/test_header_identity.py"
+   ]
+  },
+  {
+   "path": "docs/afe.md",
+   "tests": [
+    "pcbtools/test_gate3_pieces.py",
+    "pcbtools/test_gate3_table.py"
+   ]
+  },
+  {
+   "path": "hardware/afe-proto/pcbtools/rules*",
+   "tests": [
+    "pcbtools/test_rules_equivalence.py",
+    "pcbtools/test_rules_synthetic.py",
+    "pcbtools/test_rules_live.py",
+    "pcbtools/test_rules_review.py"
+   ]
+  },
+  {
+   "path": "hardware/afe-proto/pcbtools/header_identity.py",
+   "tests": [
+    "pcbtools/test_header_identity.py"
+   ]
+  },
+  {
+   "path": "hardware/afe-proto/tests/tiers.json",
+   "tests": [
+    "pcbtools/test_tiers.py"
+   ]
+  },
+  {
+   "path": "hardware/afe-proto/tests/events.json",
+   "tests": [
+    "pcbtools/test_tiers.py"
+   ]
+  }
  ]
 }

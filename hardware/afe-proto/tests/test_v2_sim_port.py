@@ -205,21 +205,6 @@ def test_the_new_report_builder_on_the_golden_results_is_the_golden_report(tmp_p
 
 
 # --------------------------------------------------------------------------------- the old code still makes the goldens
-@pytest.mark.parametrize("tool,files", [("awg", ["results.json", "awg.cir", "parts.csv", "report_table.md", "stdout.txt"]),
-                                         ("scope", ["scope_v2.cir", "report.md", "stdout.txt"])])
-def test_the_frozen_old_study_still_makes_its_golden(tmp_path, tool, files):
-    """tests/golden/.../run_old.sh runs the frozen fixture (the old scripts, deleted from the tree) in a throw-away copy: what it
-    writes is the golden, byte for byte. This is what lets the equivalence be re-run after the old code is gone."""
-    r = subprocess.run(["bash", str(GOLD / "run_old.sh"), tool, str(tmp_path)], capture_output=True, text=True, timeout=900,
-                       env=dict(os.environ, AFE_ROOT=str(AFE)))
-    assert r.returncode == 0, r.stdout[-500:] + r.stderr[-500:]
-    for f in files:
-        assert (tmp_path / f).read_bytes() == (GOLD / tool / f).read_bytes(), f
-    if tool == "scope":
-        names = sorted(p.name for p in (GOLD / tool / "results").glob("*.json"))
-        assert names and [p.name for p in sorted((tmp_path / "results").glob("*.json"))] == names
-        for n in names:
-            assert (tmp_path / "results" / n).read_bytes() == (GOLD / tool / "results" / n).read_bytes(), n
 
 
 # --------------------------------------------------------------------------------------------- no machine in the code

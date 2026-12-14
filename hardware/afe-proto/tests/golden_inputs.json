@@ -1,20 +1,45 @@
 {
  "_": "Golden-comparison test files and what each reads besides the common inputs (tools, fixtures, goldens, image). A file listed here is skipped when none of its inputs changed since it last passed; release runs it regardless. Paths are from the repository root; ** crosses directories.",
  "common": [
-  "hardware/afe-proto/pcbtools/**/*.py", "hardware/pcbkit/**/*.py", "hardware/afe-proto/simtools/**/*.py",
-  "hardware/afe-proto/tests/conftest.py", "hardware/afe-proto/tests/tiers.json",
-  "hardware/afe-proto/tests/fixtures/**", "hardware/afe-proto/tests/golden/**", "hardware/afe-proto/tests/golden_sim/**"
+  "hardware/afe-proto/pcbtools/**/*.py",
+  "hardware/pcbkit/**/*.py",
+  "hardware/afe-proto/simtools/**/*.py",
+  "hardware/afe-proto/tests/conftest.py",
+  "hardware/afe-proto/tests/tiers.json",
+  "hardware/afe-proto/tests/fixtures/**",
+  "hardware/afe-proto/tests/golden/**",
+  "hardware/afe-proto/tests/golden_sim/**"
  ],
  "files": {
   "pcbtools/test_cap.py": [],
-  "pcbtools/test_schematic_check.py": ["hardware/afe-proto/v2/kicad/**", "hardware/afe-proto/kicad/**"],
-  "pcbtools/test_v2_schematic.py": ["hardware/afe-proto/v2/kicad/**"],
-  "pcbtools/test_old_tools_frozen.py": [],
-  "pcbtools/test_rules_equivalence.py": ["hardware/afe-proto/v2/layout/**/*.kicad_pcb"],
-  "pcbtools/test_top_pour_rects.py": ["hardware/afe-proto/v2/layout/**/*.kicad_pcb"],
-  "pcbkit/test_labels_fixture.py": ["hardware/afe-proto/v2/layout/**/*.kicad_pcb"],
-  "test_v2_sim_port.py": ["hardware/afe-proto/v2/sim/**", "hardware/afe-proto/sim/**", "hardware/afe-proto/models/**", "hardware/afe-proto/models-open/**"],
-  "pcbtools/test_gate3_equivalence.py": ["hardware/afe-proto/v2/**", "docs/afe.md"],
-  "pcbtools/test_gate3_equivalence_v1.py": ["hardware/afe-proto/kicad/**", "docs/afe.md"]
+  "pcbtools/test_schematic_check.py": [
+   "hardware/afe-proto/v2/kicad/**",
+   "hardware/afe-proto/kicad/**"
+  ],
+  "pcbtools/test_v2_schematic.py": [
+   "hardware/afe-proto/v2/kicad/**",
+   "hardware/afe-proto/tests/pcbtools/sch_synth.py"
+  ],
+  "pcbtools/test_rules_equivalence.py": [
+   "hardware/afe-proto/v2/layout/**/*.kicad_pcb",
+   "hardware/afe-proto/tests/pcbtools/known_improvements.py"
+  ],
+  "pcbtools/test_top_pour_rects.py": [
+   "hardware/afe-proto/v2/layout/**/*.kicad_pcb",
+   "hardware/afe-proto/tests/pcbtools/carved_afe2/**",
+   "hardware/afe-proto/v2/layout/integrated/lib/**",
+   "hardware/afe-proto/kicad/afe-proto.kicad_pcb"
+  ],
+  "test_v2_sim_port.py": [
+   "hardware/afe-proto/v2/sim/**",
+   "hardware/afe-proto/sim/**",
+   "hardware/afe-proto/models/**",
+   "hardware/afe-proto/models-open/**",
+   "hardware/afe-proto/v2/jlc-basic.csv"
+  ],
+  "pcbtools/test_gate3_equivalence_v1.py": [
+   "hardware/afe-proto/kicad/**",
+   "docs/afe.md"
+  ]
  }
 }
