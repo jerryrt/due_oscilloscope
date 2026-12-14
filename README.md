@@ -50,6 +50,7 @@ missing FPU on the Cortex-M3 stops mattering.
 | [docs/status.md](docs/status.md) | What works, measured figures, recorded mistakes |
 | [docs/windows.md](docs/windows.md) | Windows validation: 0c settled, byte loss is macOS's |
 | [docs/linux.md](docs/linux.md) | Native Linux bring-up on `linux-x1`, tier 1 |
+| [docs/sdr-requirements.md](docs/sdr-requirements.md) | What the HF SDR shield must do: the owner's decisions, the limits and what is open. Nothing designed |
 | [docs/design-workflow.md](docs/design-workflow.md) | Designing a PCB with independent agents: two write tests, two design, the steps, gates and isolation |
 | [docs/writing.md](docs/writing.md) | How to write one of these |
 | `docs/metric-baseline-*.md` | Generated metric reports, one per host and track. Written by the tool, not by hand |
