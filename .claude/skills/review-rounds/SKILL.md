@@ -66,8 +66,12 @@ still open after round 3 that no written rule of the owner's decides.
 
 | Reviewer | How |
 |---|---|
-| Claude | the Agent tool, a fresh general-purpose agent; continue it with SendMessage |
+| Claude | the Agent tool, a fresh general-purpose agent with model `opus`; continue it with SendMessage |
 | Codex | `timeout 600 codex exec --skip-git-repo-check -m <strongest model> -c model_reasoning_effort='"medium"' -s read-only -C <dir> -o <out> - < brief > log` |
+
+Claude reviews use Opus, and Fable only when the owner names Fable in
+the request that started the review. A single reviewer is a different model from the author where
+one is available; where none is, the note says so.
 
 A Codex read-only sandbox can still read outside its directory, so keep the
 other reviewer's output outside the export and say not to look.
