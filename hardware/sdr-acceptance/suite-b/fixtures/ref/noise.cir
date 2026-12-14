@@ -1,0 +1,26 @@
+.param jumper=0 carrier=13.56e6 gq=1 gh=1000 gl=31.6228
+.subckt lp6 i o
+E1 a 0 i 0 1
+R1 a b 1819.5
+L1 b c 1m
+C1 c 0 1.1258n
+E2 d 0 c 0 1
+R2 d e 1332.9
+L2 e f 1m
+C2 f 0 1.1258n
+E3 g 0 f 0 1
+R3 g h 487.8
+L3 h o 1m
+C3 o 0 1.1258n
+.ends
+.subckt sdr_noise RF_RX A1 A0 V5 GND LOI LOQ GAIN TXEN
+Rin RF_RX GND 50
+Ei i0 GND RF_RX GND 1
+Bgi mi GND V = V(i0)*(V(GAIN)>1.65 ? {gh} : {gl})
+Eq q0 GND RF_RX GND 1
+Bgq mq GND V = V(q0)*(V(GAIN)>1.65 ? {gh} : {gl})*{gq}
+Xi mi fi lp6
+Xq mq fq lp6
+Ri fi A1 1k
+Rq fq A0 1k
+.ends

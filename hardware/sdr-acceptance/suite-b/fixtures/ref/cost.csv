@@ -1,0 +1,7 @@
+item,usd_board_5,usd_board_20,source
+parts,5,4,fixture
+part_type_fees,1,1,fixture
+assembly,1,1,fixture
+setup,2,1,fixture
+bare_board,1,1,fixture
+connectors,1,1,fixture

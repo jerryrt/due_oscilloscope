@@ -1,0 +1,5 @@
+net,due_pin,header_pad,direction
+LOI,x,x,out
+LOQ,x,x,out
+GAIN,D23,x,out
+TXEN,D22,x,out
