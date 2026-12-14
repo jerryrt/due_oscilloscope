@@ -25,6 +25,7 @@ requirements, by [design-workflow.md](design-workflow.md). Nothing is designed.
 | Antenna | an FM radio whip, for the bench and the same room only; no longer range is aimed at |
 | Builder | a beginner: the board and its bring-up stay beginner friendly; the test code need not be beginner friendly |
 | Approvals | the owner's decision comes when the design is ready for manufacturing: whether to send it to the board house, with the fit of a full-size printout checked then. Until then independent review replaces the owner's approvals of each design step, and the ranking in `docs/design-workflow.md` chooses between designs. Spending ceilings and safety rules stand, and no requirement or limit is changed. A question no written ruling settles is listed for that decision; one that stops the design becoming ready goes to the owner when it does |
+| Self-calibration | wanted, not a limit. Built around the main parts a design already has; no DDS or other main chip is added. On receive, a test tone into the receive path, for example from a spare clock-chip output. On transmit, a detector on the output, for example of its envelope, read on a spare analog pin, for nulling carrier leakage and the unwanted sideband. That pin is protected as A0 and A1 are. Left out where it would break a limit, CO-1 included. With it fitted every limit still holds, TX-8 also while the tone is on |
 | On air | low power only |
 | Not to be done without the owner's word | ordering boards or parts, transmitting |
 
