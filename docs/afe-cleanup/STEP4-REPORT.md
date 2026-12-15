@@ -1,6 +1,7 @@
 # Step 4 review | AFE ID ledger and document lint
 
-The starting commit was `2586b4b5` on `afe-j602-correction`. The default
+Step 4 began at `2586b4b5` on `afe-j602-correction`. This round addresses
+both reviews of `80f9ef8a`. The default
 lint and the x1 command below both exited 0 without findings. No requirements,
 decision rows, frozen files, design inputs or SDR files changed.
 
@@ -51,32 +52,55 @@ a redirect and remove its ID together. L5 allows only its exact source/log
 pair while listed. File entries confer no duplicate allowance.
 
 The merge base with `origin/main` was `fbfeb87f`. It lacks the ledger, log
-and staging list, so the readable copies in `hardware/afe-proto/tests/docs/baseline/`
-apply. All three matched byte for byte. The lint also checks committed HEAD
-content and the preceding fallback copies during a refresh. Refresh copies
-in the reviewed migration diff per PLAN §4. The host uses Git. The pinned
-PCB image has no Git executable, so it reads the same repository and blobs
-through its installed libgit2 1.9. Missing Git access fails the check.
+and staging list. The three readable copies in
+`hardware/afe-proto/tests/docs/baseline/` matched their live files, so
+this round needed no refresh. The lint requires equality in the working
+tree and separately at HEAD. It checks growth of PENDING and changes
+to earlier log or ledger bytes against HEAD and the merge base where
+available. It also checks HEAD against its first parent. Refresh a copy
+in the same diff as its live file. The host uses Git and the PCB image
+uses libgit2 1.9. Missing Git access fails the check.
 
-## Permanent break results
+## Review fixes and permanent tests
 
-The document event passed all 78 tests. Each of the 67 cases below first
-passed on a small clean input, then produced its expected check and diagnostic
-on an isolated copy. The fixture compiles the package from bytes and discards
-its temporary Python cache. Four further L5 breaks rejected a third definition,
-a wrong source, early removal from PENDING and a missing redirect. A valid
-redirect passed. The missing-Git fixture also failed as intended.
+The container document event passed **107 tests**. The table counts the
+78 parameterized single mutations. Each starts with a clean sample and
+checks the diagnostic on a broken copy. The other 29 tests cover five
+migration cases, eleven review cases, six simulated history cases, one
+withdrawal sequence and six checks of real inputs or helpers.
+
+- L5 compares each of the 51 pending decision rows in both the source and
+  the log with the pinned original, including whitespace. Cases change
+  A, V2 and log bytes, substitute a stub, add a compact `|D1|` table and
+  insert new three-column VT-6 and VT-12 rows. Migration cases reject a
+  third definition, wrong source, early removal and missing redirect.
+  A paired redirect and removal passes. Reinstating that removed D1 fails.
+- History tests cover all three files with a stale HEAD copy and with a
+  simultaneous refresh hiding a change from the parent.
+- To withdraw an issued ID, append a five-field ledger line for the same
+  ID with state `withdrawn`, authority, date and reason. Remove the live
+  definition. The fixture accepts that transition and rejects a second
+  withdrawal. A separate case retains the definition and fails.
+- L6 checks each redirect and rejects ambiguous rows. It scans the five
+  AFE files classified as `links` (N3), with a missing citation in
+  `docs/hardware.md` as the break. In tables, only source, affects, status
+  and supersedes cells supply decision references. V2:72 passes with D38
+  and D39 absent from the test ledger and with both numbers changed.
+- L7 takes status from the log in either input order. It reads targets
+  beyond “for” and distinguishes D31’s AW-3 scope and D19’s D39 evidence
+  from targets. PLAN now records the D39 answers. Four historical drafts
+  carry a supersession notice.
 
 | Check | What it checks | Deliberate breaks detected |
 |---|---|---|
-| L1 | Four nonempty cells, ID and status grammar, table header | 6 — header, count, empty cell, escaped pipe, bad ID, bad status |
-| L2 | 400 Unicode characters and three sentences per requirement, 60,000 bytes for A, 25,000 for common rules, other file sizes against the merge base | 5 — text, sentences, each file cap and ratchet |
-| L3 | Decision heading, original or new table format, fields, date, attribution, kind, status and quotation form | 19 — ID, question, affects, by, kind, date, words, status and each of 11 missing fields |
-| L4 | Dates, quotations and owner references in requirement text | 3 — name, quote and date. The clean PW-6 exception in the same input exempts none of them |
-| L5 | Ascending numbers within ledger prefixes, unique definitions, issuance, withdrawals, append-only history and shrinking staging set | 9 — checker misuse, missing list, duplicate, unlisted, order, altered ledger, missing ledger, reopened ID and withdrawn reuse |
-| L6 | Local-first citations, ranges, redirect chains and binding anchors | 11 — missing range interior, bad decision, absent redirect file or ID, cycle, binding set, row anchor, both target phrases and both SDR qualifications |
-| L7 | Both directions of supersession and an open decision for each pending amendment | 3 — decided target, missing reverse reference and missing status |
-| L8 | Relative Markdown links and heading or HTML anchors, excluding stored SDR reviews | 2 — missing file and missing fragment |
+| L1 | Four nonempty cells, ID and status grammar, table header | 7 — first and second header cells, count, empty cell, escaped pipe, bad ID, bad status |
+| L2 | 400 Unicode characters and three sentences per requirement, 60,000 bytes for A, 25,000 for common rules, other file sizes against the merge base | 6 — text, uppercase and lowercase sentences, each file cap and ratchet |
+| L3 | Decision heading, original or new table format, fields, date, attribution, kind, status and quotation form | 20 — ID, question, affects, by, kind, date and trailing garbage, words, status and each of 11 missing fields |
+| L4 | Dates, quotations and owner references in requirement text | 5 — name, quote, numeric date and two month-name formats. The clean PW-6 exception in the same input exempts none of them |
+| L5 | Ascending numbers within ledger prefixes, unique definitions, issuance, withdrawals, append-only history and shrinking staging set | 10 — compact duplicate log row, checker misuse, missing list, duplicate, unlisted, order, altered ledger, missing ledger, withdrawn state and appended withdrawal with a live definition |
+| L6 | Local-first citations, ranges, redirect chains and binding anchors | 14 — shadowed and duplicate redirects, bad source decision, missing range interior, bad decision, absent redirect file or ID, cycle, binding set, row anchor, both target phrases and both SDR qualifications |
+| L7 | Both directions of supersession and an open decision for each pending amendment | 4 — later target after “for”, decided target, missing reverse reference and missing status |
+| L8 | Relative Markdown links and heading or HTML anchors, excluding stored SDR reviews | 3 — missing file, missing fragment and heading inside a code fence |
 | L9 | Existing PINNED digests, checksum manifest, both RULE_DOC assignments and both LED package sources | 6 — either snapshot, manifest, either gate and package |
 | L10 | Existing log bytes remain an exact prefix, including adjacent fields | 3 — altered decision, altered field and missing log |
 
@@ -87,6 +111,7 @@ redirect passed. The missing-Git fixture also failed as intended.
   VT meanings in historical design records (X13).
 - X14 treats V2's rule table as authoritative, its seven section 2 repetitions
   as summaries and its four amendments to existing VT rows as references.
+  Each exemption permits one exact line from the pinned V2 snapshot.
   X16 treats the SDR bench table as references.
 - X12 skips withdrawals inside ranges. Explicit historical SM-5 drop notes
   resolve to the withdrawal. LR-12 resolves to the checker entry. D39's
@@ -95,8 +120,12 @@ redirect passed. The missing-Git fixture also failed as intended.
   lacks a status cell in PENDING. The exception ends on migration.
 - PLAN gives no exhaustive vocabulary for decision attribution or kind.
   L3 uses the reviewed log's values. Quotation provenance and sentence
-  meaning still need review. L2 follows the inventory sentence heuristic.
-  Files absent at the merge base have no size ratchet there.
+  meaning still need review. L2 counts lowercase sentence starts too.
+- N4 remains staged under PLAN §4. All nine existing non-log AFE files
+  have file entries in PENDING. Enforcing their caps now would precede
+  migration and the fit review. Removing each entry activates its cap
+  or merge-base ratchet. The ratchet fixture removes the entry before
+  growing V2. Files absent from the merge base have no prior size.
 - Only PW-6 has the ledger exception for L2 and L4 until Q6. The old
   requirements remain in place. The clause-preservation review belongs
   to migration.
@@ -110,14 +139,18 @@ document paths.
 
 ```sh
 t=hardware/afe-proto/tests
-docker/pcb/run.sh -m 3G -t 600 -c 2 bash "$t/run_tier.sh" event docs/afe-ids.txt
-docker/pcb/run.sh -m 3G -t 600 -c 2 bash "$t/run_tier.sh" commit "$t/docs/test_afe_docs.py"
+docker/pcb/run.sh -m 3G -t 600 -c 2 bash "$t/run_tier.sh" event \
+  "$t/docs/doc_lint.py" "$t/docs/doc_cases.py" "$t/docs/test_afe_docs.py" docs/afe-ids.txt
+docker/pcb/run.sh -m 3G -t 600 -c 2 bash "$t/run_tier.sh" commit
 ```
 
-The commit tier exited 0 in 53 s against its 100 s budget. Pytest reported
-936 passed, 170 skipped, 347 deselected, nine expected failures and one
-warning. The event exited 0 with 78 passes. The following additional
-checks passed, 28 in the PCB image and four on the host.
+The document event exited 0 with 107 passes in 3 s wall time.
+The full commit tier exited 0 in 56 s against its 100 s budget. Pytest
+reported 965 passed, 170 skipped, 347 deselected, nine expected failures
+and one Pillow deprecation warning.
+
+The original step 4 run at `80f9ef8a` also passed the following checks,
+28 in the PCB image and four on the host.
 
 ```sh
 t=hardware/afe-proto/tests

@@ -1,3 +1,4 @@
+> Historical record. Decision status is superseded by D39 in docs/afe-decisions.md.
 # Step 1: inventory of the AFE document set, on HEAD 6db52bbe
 
 Read-only. Taken on branch `afe-j602-correction` at `6db52bbe` (the step 0

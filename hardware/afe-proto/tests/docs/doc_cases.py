@@ -52,6 +52,23 @@ def sample(pins):
 
 # expected check, diagnostic fragment, file, original text (empty appends), replacement
 CASES = {
+    "compact-log": (5, "duplicate decision definition", LOG, "",
+                    "\n|ID|Question|Decision|Affects|\n|---|---|---|---|\n|D40|X|Y|MC-1|\n"),
+    "first-header": (1, "header", RULES, "| ID |", "| Other |"),
+    "lowercase": (2, "LR-15 exceeds", RULES, "Keep apart.", "One. two. three. four."),
+    "date-tail": (3, "invalid date", LOG, "2026-12-14", "2026-12-14nonsense"),
+    "month-name": (4, "LR-15 date", RULES, "Keep apart.", "March 3, 2026"),
+    "day-month": (4, "LR-15 date", RULES, "Keep apart.", "3 Mar 2026"),
+    "shadow": (6, "broken redirect", A, "| LR-1 |",
+               "| LR-1 | See. | D40 | moved to missing.md#LR-1 |\n| LR-1 |"),
+    "duplicate-redirect": (6, "ambiguous", A, "| LR-1 |",
+                           "| LR-1 | See. | D40 | moved to afe-rules.md#LR-1 |\n| LR-1 |"),
+    "after-for": (7, "LR-15 and D40", LOG, "Supersedes | —",
+                  "Supersedes | MC-1 for mounting and LR-15"),
+    "fenced-anchor": (8, "missing anchor", A, "", "\n~~~md\n## Phantom\n~~~\n[bad](#phantom)"),
+    "source-decision": (6, "unresolved D999", RULES, "apart. | D40", "apart. | D999"),
+    "withdraw-reuse": (5, "unexpected definitions", IDS, "", "LR-15 | withdrawn | D40 | test | retired\n"),
+
     "header": (1, "header", RULES, "Requirement", "Requirements"),
     "decision-id": (3, "invalid decision id", LOG, "### D40", "### D040"),
     "bad-checker": (5, "unknown checker-only", IDS, "", "LR-16 | issued (no row) | A | test | -\n"),
@@ -82,10 +99,9 @@ CASES = {
     "order": (5, "nonascending", IDS, "", "LR-8 | issued | A | test | -\n"),
     "removed": (5, "append-only", IDS, EXCEPTION, ""),
     "no-ledger": (5, "missing or empty", IDS, None, ""),
-    "reopen": (5, "PENDING grew", PENDING, "", "D40\n"),
     "withdrawn": (5, "unexpected definitions", IDS, "LR-15 | issued", "LR-15 | withdrawn"),
     "range": (6, "unresolved LR-3", RULES, "Keep apart.", "LR-2 to LR-4"),
-    "citation": (6, "unresolved D41", RULES, "Keep apart.", "D41"),
+    "citation": (6, "unresolved D41", RULES, "", "\nSee D41."),
     "redirect": (6, "broken redirect", A, "afe-rules.md#", "missing.md#"),
     "redirect-id": (6, "broken redirect", A, "afe-rules.md#LR-1", "afe-rules.md#LR-3"),
     "redirect-cycle": (6, "broken redirect", A, "afe-rules.md#", "afe.md#"),
@@ -132,18 +148,39 @@ def break_copy(case, pins):
     assert any(e.startswith(f"L{check} ") and message in e for e in errors), errors
 
 
-def migration(pins, case):
+def coexistence(pins):
+    """Use pinned source rows even after step 6 redirects the live files."""
     inputs = sample(pins)
     data = inputs.data
+    for key in ("SC-4", "SC-11", "DF-3", "SM-6", "VT-6", "VT-12"):
+        data[IDS] += f"{key} | issued | A | test | -\n".encode()
+        data[A] += f"| {key} | Keep. | D40 | live |\n".encode()
     data[IDS] = data[IDS].replace(b"D40 | issued", b"D1 | issued | A | test | -\nD40 | issued")
-    old = DECISION.replace("D40", "D1").replace("Question | Decision", "Decision | Recommendation")
-    data[LOG] += old.encode()
-    inputs.bases[IDS, "sample"] = data[IDS]
-    data[PENDING] += b"D1\n"
-    inputs.bases[PENDING, "sample"] = data[PENDING]
-    original = b"| D1 | Why? | Retain. | MC-1 |\n"
-    data[A] += original
-    assert not lint(inputs)
+    data[A] += b"\n| ID | Decision | Recommendation | Affects |\n|---|---|---|---|\n"
+    data[PENDING] += b"file docs/afe.md\n"
+    data[IDS] += b"D-V2-2 | issued | V2 | test | -\n"
+    data[LOG] = data[LOG].replace("Supersedes | —".encode(), b"Supersedes | D1")
+    for path, key in ((V2, "D-V2-2"), (A, "D1")):
+        source = data[FROZEN + path.split("/")[-1]].splitlines(keepends=True)
+        original = next(line for line in source if line.startswith(f"| {key} |".encode()))
+        old = DECISION.replace("D40", key).replace("Question | Decision", "Decision | Recommendation")
+        if path == V2:
+            old = old.replace(" | Affects |", " |").replace("|---|---|---|---|", "|---|---|---|")
+        else:
+            old = old.replace("Status | decided", "Status | superseded by D40")
+        data[LOG] += old.encode().replace(f"| {key} | Why? | Retain. | MC-1 |\n".encode(), original)
+        data[PENDING] += key.encode() + b"\n"
+        data[path] += original
+    for path in (IDS, LOG, PENDING):
+        inputs.bases[path, "sample"] = data[path]
+    assert not lint(inputs), lint(inputs)
+    return inputs
+
+
+def migration(pins, case):
+    inputs = coexistence(pins)
+    data = inputs.data
+    original = data[A].splitlines(keepends=True)[-1]
     if case == "third-definition":
         data[A] += original
     elif case == "wrong-source":
@@ -158,3 +195,60 @@ def migration(pins, case):
             assert not lint(inputs)
             return
     assert any(e.startswith("L5 ") and "D1 unexpected definitions" in e for e in lint(inputs))
+
+
+def review(pins, case):
+    inputs = coexistence(pins)
+    data = inputs.data
+    if case == "order":
+        inputs.kinds = dict(reversed(list(inputs.kinds.items())))
+        assert not lint(inputs)
+        return
+    if case == "designators":
+        # V2:72 contains two free pins. Change them to non-existent decision IDs.
+        data[V2] += data[FROZEN + "afe-v2.md"].splitlines(keepends=True)[71]
+        assert b"D38 and D39 are free" in data[V2]
+        assert not lint(inputs)  # Neither D38 nor D39 exists in this fixture.
+        data[V2] = data[V2].replace(b"D38 and D39 are free", b"D998 and D999 are free")
+        assert not lint(inputs)
+        return
+    if case == "links":
+        inputs.kinds["docs/hardware.md"] = "links"
+        data["docs/hardware.md"] = b"\nSee LR-999.\n"
+        assert any(e.startswith("L6 ") and "LR-999" in e for e in lint(inputs))
+        return
+    if case == "reopen":
+        # A previously pending D1 was redirected and removed in the last revision.
+        old = data[PENDING]
+        data[PENDING] = old.replace(b"\nD1\n", b"\n")
+        inputs.bases[PENDING, "HEAD"] = data[PENDING]
+        original = next(l for l in data[A].splitlines() if l.startswith(b"| D1 |"))
+        data[A] = data[A].replace(original, b"| D1 | See log | D1 | moved to afe-decisions.md#D1 |")
+        assert not lint(inputs)
+        data[PENDING] = old
+        assert any(e.startswith("L5 ") and "PENDING grew: D1" in e for e in lint(inputs))
+        return
+    if case.startswith("vt-"):
+        key = case.upper().encode()
+        data[V2] += b"\n| ID | Test | Covers |\n|---|---|---|\n|" + key + b"| Divergent | MC-1 |\n"
+    elif case == "stub":
+        original = data[A].splitlines(keepends=True)[-1]
+        data[A] = data[A].removesuffix(original) + b"| D1 | Stub | Stub | MC-1 |\n"
+    elif case == "compact":
+        data[LOG] += b"\n| ID | Decision | Recommendation | Affects |\n|---|---|---|---|\n|D1|X|Y|MC-1|\n"
+    else:
+        path = {"source": A, "v2-source": V2, "log": LOG}[case]
+        key = b"D-V2-2" if path == V2 else b"D1"
+        original = next(l for l in data[path].splitlines() if l.startswith(b"| " + key + b" |"))
+        data[path] = data[path].replace(original, original.replace(b" | ", b" |  ", 1))
+    expected = "definition" if case.startswith("vt-") or case == "compact" else "frozen"
+    assert any(e.startswith("L5 ") and expected in e for e in lint(inputs))
+
+
+def withdrawal(pins):
+    inputs = sample(pins)
+    inputs.data[IDS] += b"LR-15 | withdrawn | D40 | test | retired\n"
+    inputs.data[RULES] = inputs.data[RULES].replace(EXTRA.encode(), b"")
+    assert not lint(inputs)
+    inputs.data[IDS] += b"LR-15 | withdrawn | D40 | test | again\n"
+    assert any(e.startswith("L5 ") and "LR-15" in e for e in lint(inputs))

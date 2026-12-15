@@ -67,17 +67,16 @@ def load(pins, sdr=False):
     bases, sizes = {}, {}
     with history(ROOT) as read:
         for p in (IDS, LOG, PENDING):
-            baseline = read(p)
-            if baseline is None:
-                copy = HERE + "baseline/" + Path(p).name
-                baseline = (ROOT / copy).read_bytes()
-                previous = read(copy, "HEAD")
-                if previous is not None:
-                    bases[p, "previous"] = previous
-            bases[p, "base"] = baseline
-            committed = read(p, "HEAD")
-            if committed is not None:
-                bases[p, "HEAD"] = committed
+            copy = HERE + "baseline/" + Path(p).name
+            bases[p, "baseline"] = (ROOT / copy).read_bytes()
+            for rev in ("HEAD", "HEAD^"):
+                committed = read(p, rev)
+                if committed is not None:
+                    bases[p, rev] = committed
+            bases[p, "baseline at HEAD"] = read(copy, "HEAD")
+            base = read(p)
+            if base is not None:
+                bases[p, "merge-base"] = base
         for p, kind in kinds.items():
             if not kind.endswith("log"):
                 old = read(p)
@@ -92,7 +91,7 @@ def cells(line):
 
 def sentences(text):
     text = re.sub(r"\b(?:e\.g|i\.e|p|Fig|Rev|Sec|etc|Dr)\.", "abbr", text)
-    return len(re.split(r'[.!?][*_"”)]*\s+(?=[*_"“]*[A-Z0-9])', text.strip()))
+    return len(re.split(r'[.!?][*_"”)]*\s+(?=[*_"“]*[A-Za-z0-9])', text.strip()))
 
 
 def ledger(text, fail):
@@ -109,6 +108,10 @@ def ledger(text, fail):
         prefix, num = re.fullmatch(r"(.*?)(\d+)", key).groups()
         if state == "issued (no row)" and key != "LR-12":
             fail(5, IDS, n, "unknown checker-only id " + key)
+        # A later withdrawal leaves the issuance and high-water mark intact.
+        if state == "withdrawn" and states.get(key) == "issued":
+            states[key] = state
+            continue
         if int(num) <= last[prefix]:
             fail(5, IDS, n, "duplicate or nonascending " + key)
         last[prefix] = int(num)
@@ -129,18 +132,26 @@ class Row:
         return self.status.startswith("moved to ")
 
 
-def requirements(path, text, pending, exempt, fail):
+MONTH_DATE = re.compile(
+    r"\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|"
+    r"Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)"
+    r"\.?\s+\d{1,4}\b", re.I)
+
+
+def requirements(path, text, pending, exempt, fail, summaries):
     header = []
     for n, line in enumerate(text.splitlines(), 1):
-        if not line.startswith("|"):
+        if not line.lstrip().startswith("|"):
             header = []
             continue
         c = cells(line)
-        if not c or re.match(r":?-+", c[0]):
+        if all(re.fullmatch(r":?-+:?", v) for v in c):
             continue
-        if c[0].lower() == "id":
+        labels = [v.lower() for v in c]
+        if labels[0] == "id" or (not re.fullmatch(ID, c[0]) and
+                                 labels[1:] == ["requirement", "source", "status"]):
             header = c
-            if "file " + path not in pending and [v.lower() for v in c] != ["id", "requirement", "source", "status"]:
+            if "file " + path not in pending and labels != ["id", "requirement", "source", "status"]:
                 fail(1, path, n, "expected id, requirement, source, status header")
             continue
         key = c[0]
@@ -148,10 +159,9 @@ def requirements(path, text, pending, exempt, fail):
             continue
         if not header and not re.fullmatch(ID, key):
             continue
-        if path == V2 and "file " + V2 in pending and len(header) == 2 and header[1] == "Requirement" and re.fullmatch("V2-[1234589]", key):
-            continue  # X14 section 2 restates the rule table
-        if path == V2 and "file " + V2 in pending and key in ("VT-6", "VT-12", "VT-10 (addition)", "VT-23 (addition)") and len(header) == 3:
-            continue  # X14 amendments
+        if path == V2 and "file " + V2 in pending and summaries[line]:
+            summaries[line] -= 1
+            continue
         if not re.fullmatch(LOCAL if path == SDR else ID, key):
             fail(1, path, n, "invalid id " + key)
             continue
@@ -172,21 +182,26 @@ def requirements(path, text, pending, exempt, fail):
         if not (key == "PW-6" and exempt):
             if len(row.text) > 400 or sentences(row.text) > 3:
                 fail(2, path, n, key + " exceeds 400 characters or three sentences")
-            if re.search(r"""\b(?:\d{4}[-/]\d\d?[-/]\d\d?|owner|Jerry|Tian)\b|["“”‘]|(?<!\w)'[^']+'""", row.text, re.I):
+            if MONTH_DATE.search(row.text) or re.search(
+                    r"""\b(?:\d{4}[-/]\d\d?[-/]\d\d?|owner|Jerry|Tian)\b|["“”‘]|(?<!\w)'[^']+'""", row.text, re.I):
                 fail(4, path, n, key + " date, quotation or owner in requirement")
         yield row
 
 
 def decisions(path, text, fail):
+    ids = []
     for n, line in enumerate(text.splitlines(), 1):
         if re.match(r"^### D\S*\s*$", line) and not re.fullmatch(DEC, line[4:].strip()):
             fail(3, path, n, "invalid decision id")
-        if line.startswith("| D") and re.match(r"^\| D(?:-|\d)", line):
-            if not re.fullmatch(DEC, cells(line)[0]) or not line.endswith("|") or r"\|" in line:
+        if re.match(r"^\s*\|\s*D(?:-|\d)", line):
+            ids.append(cells(line)[0])
+            if not re.fullmatch(DEC, ids[-1]) or not line.endswith("|") or r"\|" in line:
                 fail(3, path, n, "malformed decision row")
     sections = re.split(r"^### (" + DEC + r")\s*$", text, flags=re.M)
     keys = sections[1::2]
-    ids = re.findall(r"^\| (" + DEC + r") \|", text, re.M)
+    for key, count in Counter(ids).items():
+        if count > 1:
+            fail(5, path, 1, key + " duplicate decision definition")
     if ids != keys or not keys or len(keys) != len(set(keys)):
         fail(3, path, 1, "decision headings and rows differ")
     for key, body in zip(keys, sections[2::2]):
@@ -214,7 +229,14 @@ def decisions(path, text, fail):
             if field in values and values[field] not in choices:
                 fail(3, path, n, key + " unknown " + field)
         try:
-            date.fromisoformat(values.get("Date", "")[:10])
+            value = values.get("Date", "")
+            iso = r"\d{4}-\d{2}-\d{2}"
+            # The log includes dated confirmations and separately dated rulings.
+            item = rf"{iso}(?: \([^()]+\))?"
+            if not re.fullmatch(rf"{item}(?:, {item})*", value):
+                raise ValueError
+            for day in re.findall(iso, value):
+                date.fromisoformat(day)
         except ValueError:
             fail(3, path, n, key + " invalid date")
         words = values.get("Owner's words", "")
@@ -234,7 +256,9 @@ REF = re.compile(rf"(?<![\w-])(?P<p>{PREFIX}-|D-V2-|D)(?P<n>[1-9]\d*)\b"
 def references(text, decisions=True):
     for match in REF.finditer(text):
         p, start, tail = match.groups()
-        if p == "D" and (not decisions or re.search(r"\bpin[s]? $", text[:match.start()], re.I)):
+        if not decisions and p in ("D", "D-V2-"):
+            continue
+        if p == "D" and re.search(r"\bpins? $", text[:match.start()], re.I):
             continue
         yield p + start, False
         lo = int(start)
@@ -249,11 +273,15 @@ def references(text, decisions=True):
             lo = hi
 
 
-def resolve(path, key, index):
+def resolve(path, key, index, first=None):
     seen = set()
     while (path, key) in index and (path, key) not in seen:
         seen.add((path, key))
-        row = index[path, key]
+        candidates = index[path, key]
+        if first is None and len(candidates) != 1:
+            return None
+        row = first or candidates[0]
+        first = None
         if not row.redirect:
             return row
         target, mark, key = row.status[9:].partition("#")
@@ -283,14 +311,34 @@ def binding(text, index, fail):
             fail(6, row.file, row.n, "MC-1 standoff anchor")
 
 
-def citations(path, text, states, index, fail):
+def citation_lines(path, text):
+    # Only named columns and log fields distinguish decisions from designators.
+    fields = {"source", "affects", "status", "supersedes"}
+    header = []
     for n, line in enumerate(text.splitlines(), 1):
+        if not line.lstrip().startswith("|"):
+            header = []
+            yield n, line, references(line, path != SDR)
+            continue
+        parts = cells(line)
+        if not header or parts[0].lower() in ("id", "field"):
+            header = [c.lower() for c in parts]
+        refs = []
+        for i, value in enumerate(parts):
+            column = header[i] if i < len(header) else ""
+            named = column in fields or (i == 1 and parts[0].lower() in fields)
+            refs.extend(references(value, path != SDR and named))
+        yield n, line, refs
+
+
+def citations(path, text, states, index, fail):
+    for n, line, refs in citation_lines(path, text):
         if path == SDR:
             for local in re.findall(rf"\b{LOCAL}\b", line):
                 if (SDR, local) not in index and not local.startswith("PR-"):
                     fail(6, path, n, "unresolved SDR id " + local)
-        for key, interior in references(line, path != SDR):
-            if path == SDR and ((SDR, key) in index or key.startswith("D-V2-")):
+        for key, interior in refs:
+            if path == SDR and (SDR, key) in index:
                 continue
             if path.endswith("j602-correction-plan.md") and key == "D101" and "CH1's D101" in line:
                 continue  # diode, not a decision
@@ -307,13 +355,16 @@ def citations(path, text, states, index, fail):
             if (path, key) in index:
                 ok = resolve(path, key, index)
             else:
-                ok = any(k == key and f not in (SDR, SLOG) and not r.redirect for (f, k), r in index.items())
+                ok = any(k == key and f not in (SDR, SLOG) and not r.redirect
+                         for (f, k), group in index.items() for r in group)
             if not ok:
                 fail(6, path, n, "unresolved " + key)
 
 
 def relationships(rows, replaces, pending, fail, log=LOG):
     current = {row.key: row for row in rows if not row.redirect}
+    # During coexistence only the log owns decision status.
+    current.update((row.key, row) for row in rows if row.file == log)
     forward, reverse = set(), set()
     for key, row in current.items():
         status = row.status
@@ -331,7 +382,12 @@ def relationships(rows, replaces, pending, fail, log=LOG):
         if clause == "—":
             continue
         pattern = ID if log == LOG else rf"(?:{LOCAL}|{DEC})"
-        targets = re.findall(rf"(?<![\w-]){pattern}\b", re.sub(r"\([^)]*\)", "", clause.split(" for ")[0]))
+        # D31 scopes D3 to AW-3. D19 names D39 as confirmation.
+        if log == LOG and decision == "D31":
+            clause = clause.replace("D3 for AW-3", "D3")
+        if log == LOG and decision == "D19":
+            clause = clause.replace("confirmed by D39 Q-A", "")
+        targets = re.findall(rf"(?<![\w-]){pattern}\b", clause)
         if not targets:
             fail(7, log, 1, decision + " invalid Supersedes")
         reverse.update((k, decision) for k in targets)
@@ -341,7 +397,20 @@ def relationships(rows, replaces, pending, fail, log=LOG):
         fail(7, log, 1, f"status/Supersedes disagree for {key} and {dec}")
 
 
+def outside_fences(text):
+    fence = None
+    for n, line in enumerate(text.splitlines(), 1):
+        if fence:
+            if re.fullmatch(r" {0,3}" + fence[0] + "{" + str(len(fence)) + r",}\s*", line):
+                fence = None
+        elif start := re.match(r" {0,3}(\x60{3,}|~{3,})", line):
+            fence = start[1]
+        else:
+            yield n, line
+
+
 def anchors(text):
+    text = "\n".join(line for _, line in outside_fences(text))
     found = set(re.findall(r'<[^>]+(?:name|id)=["\x27]([^"\x27]+)', text))
     for title in re.findall(r"^#{1,6}\s+(.+)$", text, re.M):
         title = re.sub(r"\[([^]]+)\]\([^)]+\)", r"\1", title)
@@ -357,12 +426,7 @@ def anchors(text):
 def links(path, text, data, fail):
     if path.startswith("hardware/sdr-") and "/reviews/" in path:
         return
-    fenced = False
-    for n, line in enumerate(text.splitlines(), 1):
-        if line.lstrip().startswith(("\x60\x60\x60", "~~~")):
-            fenced = not fenced
-        if fenced:
-            continue
+    for n, line in outside_fences(text):
         line = re.sub(r"\x60[^\x60]*\x60", "", line)
         for target in re.findall(r"(?:\]\(|^\s*\[[^]]+\]:\s*)<?([^<>\s)]+)", line):
             url = urlsplit(target)
@@ -420,6 +484,26 @@ def frozen(data, pins, fail):
         fail(9, PACKAGE, 1, "cannot read FILES: " + str(exc))
 
 
+def check_originals(data, pending, fail):
+    def originals(path):
+        result = defaultdict(list)
+        for line in data.get(path, b"").splitlines(keepends=True):
+            match = re.match(rb"^\s*\|\s*(D(?:-V2-)?\d+)\s*\|", line)
+            if match:
+                result[match[1].decode()].append(line)
+        return result
+
+    log = originals(LOG)
+    for source in (A, V2):
+        live = originals(source)
+        frozen_rows = originals(FROZEN + Path(source).name)
+        for key, expected in frozen_rows.items():
+            if key in pending:
+                for path, actual in ((source, live), (LOG, log)):
+                    if actual[key] != expected:
+                        fail(5, path, 1, key + " must match the frozen decision row")
+
+
 def lint(inputs, files=None):
     data, kinds = inputs.data, inputs.kinds
     findings = []
@@ -433,17 +517,28 @@ def lint(inputs, files=None):
     pending = set(data.get(PENDING, b"").decode().splitlines())
     if len(pending) != len(data.get(PENDING, b"").splitlines()):
         fail(5, PENDING, 1, "duplicate staging entry")
-    for (path, _), base in inputs.bases.items():
+    for (path, rev), base in inputs.bases.items():
+        if rev in ("baseline", "baseline at HEAD"):
+            expected = data.get(path) if rev == "baseline" else inputs.bases.get((path, "HEAD"))
+            if base is None or base != expected:
+                fail(10 if path == LOG else 5, path, 1, rev + " differs from live file")
+            continue
+        # Compare the committed pair directly, even during another working edit.
+        actual = inputs.bases.get((path, "HEAD"), b"") if rev == "HEAD^" else data.get(path, b"")
         if path == PENDING:
-            for key in sorted(pending - set(base.decode().splitlines())):
-                fail(5, path, 1, "PENDING grew: " + key)
-        elif not data.get(path, b"").startswith(base):
-            now = data.get(path, b"").splitlines(keepends=True)
+            for key in sorted(set(actual.decode().splitlines()) - set(base.decode().splitlines())):
+                fail(5, path, 1, f"PENDING grew: {key} against {rev}")
+        elif not actual.startswith(base):
+            now = actual.splitlines(keepends=True)
             n = next(i for i, line in enumerate(base.splitlines(keepends=True), 1)
                      if i > len(now) or now[i - 1] != line)
-            fail(10 if path == LOG else 5, path, n, "changed append-only content")
+            fail(10 if path == LOG else 5, path, n, f"changed append-only content against {rev}")
     ledger_text = data.get(IDS, b"").decode()
     states = ledger(ledger_text, fail)
+    # X14 repeats seven V2 rules and amends four A tests. Allow exactly one
+    # copy of each such line from the pinned V2 snapshot.
+    snapshot = data.get(FROZEN + "afe-v2.md", b"").decode().splitlines()
+    summaries = Counter(snapshot[50:57] + snapshot[162:166])
     rows, replaces = [], {}
     sdr_rows, sdr_replaces = [], {}
     for path, kind in kinds.items():
@@ -457,7 +552,7 @@ def lint(inputs, files=None):
         if kind.endswith("requirements"):
             target = sdr_rows if path == SDR else rows
             target.extend(requirements(path, text, set() if path == SDR else pending,
-                                       EXCEPTION in ledger_text.splitlines(), fail))
+                                       EXCEPTION in ledger_text.splitlines(), fail, summaries))
         elif kind.endswith("log"):
             for row, clause in decisions(path, text, fail):
                 if path == LOG:
@@ -471,7 +566,13 @@ def lint(inputs, files=None):
                 if line.startswith("|") and any(len(c) > 400 for c in cells(line)):
                     fail(2, path, n, "contract cell exceeds 400 characters")
 
-    index = {(r.file, r.key): r for r in rows + sdr_rows}
+    index = defaultdict(list)
+    for row in rows + sdr_rows:
+        index[row.file, row.key].append(row)
+    for (path, key), group in index.items():
+        if len(group) > 1 and any(r.redirect for r in group):
+            fail(6, path, group[0].n, key + " ambiguous redirect")
+
     if SDR in kinds:
         issued = Counter(re.findall(r"^# SDR \| (\S+)$", ledger_text, re.M))
         found = Counter(r.key for r in sdr_rows if r.file == SDR and not r.redirect)
@@ -484,12 +585,13 @@ def lint(inputs, files=None):
         if row.key not in states:
             fail(5, row.file, row.n, "unlisted " + row.key)
         if row.redirect:
-            target = resolve(row.file, row.key, index)
+            target = resolve(row.file, row.key, index, row)
             if (not target or target.key != row.key or
                     (target.file != LOG and not target.status.startswith(("live", "umbrella:", "pending ", "superseded in part")))):
                 fail(6, row.file, row.n, "broken redirect " + row.status)
         elif not row.status.startswith("withdrawn"):
             defs[row.key].append(row.file)
+    check_originals(data, pending, fail)
     for key, state in states.items():
         locations = defs[key]
         if key in HISTORIC and key in pending:
@@ -499,12 +601,12 @@ def lint(inputs, files=None):
             ok = len(locations) == int(state == "issued")
             if key in HISTORIC:
                 source = V2 if key.startswith("D-V2-") else A
-                original = index.get((source, key))
-                ok = ok and locations == [LOG] and original is not None and original.redirect
+                originals = index.get((source, key), [])
+                ok = ok and locations == [LOG] and len(originals) == 1 and originals[0].redirect
         if not ok:
             fail(5, IDS, 1, f"{key} unexpected definitions {locations}")
     for path, kind in kinds.items():
-        if kind in ("requirements", "log", "process", "sdr-requirements"):
+        if kind in ("requirements", "log", "process", "links", "sdr-requirements"):
             citations(path, data.get(path, b"").decode(), states, index, fail)
     binding(data.get(SDR, b"").decode(), index, fail)
     relationships(rows, replaces, pending, fail)

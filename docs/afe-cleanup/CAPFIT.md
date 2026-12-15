@@ -1,3 +1,4 @@
+> Historical record. Decision status is superseded by D39 in docs/afe-decisions.md.
 # Step 1: trial fit of the row cap and the file cap, on HEAD 6db52bbe
 
 The caps under trial (plan 2.2, owner's Q5): a requirement row is at most

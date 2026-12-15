@@ -52,7 +52,7 @@ def test_afe_documents():
 
 if __name__ != "__main__":
     import pytest
-    from doc_cases import CASES, break_copy, migration
+    from doc_cases import CASES, break_copy, migration, review, withdrawal
 
     @pytest.fixture
     def isolated_cache(tmp_path, monkeypatch):
@@ -86,6 +86,54 @@ if __name__ != "__main__":
         assert [k for k, _ in references("LR-1/2/4/9–11/13/14")] == [
             "LR-1", "LR-2", "LR-4", "LR-9", "LR-10", "LR-11", "LR-13", "LR-14"]
         assert sentences("**Test.** Use e.g. 1.5 V. Keep 3 mm.") == 3
+
+    @pytest.mark.parametrize("case", ["source", "v2-source", "log", "stub", "compact", "vt-6", "vt-12",
+                                      "links", "designators", "order", "reopen"])
+    def test_review(case, isolated_cache):
+        review(PINNED, case)
+
+
+    def test_withdrawal(isolated_cache):
+        withdrawal(PINNED)
+
+    @pytest.mark.parametrize("path", ["PENDING", "afe-ids.txt", "afe-decisions.md"])
+    @pytest.mark.parametrize("case", ["stale-copy", "refreshed"])
+    def test_committed_history(path, case, monkeypatch):
+        from contextlib import contextmanager
+        import doc_lint as dl
+
+        live = dl.PENDING if path == "PENDING" else "docs/" + path
+        copy = dl.HERE + "baseline/" + path
+        current = (dl.ROOT / live).read_bytes()
+        if live == dl.PENDING:
+            # A removed file entry can be reintroduced even after all IDs migrate.
+            current += b"file historic.md\n"
+            original_read = Path.read_bytes
+
+            def read_bytes(p):
+                return current if p in (dl.ROOT / live, dl.ROOT / copy) else original_read(p)
+
+            monkeypatch.setattr(Path, "read_bytes", read_bytes)
+        previous = (current.removesuffix(b"file historic.md\n") if live == dl.PENDING
+                    else current.replace(b"D1", b"D9", 1))
+        assert previous != current
+
+        @contextmanager
+        def history(root):
+            def read(name, rev=None):
+                if rev is None:
+                    return None
+                if name in (live, copy) and ((case == "refreshed" and rev == "HEAD^") or
+                                            (case == "stale-copy" and name == copy)):
+                    return previous
+                return (root / name).read_bytes()
+            yield read
+
+        monkeypatch.setattr(dl, "history", history)
+        errors = dl.check(PINNED)
+        expected = "L10 " if live == dl.LOG else "L5 "
+        assert any(e.startswith(expected + live) and
+                   ("baseline" if case == "stale-copy" else "HEAD^") in e for e in errors), errors
 
 
 if __name__ == "__main__":

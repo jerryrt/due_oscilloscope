@@ -1,3 +1,4 @@
+# Historical record. Decision status is superseded by D39 in docs/afe-decisions.md.
 # AFE id ledger, DRAFT (step 1 of DOCS-CLEANUP-PLAN.md revision 4)
 # Taken on HEAD 6db52bbe (branch afe-j602-correction). Read-only; nothing here is committed.
 # One line per id ever issued in docs/afe.md or docs/afe-v2.md, plus LR-12 and the reserved ids.

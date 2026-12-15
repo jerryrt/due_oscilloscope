@@ -1,3 +1,4 @@
+> Historical record. Decision status is superseded by D39 in docs/afe-decisions.md.
 # Step 1b: disposition of every V2 amendment, for AFE-3a and AFE-3b
 
 Read-only, on HEAD `6db52bbe`. Plan 2.3: folding V2 into A must not enact a
