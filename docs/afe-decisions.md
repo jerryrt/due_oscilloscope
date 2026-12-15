@@ -25,8 +25,8 @@ are local to their boards.
 A and V2 refer to the frozen copies of `docs/afe.md` and `docs/afe-v2.md`
 at `2f89aa89` in `hardware/afe-proto/frozen/`. J refers to
 `hardware/afe-proto/docs/j602-correction-plan.md` at `aab39bfc`.
-OR refers to the coordinator's 17-line record
-`OWNER-2026-12-14-ALLYES.md` of 2026-12-14. Line numbers follow each
+OR refers to the coordinator's [owner record](afe-cleanup/records/OWNER-2026-12-14-ALLYES.md)
+and CP to the [consolidation plan](afe-cleanup/records/RULES-CONSOLIDATION-PLAN.md). Line numbers follow each
 abbreviation. The question and closure labels in D39 refer to
 [the V2 disposition](afe-cleanup/DISPOSITION-V2.md), sections 9 and 10.
 D37 records why the V2 decisions apply to both boards.
@@ -68,7 +68,7 @@ D37 records why the V2 decisions apply to both boards.
 | Supersedes | — |
 | Owner's words | not recorded |
 | Why | A single pole gave only about 6.6 dB attenuation at Nyquist. |
-| Need | Prevent aliasing |
+| Need | not stated; aliasing prevention was the purpose of the rejected reconstruction filter |
 | Floor | not stated |
 | Margin | not stated |
 | Source | A:358 |
@@ -405,12 +405,12 @@ D37 records why the V2 decisions apply to both boards.
 | By | owner |
 | Kind | owner decision |
 | Status | decided |
-| Supersedes | — |
+| Supersedes | D-V2-2 (44 dB after calibration at V2:173, also V2:130, confirmed by D39 Q-A) |
 | Owner's words | not recorded |
 | Why | Keeping the 10 K interval avoided more frequent calibration at 5 K. |
 | Need | Keep calibration rare |
-| Floor | 25 dB DC before calibration and 42 dB after for up to 10 K |
-| Margin | not stated |
+| Floor | 25 dB DC before calibration and 42 dB after for up to 10 K (a margin, not a need, per DISPOSITION-V2 Q-A trace; check) |
+| Margin | The 42 dB floor preserves the 10 K interval. Its basis in use remains unverified *(check)*. |
 | Source | A:375 |
 
 ### D20
@@ -726,7 +726,7 @@ D37 records why the V2 decisions apply to both boards.
 | Date | 2026-11-12 (confirmed 2026-12-14) |
 | By | owner |
 | Kind | owner decision |
-| Status | decided by D15 and D19 (live) |
+| Status | decided by D15 and D19; its 44 dB clause superseded by D19 (D39 Q-A) |
 | Supersedes | — |
 | Owner's words | not recorded |
 | Why | Hardware subtraction cannot use the later channel corrections. See D15 and D19. |
@@ -808,7 +808,7 @@ D37 records why the V2 decisions apply to both boards.
 | Kind | owner decision |
 | Status | decided by D15 for both boards |
 | Supersedes | — |
-| Owner's words | "proceed, they are reasonable" |
+| Owner's words | "proceed, they are reasonable" for the whole reviewer-marked list (OR:12), "yes" for Q-D (OR:13) |
 | Why | Acceptance depended on converter error and stock. D39 records the owner's confirmation. |
 | Need | Meet SC-7's fit allocation |
 | Floor | not stated |
@@ -1075,7 +1075,7 @@ D37 records why the V2 decisions apply to both boards.
 | Need | LR-10 board-house clearance and D-V2-17 swing |
 | Floor | ±1.5 V into high impedance |
 | Margin | not stated |
-| Source | OR:1–5 and Q0 in OR:6, RULES-CONSOLIDATION-PLAN.md §4, commit 1 |
+| Source | OR:1–5 and Q0 in OR:6, CP §4, commit 1 |
 
 **AFE-3a, OR:2**
 
@@ -1087,12 +1087,12 @@ D37 records why the V2 decisions apply to both boards.
 **AFE-3b, OR:3**
 
 5. Round 3 could rework the copper at U401 pin 8 for LM_FBN and LM_C1N.
-6. Round 3 could plan the shared U502 and J501 lanes together for TAP3, TAP4, ADS_TAP and ADS_B, touching VREF, SNS_T0, CAL_EAST and SNS_B. Further changes required demonstrated necessity.
+6. Round 3 may rework the shared U502 and J501 lanes under a joint lane plan (OR:3) for TAP3, TAP4, ADS_TAP and ADS_B, touching VREF, SNS_T0, CAL_EAST and SNS_B. Further changes required demonstrated necessity.
 7. Local test-point silk changes could clear eight strict warnings.
 
 **Follow-up, OR:4–5**
 
-The owner closed four questions covering the 22 Ω pair per AWG rail,
+Closed (OR:4) were the 22 Ω pair per AWG rail,
 redrawing the illegal +5V_F hop on a fresh copy, AN-1 at 10 pF under
 D32(1) and the board-house basis for LR-10 clearance. The slot and BR512 awaited render review.
 
@@ -1117,9 +1117,10 @@ ground and width still needed approval before changing `afe.md`.
 | Status | decided |
 | Supersedes | — |
 | Owner's words | not recorded |
-| Why | The reversed header mapping put CH1 and CH2 on A6 and A7. The plain repair failed LR-5 and left I²C open. The north repair lengthened both scope lines by about 24% and split the reference block. |
+| Why | The reversed header mapping put CH1 and CH2 on A6 and A7. The plain mock failed LR-5 *(check)* and left I²C open. The north mock lengthened both scope lines by about 24% *(check)* and split the reference block. |
 | Need | Match the Due and firmware channel order |
-| Floor | Criterion 0 must pass |
+| Floor | not stated |
+| Gate | Criterion 0 must pass |
 | Margin | not stated |
 | Source | J:5–6, J:8–69, J:73–86 and A:81 |
 
@@ -1130,10 +1131,10 @@ A1, VREF and TAP5 through TAP1 in descending order. The header guard
 and table work in J sections 3 and 4 carried forward, with silk only on
 the tops of the overhang bands and strict LR-9 for SCL and SDA.
 
-The selection record below preserves J:48–69 verbatim. Its review path
+The selection record below preserves J:49–69 verbatim and demotes the heading at J:48 by one level. Its review path
 and reference to the result table belong to J.
 
-### Choosing between the two AFE-3 designs (owner, 2026-12-13)
+#### Choosing between the two AFE-3 designs (owner, 2026-12-13)
 
 Two agents design AFE-3 independently from the same requirements, each in its own
 directory (`v3` and `v3b`). The criteria are fixed before either result is compared,
@@ -1192,11 +1193,11 @@ before the owner reads the table.
 | Owner's words | "all recommended" |
 | Why | Both boards needed a common basis for the layout checks. LR-4 already allowed LR-1 hops under the ADC path. |
 | Need | Apply the same requirements to both boards |
-| Floor | 0.45 mm copper-to-edge and 0.15 mm designator advantage both ways |
+| Floor | not stated (check) for copper-to-edge. Designators require a 0.15 mm advantage both ways. |
 | Margin | not stated |
-| Source | OR:6 and RULES-CONSOLIDATION-PLAN.md §5 |
+| Source | OR:6 and CP §5. CP:23 and Q6b trace 0.45 mm to the spec team ruling of 2026-11-13 (`boards/v2_layout.py:99–102` and `kicad/gate3/notes.md` item 9). |
 
-- Q1 chose `docs/afe-rules.md` for common rules and a `RULES.md` for each board. A section 11.1 remains in the frozen AFE-1 and AFE-2 record.
+- Q1 chose `docs/afe-rules.md` for common rules and a `RULES.md` for each board. `afe.md` section 11.1 serves as the frozen AFE-1/AFE-2 record.
 - Q2a and Q2b included V2 in both boards' requirements, including D-V2-17.
 - Q3 applied J's strict LR-9 across both boards. SCL and SDA admit no bridge, crossing or via.
 - Q4 answered no. LR-2 leaves hops under A0 and A1 possible under LR-4 and D33.
@@ -1222,7 +1223,7 @@ before the owner reads the table.
 | Need | Test nominal geometry and every justified corner |
 | Floor | not stated |
 | Margin | not stated |
-| Source | OR:6 and HOP-VIA-MODEL-PLAN.md §6 |
+| Source | OR:6 and [hop model plan](afe-cleanup/records/HOP-VIA-MODEL-PLAN.md) §6 |
 
 1. Every hop must pass at nominal and at every justified corner.
 2. A merged group's span is its full extent.
@@ -1268,7 +1269,7 @@ before the owner reads the table.
 
 | Item | Decision | Reason or remaining evidence |
 |---|---|---|
-| Q-A | D19's 42 dB after calibration applies to both boards. V2:130's 44 dB is stale. | D19 retained 10 K between calibrations. Reaching 44 dB would have required about 5 K. |
+| Q-A | D19's 42 dB after calibration applies to both boards. The 44 dB figure at V2:130 and V2:173 is stale. | D19 retained 10 K between calibrations. Reaching 44 dB would have required about 5 K. |
 | Q-G | AW-8 follows V2:90 through reset and boot, within the AFE rails, about −2.02 to +3.41 V, replacing ±2.1 V. | A:193 used the earlier circuit's excursion. The rail figures are derived. |
 | Q-D | D15 decided the ADS1115 for both boards, closing D-V2-6. | The owner settled the part choice. OR leaves the evidence for the original conditions unspecified. |
 | C3 | AW-2 keeps V2:88's 1.5 mV per code. | D37 Q2a/b applies V2 to both boards. The derived 0.961 mV meets either proposed limit. |

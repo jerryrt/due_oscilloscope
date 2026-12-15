@@ -1,4 +1,6 @@
-# AFE documents: audit and cleanup plan (revision 4)
+# AFE documents: audit and cleanup plan (rev 5, owner-visible)
+
+Revision 5 moves source decision redirects to step 6 and limits the interim L5 exception to the decision IDs in `PENDING` (§4 and §5).
 
 Revision 4 follows the third and last review round. Step 0 is done: the merge is `6db52bbe` and the commit tier passed 873 tests. Step 1 may start: a read-only inventory, the draft ledger and the disposition table. Q9 is answered yes (§5, D39).
 
@@ -208,7 +210,7 @@ The reviewer checks that every clause line has a destination and that its meanin
 | L2 | Per-row cap and sentence count (decimals, units and `e.g.` are not boundaries); per-file caps and ratchet |
 | L3 | Decision fields: sets, and the full schema on new rows; owner's words may be `not recorded` |
 | L4 | No date, quote or owner name in requirement text |
-| L5 | Ledger: one definition per id among definition rows (redirects excluded); every id is in the ledger; prefixes ascend; the ledger only grows |
+| L5 | Ledger: one definition per id among definition rows (redirects excluded), subject only to the temporary `PENDING` exception below; every id is in the ledger; prefixes ascend; the ledger only grows |
 | L6 | Citations resolve; ranges expanded; the citing file's own table first. **Redirects are followed:** an `afe.md` row marked `moved to afe-rules.md#LR-n` must reach a live definition. A redirect whose target is missing fails, and has its own fixture |
 | L7 | Status and the log's `supersedes` field agree both ways; every `pending <D>` names an `open` D |
 | L8 | Relative links and anchors resolve. `hardware/sdr-design/reviews/` and `sdr-acceptance/**/reviews` are exempt as stored outputs |
@@ -219,12 +221,19 @@ The reviewer checks that every clause line has a destination and that its meanin
 
 **D-id scanning.** D ids are read only from the source, affects, status and supersedes cells, and from `D\d+` in the AFE docs. They are never read from BOMs, schematics or SDR docs, where D16, D39 and Due pins "D2-6" are designators or pins.
 
-**Staging (blocking before step 4).**
+**Staging (rev 5, owner-visible, blocking before step 4).**
+
+The decision IDs in `PENDING` start with D1–D33 and D-V2-1–18. Until
+step 6 redirects each source row, its ID has two definitions, one in
+A or V2 and one in the log. L5 allows only that pair for an explicitly
+listed ID. A pending file or section alone grants no L5 exception.
+`PENDING` may only shrink against the baseline.
 
 | stage | active checks | invariant |
 |---|---|---|
-| step 4 lands (ledger and log exist; A and V2 not yet migrated) | L5-L10 on every listed file; L1-L4 only on files not in `PENDING` | one definition per id at every commit. A move commit turns the source rows into redirects in the same commit, so V2 and the log never both define D-V2-n |
-| steps 6-9 | as above; `PENDING` shrinks | `PENDING` may only lose entries, checked against the baseline copy |
+| step 4 lands (ledger and log exist; A and V2 not yet migrated) | L5-L10 on every listed file; L1-L4 only on files not in `PENDING` | L5 permits only the listed source/log pairs above |
+| step 6 | as above | each source redirect and removal of its decision ID from `PENDING` land together. All 51 redirects are complete by the end of step 6 |
+| steps 7-9 | as above; `PENDING` shrinks | `PENDING` may only lose entries, checked against the baseline copy |
 | step 11 | everything | `PENDING` is empty |
 
 **SDR enforcement is deferred.** Step 4 lands before x1 accepts anything at step 5. Until x1 accepts, the SDR `LINT_SETS` entries are present but disabled, with one exception: L6's x1 check runs from step 4 on. That check guards the AFE side only, i.e. that x1's 21 ids and both anchors still resolve, so it constrains nothing x1 owns. The SDR entries are switched on by the commit that records x1's acceptance.
@@ -259,10 +268,10 @@ Every step is reviewed before it lands. Any substantive change made at the appro
 | 1 | Read-only inventory; draft ledger; trial fit of the caps | review | 0.5 d |
 | 1b | V2 disposition table (§2.3), both boards, with D-V2-2, D-V2-6 and the 42/44 dB question; open limits to the owner as yes/no | **blocks step 3** | 1 d |
 | 2 | **Q10 first.** Snapshots; repoint `RULE_DOC` (`pcbtools/boards/gate3_v1.py`, `gate3_v2.py`) and `make_package.py`; events | frozen suites byte-identical | 0.5-1 d |
-| 3 | Log: verbatim move plus fields (supersedes on D33, D18, D30); D34-D39; source rows become redirects | L-checks by hand (the lint lands next) | 1-1.5 d |
-| 4 | Ledger, lint, permanent fixtures, `PENDING` = all sections | every fixture fails alone; staging table holds | 1.5-2 d |
+| 3 | **rev 5, owner-visible**. Copy rows verbatim to the log with fields (supersedes on D33, D18, D30). Add D34-D39. Keep source definitions until step 6 redirects them under §4 staging | L-checks by hand (the lint lands next) | 1-1.5 d |
+| 4 | Ledger, lint, permanent fixtures, `PENDING` = all sections plus the 51 original decision IDs | every fixture fails alone; staging table holds | 1.5-2 d |
 | 5 | Send x1 the 21 rows' proposed text, the §2.4 locations, X6 and L6's anchors; **wait for acceptance** | x1's written yes | x1's time |
-| 6 | A by section group, folding V2 per §2.3, with a condition/obligation table per commit. 6b: V2 becomes the redirect file | L1-L10; reviewer | 3-5 d |
+| 6 | Redirect original D and D-V2 rows to the log and remove their IDs from `PENDING`. Migrate A by section group, folding V2 per §2.3, with a condition/obligation table per commit. 6b: V2 becomes the redirect file | L1-L10; reviewer | 3-5 d |
 | 7 | §4 to hardware.md | L8 | 0.5 d |
 | 8 | Q13 option A: `afe-rules.md` holds the LR rows, CP's split mapping becomes LR-15+, A gets LR redirects. Option B: the LR rows are cleaned in A, and `afe-rules.md` indexes them and adds LR-15+. Either way, the RULES.md files; **held until x1 accepts at step 5** | L5-L7 | 1.5-2 d |
 | 9 | P (J's rule and criteria), W, README, CLAUDE.md, writing.md | L8 | 1 d |
