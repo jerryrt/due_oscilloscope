@@ -25,7 +25,7 @@ RENDER_HINT = ('(in the PCB image: `kicad-cli pcb render --side top|bottom --qua
                '`--side top --rotate "-45,0,45" --perspective` for `v1-3d.png`, with `KICAD10_3DMODEL_DIR=/usr/share/kicad/3dmodels`; the image has no `magick` or SVG '
                'rasteriser, so there is no copper-only view).')
 DUE_ORIGIN = (50.0, 150.0)                                 # KiCad x = 50 + x, KiCad y = 150 - y: the Due-mm frame the document quotes
-RULE_DOC = 'docs/afe.md'
+RULE_DOC = AFE + 'frozen/afe.md'
 
 SECTION_SOURCES = (
     ('1 Renders', 'PNGs in `kicad/render` (`v1-top.png`, `v1-bottom.png`, `v1-3d.png`; not regenerated here; checked for existence and age against the board)'),

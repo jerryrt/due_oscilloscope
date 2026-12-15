@@ -1,5 +1,6 @@
 {
  "files": {
+  "docs/test_afe_docs.py": "commit",
   "open_models/test_ads1115_open.py": "commit",
   "open_models/test_bav99_open.py": "commit",
   "open_models/test_lm27762_open.py": "commit",

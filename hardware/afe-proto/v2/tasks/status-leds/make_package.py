@@ -41,8 +41,8 @@ FILES = [
     (REPO / "hardware/reference/arduino-due/models/assembly/Arduino-Due.step", "due/Arduino-Due.step"),
     (HERE / "package/sim/scope_v2.cir", "sim/scope_v2.cir"),
     (AFE / "docs/due-header-table.md", "docs/due-header-table.md"),
-    (REPO / "docs/afe.md", "docs/afe.md"),
-    (REPO / "docs/afe-v2.md", "docs/afe-v2.md"),
+    (AFE / "frozen/afe.md", "docs/afe.md"),
+    (AFE / "frozen/afe-v2.md", "docs/afe-v2.md"),
     (AFE / "v2/jlc-basic.csv", "jlc-basic.csv"),
     (REPO / "docs/datasheets/Atmel-SAM3X-SAM3A-Series-Datasheet.pdf", "datasheets/SAM3X8E.pdf"),
 ]

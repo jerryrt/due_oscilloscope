@@ -17,8 +17,63 @@
   {
    "path": "docs/afe.md",
    "tests": [
+    "docs/test_afe_docs.py",
     "pcbtools/test_gate3_pieces.py",
     "pcbtools/test_gate3_table.py"
+   ]
+  },
+  {
+   "path": "docs/afe-*.md",
+   "tests": [
+    "docs/test_afe_docs.py"
+   ]
+  },
+  {
+   "path": "docs/afe-ids.txt",
+   "tests": [
+    "docs/test_afe_docs.py"
+   ]
+  },
+  {
+   "path": "docs/sdr-*.md",
+   "tests": [
+    "docs/test_afe_docs.py"
+   ]
+  },
+  {
+   "path": "hardware/sdr-design/**",
+   "tests": [
+    "docs/test_afe_docs.py"
+   ]
+  },
+  {
+   "path": "hardware/sdr-acceptance/**",
+   "tests": [
+    "docs/test_afe_docs.py"
+   ]
+  },
+  {
+   "path": "hardware/afe-proto/v3*/RULES.md",
+   "tests": [
+    "docs/test_afe_docs.py"
+   ]
+  },
+  {
+   "path": "hardware/afe-proto/frozen/**",
+   "tests": [
+    "docs/test_afe_docs.py"
+   ]
+  },
+  {
+   "path": "hardware/afe-proto/pcbtools/boards/gate3_v*.py",
+   "tests": [
+    "docs/test_afe_docs.py"
+   ]
+  },
+  {
+   "path": "hardware/afe-proto/v2/tasks/status-leds/make_package.py",
+   "tests": [
+    "docs/test_afe_docs.py"
    ]
   },
   {

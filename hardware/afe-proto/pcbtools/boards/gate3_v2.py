@@ -20,7 +20,7 @@ RENDERS = (('top (F.Cu + silk)', 'afe-v2-integrated-F.Cu-silk.png'), ('bottom (B
 RENDER_LINK_PREFIX = '../integrated/render/'              # the renders as the document links them, relative to GATE3.md
 RENDER_HINT = '(`v2/layout/render.sh`; it needs `magick`, which x1\'s image lacks).'
 DUE_ORIGIN = (50.0, 150.0)                                # KiCad x = 50 + x, KiCad y = 150 - y: the Due-mm frame the document quotes
-RULE_DOC = 'docs/afe.md'                                  # the rule table (`| LR-n | text |` rows) and the cited D24 / MC-1 rows
+RULE_DOC = AFE + 'frozen/afe.md'                                  # the rule table (`| LR-n | text |` rows) and the cited D24 / MC-1 rows
 
 SECTION_SOURCES = (
     ('1 Renders', 'PNGs in `v2/layout/integrated/render` (not regenerated here; checked for existence and, by content hash, that they were made from this board)'),
