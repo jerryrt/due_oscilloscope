@@ -102,6 +102,48 @@
    "tests": [
     "pcbtools/test_tiers.py"
    ]
+  },
+  {
+   "path": "hardware/afe-proto/tests/docs/**",
+   "tests": [
+    "docs/test_afe_docs.py"
+   ]
+  },
+  {
+   "path": "hardware/afe-proto/docs/j602-correction-plan.md",
+   "tests": [
+    "docs/test_afe_docs.py"
+   ]
+  },
+  {
+   "path": "docs/design-workflow.md",
+   "tests": [
+    "docs/test_afe_docs.py"
+   ]
+  },
+  {
+   "path": "docs/hardware.md",
+   "tests": [
+    "docs/test_afe_docs.py"
+   ]
+  },
+  {
+   "path": "docs/writing.md",
+   "tests": [
+    "docs/test_afe_docs.py"
+   ]
+  },
+  {
+   "path": "README.md",
+   "tests": [
+    "docs/test_afe_docs.py"
+   ]
+  },
+  {
+   "path": "CLAUDE.md",
+   "tests": [
+    "docs/test_afe_docs.py"
+   ]
   }
  ]
 }

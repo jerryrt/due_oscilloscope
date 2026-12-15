@@ -1,0 +1,219 @@
+# AFE id ledger. Append only. Locations record the original sources at 6db52bbe.
+# A = docs/afe.md, V2 = docs/afe-v2.md. Decision status lives in docs/afe-decisions.md.
+# id | issuance | source or withdrawal | first issue | notes
+# Renumbering (corrects plan X8): 00d3dba9 (2026-11-10) renumbered sections, not ids. The one id
+# renumbering is d2e24b60 (2026-11-12) in V2: VT-19, VT-20, VT-21 -> VT-20, VT-21, VT-22, when A issued
+# VT-19 (Layout) in the same commit. See VT-19..VT-22 below.
+# exception: PW-6 L2,L4 until Q6
+SM-1 | withdrawn | removed by b178fe74 2026-11-10 | 260c57b3 2026-11-10 | withdrawn: real-time Bessel filter, proposed under D2; D2 decided no filter (row removed with b178fe74)
+SM-2 | withdrawn | removed by b178fe74 2026-11-10 | 260c57b3 2026-11-10 | withdrawn: real-time corner ~200/400 kHz, proposed under D2; D2 decided no filter
+SM-3 | issued | A:130 | 260c57b3 2026-11-10 | -
+SM-4 | withdrawn | removed by b178fe74 2026-11-10 | 260c57b3 2026-11-10 | withdrawn: capture mode selected by a Due-pin solid-state switch; removed in the commit recording the no-filter decisions (D2, D4)
+SM-5 | withdrawn | removed by 6522fd95 2026-11-11 | 260c57b3 2026-11-10 | withdrawn: level-separation limit (AFE adds <=10% to the level band); "drop SM-5 and restore the 1 Mohm input"
+SM-6 | issued | A:131 | 260c57b3 2026-11-10 | -
+SM-7 | issued | A:132 | 260c57b3 2026-11-10 | -
+SM-8 | issued | A:133 | 260c57b3 2026-11-10 | -
+SC-1 | issued | A:158 | fa7ba547 2026-11-03 | -
+SC-2 | issued | A:159 | fa7ba547 2026-11-03 | -
+SC-3 | issued | A:160 | fa7ba547 2026-11-03 | -
+SC-4 | issued | A:161 | fa7ba547 2026-11-03 | -
+SC-5 | issued | A:162 | fa7ba547 2026-11-03 | -
+SC-6 | issued | A:163 | fa7ba547 2026-11-03 | -
+SC-7 | issued | A:164 | fa7ba547 2026-11-03 | -
+SC-8 | issued | A:165 | fa7ba547 2026-11-03 | -
+SC-9 | issued | A:166 | fa7ba547 2026-11-03 | -
+SC-10 | issued | A:167 | fa7ba547 2026-11-03 | -
+SC-11 | issued | A:168 | 260c57b3 2026-11-10 | row kept as a record; requirement removed for every version by D18 (A:374)
+SC-12 | issued | A:169 | 1c98f4f6 2026-11-12 | -
+DF-1 | issued | A:176 | fa7ba547 2026-11-03 | -
+DF-2 | issued | A:177 | fa7ba547 2026-11-03 | -
+DF-3 | issued | A:178 | fa7ba547 2026-11-03 | -
+DF-4 | issued | A:179 | fa7ba547 2026-11-03 | -
+AW-1 | issued | A:186 | fa7ba547 2026-11-03 | -
+AW-2 | issued | A:187 | fa7ba547 2026-11-03 | -
+AW-3 | issued | A:188 | fa7ba547 2026-11-03 | -
+AW-4 | issued | A:189 | fa7ba547 2026-11-03 | -
+AW-5 | issued | A:190 | fa7ba547 2026-11-03 | -
+AW-6 | issued | A:191 | fa7ba547 2026-11-03 | -
+AW-7 | issued | A:192 | fa7ba547 2026-11-03 | -
+AW-8 | issued | A:193 | fa7ba547 2026-11-03 | -
+AW-9 | withdrawn | removed by b178fe74 2026-11-10 | 260c57b3 2026-11-10 | withdrawn: unfiltered DAC0 test path, proposed under D4; D4 decided not needed (AW-3 is unfiltered)
+PA-1 | issued | A:209 | 260c57b3 2026-11-10 | row amended for every version by D15: points to V2-8, V2 3.4 and V2 PA-9
+PA-2 | issued | A:210 | 260c57b3 2026-11-10 | -
+PA-3 | issued | A:211 | 260c57b3 2026-11-10 | row amended for every version by D15 (partly)
+PA-4 | issued | A:212 | 260c57b3 2026-11-10 | row amended for every version by D25: V2 PA-4 row is the requirement
+PA-5 | issued | A:213 | 260c57b3 2026-11-10 | -
+PA-6 | issued | A:214 | 260c57b3 2026-11-10 | -
+PA-7 | issued | A:215 | 260c57b3 2026-11-10 | -
+PA-8 | issued | A:216 | 176576a5 2026-11-10 | -
+PA-9 | issued | A:217 | 7f674b0b 2026-11-10 | row amended for every version by D15
+PR-1 | issued | A:235 | fa7ba547 2026-11-03 | -
+PR-2 | issued | A:236 | fa7ba547 2026-11-03 | -
+PR-3 | issued | A:237 | fa7ba547 2026-11-03 | -
+PR-4 | issued | A:238 | fa7ba547 2026-11-03 | -
+PW-1 | issued | A:239 | fa7ba547 2026-11-03 | -
+PW-2 | issued | A:240 | fa7ba547 2026-11-03 | -
+PW-3 | issued | A:241 | fa7ba547 2026-11-03 | -
+PW-4 | issued | A:242 | fa7ba547 2026-11-03 | -
+PW-5 | issued | A:243 | fa7ba547 2026-11-03 | -
+PW-6 | issued | A:244 | af74a7a8 2026-11-10 | -
+PW-7 | issued | A:245 | e1ae987f 2026-11-11 | -
+CA-1 | issued | A:246 | fa7ba547 2026-11-03 | -
+EN-1 | issued | A:247 | fa7ba547 2026-11-03 | -
+MC-1 | issued | A:254 | fa7ba547 2026-11-03 | -
+MC-2 | withdrawn | removed by 3b32a5d4 2026-11-10 | fa7ba547 2026-11-03 | withdrawn: proto-board constraint; first marked "Retired: it applied to a proto board", then the row removed
+MC-3 | issued | A:255 | fa7ba547 2026-11-03 | -
+MC-4 | issued | A:256 | fa7ba547 2026-11-03 | -
+MC-5 | issued | A:257 | fa7ba547 2026-11-03 | -
+MC-6 | issued | A:258 | fa7ba547 2026-11-03 | -
+MC-7 | issued | A:259 | fa7ba547 2026-11-03 | -
+MC-8 | issued | A:260 | fa7ba547 2026-11-03 | -
+MC-9 | issued | A:261 | fa7ba547 2026-11-03 | -
+MC-10 | issued | A:262 | fa7ba547 2026-11-03 | -
+MC-11 | issued | A:263 | 176576a5 2026-11-10 | -
+MC-12 | issued | A:264 | 7f56f532 2026-11-10 | -
+LR-1 | issued | A:276 | d2e24b60 2026-11-12 | -
+LR-2 | issued | A:277 | d2e24b60 2026-11-12 | -
+LR-3 | issued | A:278 | d2e24b60 2026-11-12 | -
+LR-4 | issued | A:279 | d2e24b60 2026-11-12 | -
+LR-5 | issued | A:280 | d2e24b60 2026-11-12 | -
+LR-6 | issued | A:281 | d2e24b60 2026-11-12 | -
+LR-7 | issued | A:282 | d2e24b60 2026-11-12 | -
+LR-8 | issued | A:283 | d2e24b60 2026-11-12 | -
+LR-9 | issued | A:284 | d2e24b60 2026-11-12 | -
+LR-10 | issued | A:285 | d2e24b60 2026-11-12 | LR-12 is the next number; it was never a row
+LR-11 | issued | A:286 | bf9fe7c4 2026-11-12 | issued bf9fe7c4 after LR-1..10 (d2e24b60); LR-12 was never a row (see below)
+LR-12 | issued (no row) | hardware/afe-proto/pcbtools/rules.py:187-193 (`lr12`, DECOUP_MAX); printed by gate3_v1/v2 tables (gate3_v2.py:39-41 says 'docs/afe.md has no LR-12 row') | checker id, first in pcbtools at 6ae33500 2026-11-13 (git log -S) | the checker id for LR-4's supply-pin decoupling sub-check; used with this one meaning throughout. Plan rev 4 seeds it as issued
+LR-13 | issued | A:287 | ff58ae42 2026-11-18 | -
+LR-14 | issued | A:288 | ff58ae42 2026-11-18 | -
+VT-1 | issued | A:306 | fa7ba547 2026-11-03 | -
+VT-2 | issued | A:307 | fa7ba547 2026-11-03 | -
+VT-3 | issued | A:308 | fa7ba547 2026-11-03 | -
+VT-4 | issued | A:309 | fa7ba547 2026-11-03 | -
+VT-5 | issued | A:310 | fa7ba547 2026-11-03 | -
+VT-6 | issued | A:311 | fa7ba547 2026-11-03 | -
+# VT-6 | (amendment row) | V2:163 | 82096d0b 2026-11-11 | V2 amends A's VT-6; not a definition (X14)
+VT-7 | issued | A:312 | fa7ba547 2026-11-03 | -
+VT-8 | issued | A:313 | fa7ba547 2026-11-03 | -
+VT-9 | withdrawn | removed by 00d3dba9 2026-11-10 | fa7ba547 2026-11-03 | withdrawn with Phase 2 (fully-differential amplifier assembly)
+VT-10 | issued | A:314 | fa7ba547 2026-11-03 | -
+# VT-10 | (amendment row) | V2:165 | 9f0a9eeb 2026-11-13 | V2 amends A's VT-10; not a definition (X14)
+VT-11 | issued | A:315 | fa7ba547 2026-11-03 | -
+VT-12 | issued | A:316 | fa7ba547 2026-11-03 | -
+# VT-12 | (amendment row) | V2:164 | 82096d0b 2026-11-11 | V2 amends A's VT-12; not a definition (X14)
+VT-13 | issued | A:317 | fa7ba547 2026-11-03 | -
+VT-14 | issued | A:318 | fa7ba547 2026-11-03 | -
+VT-15 | issued | A:319 | 260c57b3 2026-11-10 | -
+VT-16 | issued | A:320 | 260c57b3 2026-11-10 | -
+VT-17 | issued | A:321 | 260c57b3 2026-11-10 | -
+VT-18 | issued | A:322 | bccbb8fc 2026-11-11 | -
+VT-19 | issued | A:323 | V2 82096d0b 2026-11-11 (meaning 1); A d2e24b60 2026-11-12 (meaning 2) | MEANING CHANGED: in V2 from 82096d0b to d2e24b60 it was the shared-rail coupling test (now VT-20); since d2e24b60 it is A's Layout test. v2/parts.md:457 still cites the old meaning (X13)
+VT-20 | issued | V2:160 | 82096d0b 2026-11-11 | MEANING CHANGED: issued 82096d0b as the direct-sense-input test; since d2e24b60 the shared-rail coupling test (old VT-19). v2/parts.md:430,466 cite the old meaning (X13)
+VT-21 | issued | V2:161 | 82096d0b 2026-11-11 | MEANING CHANGED: issued 82096d0b as the calibration-jumper test (now VT-22); d2e24b60 made it the direct-sense-input test; 5352eea7 rewrote it as the jumper ratio measurement (D-V2-5)
+VT-22 | issued | V2:162 | d2e24b60 2026-11-12 | the calibration-jumper test (VT-21 before d2e24b60)
+VT-23 | issued | A:324 | 918d0f84 2026-11-12 | A issued VT-23 at 918d0f84, skipping VT-20..22, which V2 had issued; V2:166 is an amendment row on it
+# VT-23 | (amendment row) | V2:166 | 9f0a9eeb 2026-11-13 | V2 amends A's VT-23; not a definition (X14)
+AN-1 | issued | A:331 | fa7ba547 2026-11-03 | -
+AN-2 | issued | A:332 | fa7ba547 2026-11-03 | -
+AN-3 | issued | A:333 | fa7ba547 2026-11-03 | -
+AN-4 | issued | A:334 | fa7ba547 2026-11-03 | -
+AN-5 | issued | A:335 | 5effe632 2026-11-10 | -
+P2-1 | withdrawn | removed by 00d3dba9 2026-11-10 | fa7ba547 2026-11-03 | withdrawn with Phase 2
+P2-2 | withdrawn | removed by 00d3dba9 2026-11-10 | fa7ba547 2026-11-03 | withdrawn with Phase 2
+P2-3 | withdrawn | removed by 00d3dba9 2026-11-10 | fa7ba547 2026-11-03 | withdrawn with Phase 2
+P2-4 | withdrawn | removed by 00d3dba9 2026-11-10 | fa7ba547 2026-11-03 | withdrawn with Phase 2
+P2-5 | withdrawn | removed by 00d3dba9 2026-11-10 | fa7ba547 2026-11-03 | withdrawn with Phase 2
+P2-6 | withdrawn | removed by 00d3dba9 2026-11-10 | fa7ba547 2026-11-03 | withdrawn with Phase 2
+D1 | issued | A:357 | 260c57b3 2026-11-10 | superseded by D18, per its own text
+D2 | issued | A:358 | 260c57b3 2026-11-10 | -
+D3 | issued | A:359 | 260c57b3 2026-11-10 | -
+D4 | issued | A:360 | 260c57b3 2026-11-10 | -
+D5 | issued | A:361 | 260c57b3 2026-11-10 | -
+D6 | issued | A:362 | 260c57b3 2026-11-10 | -
+D7 | issued | A:363 | 260c57b3 2026-11-10 | -
+D8 | issued | A:364 | 260c57b3 2026-11-10 | -
+D9 | issued | A:365 | 260c57b3 2026-11-10 | -
+D10 | issued | A:366 | 176576a5 2026-11-10 | -
+D11 | issued | A:367 | 7f674b0b 2026-11-10 | -
+D12 | issued | A:368 | 909f095e 2026-11-12 | -
+D13 | issued | A:369 | 3f1a6062 2026-11-12 | -
+D14 | issued | A:370 | 3f1a6062 2026-11-12 | -
+D15 | issued | A:371 | 916e8bf1 2026-11-12 | -
+D16 | issued | A:372 | 1c98f4f6 2026-11-12 | -
+D17 | issued | A:373 | 2d7c8571 2026-11-12 | -
+D18 | issued | A:374 | d4fc6daa 2026-11-12 | -
+D19 | issued | A:375 | d4fc6daa 2026-11-12 | -
+D20 | issued | A:376 | 7d372119 2026-11-12 | -
+D21 | issued | A:377 | a5e9ef98 2026-11-12 | -
+D22 | issued | A:378 | a5e9ef98 2026-11-12 | -
+D23 | issued | A:379 | 2542a8a9 2026-11-12 | -
+D24 | issued | A:380 | 5972a88b 2026-11-12 | superseded in part by D33 (bridges no longer used), per its own text
+D25 | issued | A:381 | 7bc0ca31 2026-11-12 | -
+D26 | issued | A:382 | 482ecd83 2026-11-12 | -
+D27 | issued | A:383 | ca632e3c 2026-11-12 | -
+D28 | issued | A:384 | c3d83231 2026-11-13 | -
+D29 | issued | A:385 | 3de4452e 2026-11-13 | -
+D30 | issued | A:386 | 4b8c4bec 2026-11-14 | -
+D31 | issued | A:387 | 085129eb 2026-12-13 | -
+D32 | issued | A:388 | 0e820dbe 2026-12-13 | -
+D33 | issued | A:389 | 2f89aa89 2026-12-14 | committed at 2f89aa89, the plan audit commit
+V2-1 | issued | V2:17, V2:51 | 82096d0b 2026-11-11 | two rows in V2 (rule table and section 2), X14
+V2-2 | issued | V2:18, V2:52 | 82096d0b 2026-11-11 | two rows in V2 (rule table and section 2), X14
+V2-3 | issued | V2:19, V2:53 | 82096d0b 2026-11-11 | two rows in V2 (rule table and section 2), X14
+V2-4 | issued | V2:20, V2:54 | 82096d0b 2026-11-11 | two rows in V2 (rule table and section 2), X14
+V2-5 | issued | V2:21, V2:55 | 82096d0b 2026-11-11 | two rows in V2 (rule table and section 2), X14
+V2-6 | issued | V2:22 | 82096d0b 2026-11-11 | -
+V2-7 | issued | V2:23 | 82096d0b 2026-11-11 | -
+V2-8 | issued | V2:24, V2:56 | 82096d0b 2026-11-11 | two rows in V2 (rule table and section 2), X14
+V2-9 | issued | V2:25, V2:57 | 7a7575d9 2026-11-12 | two rows in V2 (rule table and section 2), X14
+D-V2-1 | issued | V2:172 | 82096d0b 2026-11-11 | Original recommendation. See D39 for disposition.
+D-V2-2 | issued | V2:173 | 82096d0b 2026-11-11 | Original recommendation. See D39 for disposition.
+D-V2-3 | issued | V2:174 | 82096d0b 2026-11-11 | Original recommendation. See D39 for disposition.
+D-V2-4 | issued | V2:175 | 82096d0b 2026-11-11 | Original recommendation. See D39 for disposition.
+D-V2-5 | issued | V2:176 | 82096d0b 2026-11-11 | -
+D-V2-6 | issued | V2:177 | 82096d0b 2026-11-11 | Original recommendation. See D39 for disposition.
+D-V2-7 | issued | V2:178 | 82096d0b 2026-11-11 | -
+D-V2-8 | issued | V2:179 | 5352eea7 2026-11-12 | -
+D-V2-9 | issued | V2:180 | 5352eea7 2026-11-12 | -
+D-V2-10 | issued | V2:181 | 5352eea7 2026-11-12 | -
+D-V2-11 | issued | V2:182 | 7a7575d9 2026-11-12 | -
+D-V2-12 | issued | V2:183 | 8c0b1055 2026-11-12 | -
+D-V2-13 | issued | V2:184 | 27a6ee0f 2026-11-12 | -
+D-V2-14 | issued | V2:185 | 2e337368 2026-11-12 | -
+D-V2-15 | issued | V2:186 | b0ae03f6 2026-11-12 | -
+D-V2-16 | issued | V2:187 | c3d83231 2026-11-13 | -
+D-V2-17 | issued | V2:188 | 9f0a9eeb 2026-11-13 | -
+D-V2-18 | issued | V2:189 | 3371a849 2026-11-13 | -
+D34 | issued | docs/afe-decisions.md:1064 | 67c30af2 2026-12-14 | AFE-3a/3b board rulings of 2026-12-14 (OR:1-5)
+D35 | issued | docs/afe-decisions.md:1110 | 67c30af2 2026-12-14 | AFE-1/AFE-2 failed; no PCB order until the plan is complete; criteria 0-4; CH1=A0, CH2=A1 (J:5-6, 8-69; A:81)
+D36 | issued | docs/afe-decisions.md:1164 | 67c30af2 2026-12-14 | no reconstruction filter on the AWG (2026-11-10), b178fe74, with D4
+D37 | issued | docs/afe-decisions.md:1184 | 67c30af2 2026-12-14 | consolidation Q1-Q7 (OR:6)
+D38 | issued | docs/afe-decisions.md:1212 | 67c30af2 2026-12-14 | hop model Q1-Q10 (OR:6)
+D39 | issued | docs/afe-decisions.md:1243 | 67c30af2 2026-12-14 | docs cleanup Q1-Q9 (OR:7-8)
+# LR-15.. | reserved family | plan 2.1, 8 | - | CP's split targets and new layout rules, in docs/afe-rules.md
+# LR3a-n | reserved family | plan 2.1, 8 | - | AFE-3a board rules in v3/RULES.md (file does not exist yet)
+# LR3b-n | reserved family | plan 2.1, 8 | - | AFE-3b board rules in v3b/RULES.md (file does not exist yet)
+# AW-10 | reserved (example) | plan 3 ('the next unused AW id') | - | the AW-3 split example; AW-9 is withdrawn and is not reused
+
+# SDR namespace (deferred, INVENTORY §2). These keys do not issue AFE ids.
+# SDR | RX-1
+# SDR | RX-3
+# SDR | RX-4
+# SDR | RX-5
+# SDR | RX-6
+# SDR | RX-7
+# SDR | RX-8
+# SDR | RX-9
+# SDR | RX-10
+# SDR | TX-1
+# SDR | TX-2
+# SDR | TX-3
+# SDR | TX-4
+# SDR | TX-5
+# SDR | TX-6
+# SDR | TX-7
+# SDR | TX-8
+# SDR | CO-1
+# SDR | CK-1
+# SDR | PR-1
+# SDR | LK-1

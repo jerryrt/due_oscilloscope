@@ -1,0 +1,160 @@
+"""Small independent document copies. No source file is changed or imported from a copy."""
+from doc_lint import (A, V2, RULES, LOG, SDR, IDS, PENDING, BINDINGS, FROZEN,
+                      EXCEPTION, GATES, PACKAGE, ROOT, Inputs, lint)
+
+TABLE = "| ID | Requirement | Source | Status |\n|---|---|---|---|\n"
+DECISION = """### D40
+
+| ID | Question | Decision | Affects |
+|---|---|---|---|
+| D40 | Why? | Retain. | MC-1 |
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-14 |
+| By | owner |
+| Kind | owner decision |
+| Status | decided |
+| Supersedes | — |
+| Owner's words | not recorded |
+| Why | Test |
+| Need | Test |
+| Floor | not stated |
+| Margin | not stated |
+| Source | MC-1 |
+"""
+BOARD = """| Board rules | these rows of [afe.md](afe.md) MC-1, MC-3 to MC-6, MC-9, MC-10, MC-12; PW-1, PW-2 where a rail is made, PW-4 to PW-6; LR-1, LR-2, LR-4, LR-9 to LR-11, LR-13, LR-14 |
+| Mounting | MC-1's standoff requirement |
+"""
+EXTRA = "| LR-15 | Keep apart. | D40 | live |\n"
+
+
+def sample(pins):
+    keys = sorted(BINDINGS, key=lambda k: (k.split("-")[0], int(k.split("-")[1])))
+    ledger = EXCEPTION + "\n"
+    for key in keys + ["LR-15", "D40"]:
+        ledger += key + " | issued | A | test | -\n"
+    text = TABLE
+    for key in keys:
+        body = {"PW-2": "A rail is made.", "MC-1": "No standoff.",
+                "PW-6": "Owner 2026-12-14 " + "x" * 401}.get(key, "Keep.")
+        status = "moved to afe-rules.md#LR-1" if key == "LR-1" else "live"
+        text += f"| {key} | {body} | D40 | {status} |\n"
+    docs = {A: text, V2: "# Old\n", LOG: DECISION, SDR: BOARD, IDS: ledger,
+            RULES: TABLE + "| LR-1 | Protect. | D40 | live |\n" + EXTRA,
+            PENDING: "file " + V2 + "\n"}
+    data = {p: s.encode() for p, s in docs.items()}
+    for path in [*GATES, PACKAGE, FROZEN + "SHA256SUMS", *(FROZEN + k for k in pins)]:
+        data[path] = (ROOT / path).read_bytes()
+    return Inputs(data, {A: "requirements", V2: "requirements", LOG: "log", RULES: "requirements"},
+                  {(p, "sample"): data[p] for p in (IDS, LOG, PENDING)}, {}, pins)
+
+
+# expected check, diagnostic fragment, file, original text (empty appends), replacement
+CASES = {
+    "header": (1, "header", RULES, "Requirement", "Requirements"),
+    "decision-id": (3, "invalid decision id", LOG, "### D40", "### D040"),
+    "bad-checker": (5, "unknown checker-only", IDS, "", "LR-16 | issued (no row) | A | test | -\n"),
+    "no-pending": (5, "missing or empty", PENDING, None, ""),
+    "v2-snapshot": (9, "snapshot hash", FROZEN + "afe-v2.md", "", "x"),
+    "cell-count": (1, "four nonempty", RULES, "Keep apart.", "Keep | apart."),
+    "empty": (1, "four nonempty", RULES, "Keep apart.", ""),
+    "stray-pipe": (1, "four nonempty", RULES, "Keep apart.", r"Keep \| apart."),
+    "id": (1, "invalid id", RULES, "LR-15", "LR-015"),
+    "status": (1, "invalid status", RULES, "apart. | D40 | live", "apart. | D40 | maybe"),
+    "chars": (2, "LR-15 exceeds", RULES, "Keep apart.", "x" * 401),
+    "sentences": (2, "LR-15 exceeds", RULES, "Keep apart.", "One. Two. Three. Four."),
+    "afe-size": (2, "60000 bytes", A, "", "x" * 60001),
+    "rules-size": (2, "25000 bytes", RULES, "", "x" * 25001),
+    "ratchet": (2, "file exceeds", V2, "", "longer"),
+    "question": (3, "decision cells", LOG, "Why?", ""),
+    "affects": (3, "decision cells", LOG, "Retain. | MC-1", "Retain. | "),
+    "kind": (3, "unknown Kind", LOG, "owner decision", "unknown"),
+    "by": (3, "unknown By", LOG, "By | owner", "By | someone"),
+    "date": (3, "invalid date", LOG, "2026-12-14", "2026-02-30"),
+    "words": (3, "expected quotation", LOG, "not recorded", "approved"),
+    "decision-status": (3, "invalid decision status", LOG, "decided", "maybe"),
+    "owner": (4, "LR-15 date", RULES, "Keep apart.", "Jerry says so."),
+    "quote": (4, "LR-15 date", RULES, "Keep apart.", '"Keep apart."'),
+    "dated": (4, "LR-15 date", RULES, "Keep apart.", "2026-12-14"),
+    "duplicate": (5, "unexpected definitions", RULES, "", EXTRA),
+    "unlisted": (5, "unlisted", RULES, "", EXTRA.replace("LR-15", "LR-16")),
+    "order": (5, "nonascending", IDS, "", "LR-8 | issued | A | test | -\n"),
+    "removed": (5, "append-only", IDS, EXCEPTION, ""),
+    "no-ledger": (5, "missing or empty", IDS, None, ""),
+    "reopen": (5, "PENDING grew", PENDING, "", "D40\n"),
+    "withdrawn": (5, "unexpected definitions", IDS, "LR-15 | issued", "LR-15 | withdrawn"),
+    "range": (6, "unresolved LR-3", RULES, "Keep apart.", "LR-2 to LR-4"),
+    "citation": (6, "unresolved D41", RULES, "Keep apart.", "D41"),
+    "redirect": (6, "broken redirect", A, "afe-rules.md#", "missing.md#"),
+    "redirect-id": (6, "broken redirect", A, "afe-rules.md#LR-1", "afe-rules.md#LR-3"),
+    "redirect-cycle": (6, "broken redirect", A, "afe-rules.md#", "afe.md#"),
+    "binding": (6, "21 Board rules", SDR, "MC-6", "MC-5"),
+    "anchor": (6, "Board rules anchor", SDR, "these rows", "those rows"),
+    "rail": (6, "PW-2 where", A, "rail is made", "rail"),
+    "mount": (6, "MC-1 standoff", A, "standoff", "hole"),
+    "rail-clause": (6, "PW-2 where", SDR, "where a rail is made", ""),
+    "mount-clause": (6, "MC-1 standoff", SDR, "standoff requirement", "exception"),
+    "pending": (7, "open decision", RULES, "apart. | D40 | live", "apart. | D40 | pending D40"),
+    "status-only": (7, "disagree", RULES, "apart. | D40 | live", "apart. | D40 | superseded in part by D40"),
+    "reverse-only": (7, "disagree", LOG, "Supersedes | —", "Supersedes | LR-15"),
+    "link": (8, "missing link", A, "", "[lost](missing.md)"),
+    "fragment": (8, "missing anchor", A, "", "[lost](afe-v2.md#missing)"),
+    "snapshot": (9, "snapshot hash", FROZEN + "afe.md", "", "x"),
+    "manifest": (9, "manifest differs", FROZEN + "SHA256SUMS", "", "bad\n"),
+    "gate1": (9, "RULE_DOC", GATES[0], "frozen/afe.md", "docs/afe.md"),
+    "gate2": (9, "RULE_DOC", GATES[1], "frozen/afe.md", "docs/afe.md"),
+    "package": (9, "package source", PACKAGE, "frozen/afe-v2.md", "docs/afe-v2.md"),
+    "log-byte": (10, "append-only", LOG, "Retain.", "Retain!"),
+    "log-field": (10, "append-only", LOG, "Need | Test", "Need | New"),
+    "no-log": (10, "missing or empty", LOG, None, ""),
+}
+for field in ("Date", "By", "Kind", "Status", "Supersedes", "Owner's words", "Why", "Need", "Floor", "Margin", "Source"):
+    CASES["missing-" + field] = (3, "malformed " + field, LOG, "| " + field + " |", "| Other |")
+
+
+def break_copy(case, pins):
+    check, message, path, old, new = CASES[case]
+    inputs = sample(pins)
+    if case == "ratchet":
+        inputs.data[PENDING] = b"file placeholder\n"
+        inputs.bases[PENDING, "sample"] = inputs.data[PENDING]
+        inputs.sizes[V2] = len(inputs.data[V2])
+    assert not lint(inputs)
+    if old is None:
+        del inputs.data[path]
+    elif old:
+        assert old.encode() in inputs.data[path]
+        inputs.data[path] = inputs.data[path].replace(old.encode(), new.encode(), 1)
+    else:
+        inputs.data[path] += new.encode()
+    errors = lint(inputs)
+    assert any(e.startswith(f"L{check} ") and message in e for e in errors), errors
+
+
+def migration(pins, case):
+    inputs = sample(pins)
+    data = inputs.data
+    data[IDS] = data[IDS].replace(b"D40 | issued", b"D1 | issued | A | test | -\nD40 | issued")
+    old = DECISION.replace("D40", "D1").replace("Question | Decision", "Decision | Recommendation")
+    data[LOG] += old.encode()
+    inputs.bases[IDS, "sample"] = data[IDS]
+    data[PENDING] += b"D1\n"
+    inputs.bases[PENDING, "sample"] = data[PENDING]
+    original = b"| D1 | Why? | Retain. | MC-1 |\n"
+    data[A] += original
+    assert not lint(inputs)
+    if case == "third-definition":
+        data[A] += original
+    elif case == "wrong-source":
+        data[A] = data[A].removesuffix(original)
+        data[V2] += original
+    else:
+        data[PENDING] = data[PENDING].removesuffix(b"D1\n")
+        if case != "removed-too-soon":
+            data[A] = data[A].removesuffix(original)
+        if case == "redirect":
+            data[A] += b"| D1 | See log | D1 | moved to afe-decisions.md#D1 |\n"
+            assert not lint(inputs)
+            return
+    assert any(e.startswith("L5 ") and "D1 unexpected definitions" in e for e in lint(inputs))
