@@ -18,6 +18,8 @@ HERE = AFE + "tests/docs/"
 A, V2, RULES = "docs/afe.md", "docs/afe-v2.md", "docs/afe-rules.md"
 LOG, IDS, PENDING = "docs/afe-decisions.md", "docs/afe-ids.txt", HERE + "PENDING"
 SDR, SLOG = "docs/sdr-requirements.md", "docs/sdr-decisions.md"
+SIDS, INTERFACE = "docs/sdr-ids.txt", "docs/sdr-interface.md"
+CAPS = {A: 60000, RULES: 25000, SDR: 11000, INTERFACE: 17000}
 GATES = [AFE + f"pcbtools/boards/gate3_v{i}.py" for i in (1, 2)]
 PACKAGE = AFE + "v2/tasks/status-leds/make_package.py"
 FROZEN = AFE + "frozen/"
@@ -28,17 +30,27 @@ LINT_SETS = {
     "docs/afe-plan.md": "process", AFE + "docs/j602-correction-plan.md": "process",
     "docs/design-workflow.md": "links", "docs/hardware.md": "links",
     "docs/writing.md": "links", "README.md": "links", "CLAUDE.md": "links",
-    SDR: "sdr-requirements", SLOG: "sdr-log", "docs/sdr-interface.md": "sdr-contract",
+    SDR: "sdr-requirements", SLOG: "sdr-log", INTERFACE: "sdr-contract",
     "hardware/sdr-design/**/*.md": "sdr-links", "hardware/sdr-acceptance/**/*.md": "sdr-links",
 }
 DEC = r"D(?:-V2-)?[1-9]\d*"
 PREFIX = r"(?:SM|SC|DF|AW|PA|PR|PW|CA|EN|MC|LR(?:3[ab])?|VT|AN|P2|V2)"
 ID = rf"(?:{DEC}|{PREFIX}-[1-9]\d*)"
-LOCAL = r"(?:RX|TX|CO|CK|PR|LK)-[1-9]\d*"
-STATUS = re.compile(
-    rf"live|pending {DEC}|superseded in part by {DEC}|superseded by {ID} \({DEC}\)"
-    rf"|moved to [^#\s]+#{ID}|withdrawn \((?:{DEC}|[0-9a-f]{{7,40}})\)"
-    rf"|umbrella: {ID}(?:, {ID})*")
+LOCAL = r"(?:SY|RX|TX|CO|CK|PR|LK)-[1-9]\d*"
+SD = r"SD-[1-9]\d*"
+SD_HEADER = ["ID", "Date", "By", "Kind", "Question", "Decision", "Reason",
+             "Owner's words", "Affects", "Supersedes", "Status"]
+
+
+def status_pattern(key, decision):
+    return re.compile(
+        rf"live|pending {decision}|superseded in part by {decision}|superseded by {key} \({decision}\)"
+        rf"|moved to [^#\s]+#{key}|withdrawn \((?:{decision}|[0-9a-f]{{7,40}})\)"
+        rf"|umbrella: {key}(?:, {key})*")
+
+
+STATUS = status_pattern(ID, DEC)
+SDR_STATUS = status_pattern(LOCAL, SD)
 BINDINGS = set("""MC-1 MC-3 MC-4 MC-5 MC-6 MC-9 MC-10 MC-12 PW-1 PW-2 PW-4 PW-5 PW-6
                   LR-1 LR-2 LR-4 LR-9 LR-10 LR-11 LR-13 LR-14""".split())
 HISTORIC = {f"D{i}" for i in range(1, 34)} | {f"D-V2-{i}" for i in range(1, 19)}
@@ -65,6 +77,11 @@ def load(pins, sdr=False):
                 kinds[path.relative_to(ROOT).as_posix()] = kind
     paths = set(kinds) | {IDS, LOG, A, V2, SDR, PENDING, PACKAGE, *GATES,
                           FROZEN + "SHA256SUMS", *(FROZEN + k for k in pins)}
+    if sdr:
+        # An absent required file would otherwise disappear from glob results.
+        for path in (SDR, SLOG, INTERFACE):
+            kinds[path] = LINT_SETS[path]
+        paths.update((SIDS, SLOG, INTERFACE))
     data = {p: (ROOT / p).read_bytes() for p in paths if (ROOT / p).is_file()}
     bases, sizes = {}, {}
     transitions = []
@@ -146,6 +163,7 @@ MONTH_DATE = re.compile(
 
 def requirements(path, text, pending, exempt, fail, summaries):
     header = []
+    valid_id, valid_status = (LOCAL, SDR_STATUS) if path == SDR else (ID, STATUS)
     for n, line in enumerate(text.splitlines(), 1):
         if not line.lstrip().startswith("|"):
             header = []
@@ -154,7 +172,7 @@ def requirements(path, text, pending, exempt, fail, summaries):
         if all(re.fullmatch(r":?-+:?", v) for v in c):
             continue
         labels = [v.lower() for v in c]
-        if labels[0] == "id" or (not re.fullmatch(ID, c[0]) and
+        if labels[0] == "id" or (not re.fullmatch(valid_id, c[0]) and
                                  labels[1:] == ["requirement", "source", "status"]):
             header = c
             if "file " + path not in pending and labels != ["id", "requirement", "source", "status"]:
@@ -168,7 +186,7 @@ def requirements(path, text, pending, exempt, fail, summaries):
         if path == V2 and "file " + V2 in pending and summaries[line]:
             summaries[line] -= 1
             continue
-        if not re.fullmatch(LOCAL if path == SDR else ID, key):
+        if not re.fullmatch(valid_id, key):
             fail(1, path, n, "invalid id " + key)
             continue
         legacy = key in pending and key in HISTORIC and not c[-1].startswith("moved to ")
@@ -183,13 +201,19 @@ def requirements(path, text, pending, exempt, fail, summaries):
             continue
         if len(c) != 4 or not all(c) or not line.endswith("|") or r"\|" in line:
             fail(1, path, n, key + " requires four nonempty cells without escaped pipes")
-        elif not STATUS.fullmatch(re.sub(LOCAL, "PR-1", status) if path == SDR else status):
+        elif not valid_status.fullmatch(status):
             fail(1, path, n, key + " invalid status " + status)
         if not (key == "PW-6" and exempt):
             if len(row.text) > 400 or sentences(row.text) > 3:
                 fail(2, path, n, key + " exceeds 400 characters or three sentences")
+            # SDR assigns approval duties to a role (SY-19..22). L4 still
+            # rejects personal names, past attribution, quotations and dates.
+            wording = row.text
+            if path == SDR:
+                wording = re.sub(r"\b(?:goes to the owner|the owner(?: decides|'s (?:word|approvals|decision)))\b",
+                                 "the approver", wording, flags=re.I)
             if MONTH_DATE.search(row.text) or re.search(
-                    r"""\b(?:\d{4}[-/]\d\d?[-/]\d\d?|owner|Jerry|Tian)\b|["“”‘]|(?<!\w)'[^']+'""", row.text, re.I):
+                    r"""\b(?:\d{4}[-/]\d\d?[-/]\d\d?|owner|Jerry|Tian)\b|["“”‘]|(?<!\w)'[^']+'""", wording, re.I):
                 fail(4, path, n, key + " date, quotation or owner in requirement")
         yield row
 
@@ -254,6 +278,64 @@ def decisions(path, text, fail):
         yield Row(path, n, key, body, status), values.get("Supersedes", "")
 
 
+def sdr_decisions(text, fail):
+    # The SDR log has one table. Column 10 names SD targets with optional
+    # parenthetical scope, e.g. "SD-5 (cost), SD-2 (TX-1)".
+    table = [(n, cells(line)) for n, line in outside_fences(text) if "|" in line]
+    if not table or table[0][1] != SD_HEADER:
+        fail(3, SLOG, table[0][0] if table else 1, "expected SDR decision header")
+        return
+    if (len(table) < 2 or table[1][0] != table[0][0] + 1 or len(table[1][1]) != len(SD_HEADER)
+            or not all(re.fullmatch(r":?-+:?", c) for c in table[1][1])):
+        fail(3, SLOG, table[0][0] + 1, "expected 11-column separator")
+        return
+    if len(table) == 2:
+        fail(3, SLOG, table[0][0], "empty SDR decision table")
+        return
+    seen = set()
+    last = 0
+    for position, (n, parts) in enumerate(table[2:], 2):
+        if n != table[0][0] + position:
+            fail(3, SLOG, n, "expected one continuous SDR decision table")
+            return
+        if len(parts) != len(SD_HEADER) or not all(parts):
+            fail(3, SLOG, n, "expected 11 decision cells with values")
+            continue
+        key = parts[0]
+        if not re.fullmatch(SD, key):
+            fail(3, SLOG, n, "invalid SDR decision id " + key)
+            continue
+        number = int(key[3:])
+        if key in seen:
+            fail(3, SLOG, n, "duplicate decision " + key)
+        elif number <= last:
+            fail(3, SLOG, n, "nonascending decision " + key)
+        seen.add(key)
+        last = number
+        yield Row(SLOG, n, key, parts[5], parts[10]), parts[9]
+
+
+def sdr_ledger(text, rows, fail):
+    # x1 owns the four-field ledger. The commented AFE inventory predates SY.
+    states = {}
+    for n, line in enumerate(text.splitlines(), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        parts = [part.strip() for part in line.split("|")]
+        key = parts[0]
+        if (len(parts) != 4 or not re.fullmatch(rf"{LOCAL}|{SD}", key)
+                or parts[1] not in ("issued", "withdrawn") or key in states):
+            fail(3 if key.startswith("SD-") else 5, SIDS, n, "invalid SDR ledger entry " + key)
+            continue
+        states[key] = parts[1]
+    found = Counter(row.key for row in rows
+                    if row.file == SLOG or not (row.redirect or row.status.startswith("withdrawn")))
+    for key in sorted(states.keys() | found.keys()):
+        if found[key] != int(states.get(key) == "issued"):
+            decision = key.startswith("SD-")
+            fail(3 if decision else 5, SLOG if decision else SDR, 1, "SDR ledger/definition mismatch " + key)
+
+
 # Match only ledger families, never arbitrary BOM/simulation labels.
 REF = re.compile(rf"(?<![\w-])(?P<p>{PREFIX}-|D-V2-|D)(?P<n>[1-9]\d*)\b"
                  r"(?P<tail>(?:(?:\s+to\s+|\.\.|[-–/])(?:(?P=p))?[1-9]\d*\b)*)")
@@ -291,23 +373,29 @@ def resolve(path, key, index, first=None):
         target, mark, key = row.status[9:].partition("#")
         if not mark:
             break
-        path = (Path(path).parent / target).as_posix() if "/" not in target else target
+        target = (Path(path).parent / target).as_posix() if "/" not in target else target
+        if (path in (SDR, SLOG)) != (target in (SDR, SLOG)):
+            return None  # AFE and SDR can both define PR-1.
+        path = target
     return None
 
 
 def binding(text, index, fail):
-    lines = [s for s in text.splitlines() if "these rows of [afe.md]" in s]
-    if len(lines) != 1 or not re.match(r"^\|\s*Board rules\s*\|", lines[0]):
+    anchor = "these rows of [afe.md]"
+    lines = [line for _, line in outside_fences(text) if anchor in line]
+    # Both the former Board rules table and SY-9 put the binding in cell two.
+    parts = cells(lines[0]) if len(lines) == 1 and lines[0].lstrip().startswith("|") else []
+    if len(parts) < 2 or anchor not in parts[1] or lines[0].count(anchor) != 1:
         fail(6, SDR, 1, "missing or ambiguous Board rules anchor")
         return
-    actual = {k for k, _ in references(lines[0], False)}
+    actual = {k for k, _ in references(parts[1], False)}
     if actual != BINDINGS:
         fail(6, SDR, 1, "21 Board rules differ: " + ", ".join(sorted(actual ^ BINDINGS)))
     for key in sorted(BINDINGS):
         row = resolve(A, key, index)
         if not row or row.status.startswith(("withdrawn", "superseded by")):
             fail(6, A, 1, "unresolved Board rules binding " + key)
-        elif key == "PW-2" and ("PW-2 where a rail is made" not in lines[0]
+        elif key == "PW-2" and ("PW-2 where a rail is made" not in parts[1]
                                 or not re.search(r"\brail\b[^.]*\bmade\b", row.text, re.I)):
             fail(6, row.file, row.n, "PW-2 where a rail is made")
         elif key == "MC-1" and ("MC-1's standoff requirement" not in text
@@ -347,11 +435,12 @@ def citations(path, text, states, index, fail, frozen_rows=()):
     for n, line in enumerate(text.splitlines(), 1):
         refs = references(citation_text(path, line, states), path != SDR)
         if path == SDR:
-            for local in re.findall(rf"\b{LOCAL}\b", line):
-                if (SDR, local) not in index and not local.startswith("PR-"):
+            for local in re.findall(rf"\b(?:{LOCAL}|{SD})\b", line):
+                target = SLOG if local.startswith("SD-") else SDR
+                if (target, local) not in index:
                     fail(6, path, n, "unresolved SDR id " + local)
         for key, interior in refs:
-            if path == SDR and (SDR, key) in index:
+            if path == SDR and re.fullmatch(LOCAL, key):
                 continue
             if states.get(key) == "issued (no row)" or (interior and states.get(key) == "withdrawn"):
                 continue
@@ -379,23 +468,24 @@ def relationships(rows, replaces, pending, fail, log=LOG):
     current = {row.key: row for row in rows if not row.redirect}
     # During coexistence only the log owns decision status.
     current.update((row.key, row) for row in rows if row.file == log)
+    decision_id = SD if log == SLOG else DEC
     forward, reverse = set(), set()
     for key, row in current.items():
         status = row.status
-        if status.startswith("pending D"):
+        if status.startswith("pending SD-" if log == SLOG else "pending D"):
             target = current.get(status.split()[1])
             if not target or target.file != log or not re.match(r"(open\b|pending \(open\b)", target.status):
                 fail(7, row.file, row.n, key + " must name an open decision")
         if "superseded" in status:
             tail = status.split("superseded", 1)[1].split(" (D39 Q-A)")[0]
-            if not re.fullmatch(DEC, key) and status.startswith("superseded by "):
+            if not re.fullmatch(decision_id, key) and status.startswith("superseded by "):
                 tail = tail.partition("(")[2]
-            for decision in re.findall(rf"\b{DEC}\b", tail):
+            for decision in re.findall(rf"\b{decision_id}\b", tail):
                 forward.add((key, decision))
     for decision, clause in replaces.items():
-        if clause == "—":
+        if clause == ("none" if log == SLOG else "—"):
             continue
-        pattern = ID if log == LOG else rf"(?:{LOCAL}|{DEC})"
+        pattern = ID if log == LOG else SD
         if log == LOG and decision in SUPERSEDES_EXCEPTIONS:
             phrase, target = SUPERSEDES_EXCEPTIONS[decision]
             clause = clause.replace(phrase, target)
@@ -565,6 +655,10 @@ def lint(inputs, files=None):
     for key in (A, V2, LOG, IDS, PENDING, SDR):
         if key not in data or (key != PENDING and not data[key]):
             fail(10 if key == LOG else 6 if key == SDR else 5, key, 1, "missing or empty input")
+    if SDR in kinds:
+        for path, check in ((SLOG, 3), (SIDS, 5), (INTERFACE, 2)):
+            if not data.get(path):
+                fail(check, path, 1, "missing or empty input")
     pending = set(data.get(PENDING, b"").decode().splitlines())
     if len(pending) != len(data.get(PENDING, b"").splitlines()):
         fail(5, PENDING, 1, "duplicate staging entry")
@@ -590,21 +684,21 @@ def lint(inputs, files=None):
         if not files or path in files:
             links(path, text, data, fail)
         if "file " + path not in pending and not kind.endswith("log"):
-            cap = {A: 60000, RULES: 25000}.get(path, inputs.sizes.get(path))
+            cap = CAPS.get(path, inputs.sizes.get(path))
             if cap is not None and len(data.get(path, b"")) > cap:
                 fail(2, path, 1, f"file exceeds {cap} bytes")
         if kind.endswith("requirements"):
             target = sdr_rows if path == SDR else rows
             target.extend(requirements(path, text, set() if path == SDR else pending,
                                        EXCEPTION in ledger_text.splitlines(), fail, summaries))
-        elif kind.endswith("log"):
+        elif kind == "log":
             for row, clause in decisions(path, text, fail):
-                if path == LOG:
-                    rows.append(row)
-                    replaces[row.key] = clause
-                else:
-                    sdr_rows.append(row)
-                    sdr_replaces[row.key] = clause
+                rows.append(row)
+                replaces[row.key] = clause
+        elif kind == "sdr-log":
+            for row, clause in sdr_decisions(text, fail):
+                sdr_rows.append(row)
+                sdr_replaces[row.key] = clause
         elif kind == "sdr-contract":
             for n, line in enumerate(text.splitlines(), 1):
                 if line.startswith("|") and any(len(c) > 400 for c in cells(line)):
@@ -618,11 +712,7 @@ def lint(inputs, files=None):
             fail(6, path, group[0].n, key + " ambiguous redirect")
 
     if SDR in kinds:
-        issued = Counter(re.findall(r"^# SDR \| (\S+)$", ledger_text, re.M))
-        found = Counter(r.key for r in sdr_rows if r.file == SDR and not r.redirect)
-        for key in sorted(issued.keys() | found.keys()):
-            if issued[key] != 1 or found[key] != 1:
-                fail(5, SDR, 1, "SDR ledger/definition mismatch " + key)
+        sdr_ledger(data.get(SIDS, b"").decode(), sdr_rows, fail)
         relationships(sdr_rows, sdr_replaces, set(), fail, SLOG)
     defs = defaultdict(list)
     for row in rows:

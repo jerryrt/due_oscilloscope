@@ -52,7 +52,7 @@ def test_afe_documents():
 
 if __name__ != "__main__":
     import pytest
-    from doc_cases import CASES, break_copy, historical_withdrawal, migration, review, withdrawal
+    from doc_cases import CASES, SDR_CASES, break_copy, historical_withdrawal, migration, review, withdrawal
 
     @pytest.fixture
     def isolated_cache(tmp_path, monkeypatch):
@@ -71,6 +71,44 @@ if __name__ != "__main__":
                                       "missing-redirect", "redirect"])
     def test_decision_migration(case, isolated_cache):
         migration(PINNED, case)
+
+    @pytest.fixture
+    def sdr_docs(isolated_cache):
+        from doc_cases import sdr_sample
+        return sdr_sample(PINNED)
+
+    @pytest.mark.parametrize("case", sorted(SDR_CASES))
+    def test_sdr_break(case, sdr_docs):
+        import doc_lint as dl
+        check, message, path, old, new = SDR_CASES[case]
+        data = sdr_docs.data
+        assert old.encode() in data[path]
+        data[path] = data[path].replace(old.encode(), new.encode(), 1)
+        errors = dl.lint(sdr_docs)
+        assert any(e.startswith(f"L{check} ") and message in e for e in errors), errors
+
+    @pytest.mark.parametrize("path,cap", [("docs/sdr-requirements.md", 11000),
+                                         ("docs/sdr-interface.md", 17000)])
+    def test_sdr_file_cap(path, cap, sdr_docs):
+        import doc_lint as dl
+        # A merge-base ratchet would reject the boundary or permit extra bytes.
+        sdr_docs.sizes[path] = cap + 100
+        sdr_docs.data[path] = sdr_docs.data[path].ljust(cap - 1) + b"x"
+        assert not dl.lint(sdr_docs)
+        sdr_docs.data[path] = sdr_docs.data[path][:-1] + "é".encode()
+        assert f"L2 {path}:1 file exceeds {cap} bytes" in dl.lint(sdr_docs)
+
+    @pytest.mark.parametrize("path", ["docs/sdr-ids.txt", "docs/sdr-decisions.md", "docs/sdr-interface.md"])
+    def test_sdr_missing_file(path, sdr_docs):
+        import doc_lint as dl
+        del sdr_docs.data[path]
+        assert any(f"{path}:1 missing or empty input" in e for e in dl.lint(sdr_docs))
+
+    def test_sdr_default_scope():
+        import doc_lint as dl
+        inputs = dl.load(PINNED)
+        assert not any(kind.startswith("sdr") for kind in inputs.kinds.values())
+        assert dl.SDR in inputs.data and dl.SIDS not in inputs.data
 
     def test_git_required(monkeypatch):
         import doc_lint
@@ -224,7 +262,7 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--files", nargs="+", help="select local checks (global checks always run)")
-    parser.add_argument("--sdr", action="store_true", help="preview deferred SDR checks")
+    parser.add_argument("--sdr", action="store_true", help="include SDR requirements, ledger, decisions, interface and links")
     args = parser.parse_args()
     paths = set()
     for name in args.files or ():

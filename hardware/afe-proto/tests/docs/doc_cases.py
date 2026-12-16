@@ -1,5 +1,5 @@
 """Small independent document copies. No source file is changed or imported from a copy."""
-from doc_lint import (A, V2, RULES, LOG, SDR, IDS, PENDING, BINDINGS, FROZEN,
+from doc_lint import (A, V2, RULES, LOG, SDR, SLOG, SIDS, INTERFACE, IDS, PENDING, BINDINGS, FROZEN,
                       EXCEPTION, GATES, PACKAGE, ROOT, Inputs, lint)
 
 TABLE = "| ID | Requirement | Source | Status |\n|---|---|---|---|\n"
@@ -358,3 +358,71 @@ def scratch_history(root, snapshots):
     (repo / "HEAD").write_text(commits[-1] + "\n")
     (repo / "refs/remotes/origin/main").write_text(commits[0] + "\n")
     return commits
+
+
+# Synthetic SDR inputs keep the default test tier independent of x1's live rows.
+SDR_TABLE = """| ID | Date | By | Kind | Question | Decision | Reason | Owner's words | Affects | Supersedes | Status |
+|---|---|---|---|---|---|---|---|---|---|---|
+| SD-1 | 2026-12-13 | owner | ruling | Why? | First | Test | not recorded | TX-1 | none | superseded in part by SD-10 |
+| SD-2 | 2026-12-13 | agent | question | Why? | Second | Test | not recorded | LK-1 | none | open |
+| SD-10 | 2026-12-14 | owner | ruling | Why? | Last | Test | not recorded | TX-1 | SD-1 (TX-1) | live |
+"""
+
+
+def sdr_sample(pins):
+    inputs = sample(pins)
+    inputs.kinds.update({SDR: "sdr-requirements", SLOG: "sdr-log", INTERFACE: "sdr-contract"})
+    keys = ["SY-9", "SY-10", "RX-1", "TX-1", "CO-1", "CK-1", "PR-1", "LK-1"]
+    board, mount = BOARD.splitlines()
+    text = TABLE + board.replace("Board rules", "SY-9").rstrip("|") + "| SD-1 | live |\n"
+    text += mount.replace("Mounting", "SY-10").rstrip("|") + "| SD-1 | live |\n"
+    text += "".join(f"| {key} | Keep. | SD-1 | live |\n" for key in keys[2:])
+    text += "| SY-19 | The owner decides. The question goes to the owner. | SD-1 | live |\n"
+    keys.append("SY-19")
+    text += "\n| Limits | Test |\n|---|---|\n| RX-1 | Check |\n"
+    inputs.data[SDR] = text.encode()
+    inputs.data[INTERFACE] = b"# Interface\n"
+    inputs.data[SLOG] = SDR_TABLE.encode()
+    inputs.data[SIDS] = ("".join(f"{key} | issued | 2026-12-13 | \n"
+                                 for key in keys + ["SD-1", "SD-2", "SD-10"])
+                         + "RX-2 | withdrawn | 2026-12-13 | removed\n").encode()
+    assert not lint(inputs), lint(inputs)
+    return inputs
+
+
+SDR_CASES = {
+    "anchor-missing": (6, "Board rules anchor", SDR, "these rows", "those rows"),
+    "anchor-duplicate": (6, "Board rules anchor", SDR, "Keep.", "these rows of [afe.md](afe.md)"),
+    "anchor-twice": (6, "Board rules anchor", SDR, "these rows", "these rows of [afe.md] and these rows"),
+    "standoff": (6, "MC-1 standoff", SDR, "standoff requirement", "exception"),
+    "binding": (6, "21 Board rules", SDR, "MC-6", "MC-5"),
+    "bad-status": (1, "invalid status pending D40", SDR, "SD-1 | live", "SD-1 | pending D40"),
+    "bad-id": (1, "invalid id SY-09", SDR, "SY-9", "SY-09"),
+    "afe-id": (1, "invalid id AW-1", SDR, "TX-1", "AW-1"),
+    "sdr-id": (1, "invalid id SY-1", RULES, "LR-15", "SY-1"),
+    "namespace": (6, "unresolved PR-1", RULES, "Protect.", "See PR-1."),
+    "redirect-namespace": (6, "broken redirect", A, "| LR-1 |",
+                           "| PR-1 | See. | D40 | moved to sdr-requirements.md#PR-1 |\n| LR-1 |"),
+    "unlisted": (5, "mismatch SY-9", SIDS, "SY-9 | issued", "SY-9 | withdrawn"),
+    "duplicate-ledger": (5, "invalid SDR ledger entry", SIDS, "RX-2", "RX-1"),
+    "header": (3, "expected SDR decision header", SLOG, "Owner's words", "Words"),
+    "header-missing": (3, "expected SDR decision header", SLOG, SDR_TABLE.splitlines(True)[0], ""),
+    "split-table": (3, "continuous SDR decision table", SLOG, "| SD-2 |", "\n| SD-2 |"),
+    "separator": (3, "11-column separator", SLOG, "|---|---|", "|---|"),
+    "short": (3, "11 decision cells", SLOG, "| First | Test |", "| First |"),
+    "long": (3, "11 decision cells", SLOG, "| First |", "| First | extra |"),
+    "decision-id": (3, "invalid SDR decision id", SLOG, "SD-2", "SD-02"),
+    "duplicate": (3, "duplicate decision SD-1", SLOG, "SD-2", "SD-1"),
+    "order": (3, "nonascending decision", SLOG, SDR_TABLE,
+              "".join(SDR_TABLE.splitlines(True)[:3] + SDR_TABLE.splitlines(True)[3:][::-1])),
+    "ledger-extra": (3, "mismatch SD-3", SIDS, "SD-2", "SD-3 | issued | 2026-12-13 | extra\nSD-2"),
+    "ledger-duplicate": (3, "invalid SDR ledger entry", SIDS, "SD-2", "SD-1"),
+    "ledger-missing": (3, "mismatch SD-2", SIDS, "SD-2 | issued", "SD-2 | withdrawn"),
+    "reverse": (7, "disagree", SLOG, "SD-1 (TX-1)", "none"),
+    "source": (6, "unresolved SDR id SD-99", SDR, "SD-1", "SD-99"),
+    "role-name": (4, "owner in requirement", SDR, "Keep.", "The owner decides with Jerry."),
+    "role-quote": (4, "quotation", SDR, "Keep.", 'The owner decides "yes".'),
+    "role-afe": (4, "owner in requirement", RULES, "Protect.", "The owner decides."),
+    "role-date": (4, "date", SDR, "Keep.", "The owner decides on 2026-12-14."),
+    "attribution": (4, "owner in requirement", SDR, "Keep.", "The owner decided this."),
+}

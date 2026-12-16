@@ -1,35 +1,49 @@
 # Step 4 review | AFE ID ledger and document lint
 
-Step 4 began at `2586b4b5` on `afe-j602-correction`. This round addresses
-both round-3 reviews of `9026350f`. The default
-lint and the x1 command below both exited 0 without findings. No requirements,
-decision rows, frozen files, design inputs or SDR files changed.
+Step 4 began at `2586b4b5` on `afe-j602-correction`. After the round-3
+fixes and merge `8b38ff44`, the lint follows [x1’s request](records/X1-LINT-REQUEST-2026-12-16.md).
+Both the default lint and the command below exited 0. The SDR documents,
+AFE requirements, decisions and frozen inputs are unchanged by this lint update.
 
 ## Command for x1
 
 Run from the repository root with Git history and the local `origin/main` ref available.
 
 ```sh
-python3 hardware/afe-proto/tests/docs/test_afe_docs.py --files docs/sdr-requirements.md docs/afe.md docs/afe-v2.md docs/afe-decisions.md
+python3 hardware/afe-proto/tests/docs/test_afe_docs.py --sdr
 ```
 
-Omit `--files` to check all configured files. Selection scopes L1–L4 and L8.
-Global checks always read the dependencies, including the Board rules row.
-Each finding occupies one line and makes the command exit nonzero.
+`--sdr` includes SDR requirements, decisions, ledger, interface and links
+alongside the AFE checks. Omit the flag for the default AFE run. Only the
+AFE binding check reads SDR requirements by default. SDR enforcement remains
+opt-in. Use the full command above for acceptance. Optional `--files` limits
+L1–L4 and L8 to selected paths. Each finding makes the command exit nonzero.
 
 The 21 bindings are MC-1, MC-3, MC-4, MC-5, MC-6, MC-9, MC-10, MC-12,
 PW-1, PW-2, PW-4, PW-5, PW-6, LR-1, LR-2, LR-4, LR-9, LR-10, LR-11,
-LR-13 and LR-14. L6 finds “these rows of [afe.md]” by text. It checks
-“PW-2 where a rail is made” and “MC-1's standoff requirement” against
-the resolved AFE text. MC-1 says “no standoff”. The text anchor passes.
-The meaning of the exception remains open for x1 at step 5 (X6).
+LR-13 and LR-14. L6 locates the unique “these rows of [afe.md]” text
+in SY-9 or the former Board rules row. It checks “PW-2 where a rail is made”
+and “MC-1's standoff requirement” against the resolved AFE text.
+MC-1 already says “no standoff” here. After this branch reaches main,
+x1 will delete the redundant SY-10 exception. Drop its L6 anchor check
+and update the associated fixtures in that same step (X6).
 
-Only the optional `--sdr` preview enables the other SDR checks. On this
-checkout it exited 1 with 22 L1 findings (the two-column header and 21 rows),
-one L2 finding at `docs/sdr-interface.md` line 188 and eight L8 findings in
-`hardware/sdr-design/b/architecture.md`. Those links use paths that fail
-relative to the citing file. The preview leaves the acceptance decision with
-x1. No SDR exception or acceptance is assumed.
+### Opt-in SDR checks
+
+- L1 reads SY, RX, TX, CO, CK, PR and LK in SDR requirement tables.
+  Bench-test rows remain references. L2 caps the requirements at 11,000
+  bytes and the interface at 17,000 bytes, following PLAN’s decimal units.
+- L3 reads the one 11-column SDR decision table, checks its header,
+  row widths and strictly ascending unique SD IDs, and compares them
+  with the issued entries in [x1’s ledger](../sdr-ids.txt). L5 compares
+  requirement IDs with the same ledger. RX-2 is withdrawn.
+- L4 originally flagged SY-19 through SY-22. They assign approvals and
+  escalation to the owner as a role. The SDR check allows that wording
+  while retaining checks for personal names, historical attribution,
+  quotations and dates. The AFE wording check is unchanged.
+- L6 resolves SDR decision citations locally. L7 pairs SD supersessions
+  with their reverse statuses. In SD-15, TX-1 describes the scope of
+  the change to SD-2. L8 checks relative links and anchors as before.
 
 ## Ledger and staging
 
@@ -38,8 +52,9 @@ historical source locations. Its 181 AFE IDs comprise 167 with definitions,
 LR-12 (checker only) and 13 withdrawals. The 13 are SM-1, SM-2, SM-4, SM-5,
 AW-9, MC-2, VT-9 and P2-1 through P2-6. D34 through D39 were issued in
 `67c30af2`. The reserved families and AW-10 example remain comments.
-The deferred SDR namespace lists the 21 local definitions from INVENTORY §2
-separately, so its PR-1 cannot satisfy an AFE reference. X18's gates, tiers,
+The 21 SDR comments in the AFE ledger record the earlier inventory.
+The separate SDR ledger now has 45 issued requirements and 27 decisions.
+SDR PR-1 cannot satisfy an AFE reference or redirect. X18's gates, tiers,
 board names, approval labels and simulation labels remain outside the ledger.
 
 [The staging list](../../hardware/afe-proto/tests/docs/PENDING) contains
@@ -78,8 +93,10 @@ changes the cutoff for historical log citations.
 
 ## Review fixes and permanent tests
 
-The container document event passed **142 tests**. The table counts
-84 parameterized single mutations. Other tests cover migration, real inputs,
+The container document event passed **180 tests**. The 38 added tests
+use synthetic SDR rows for deliberate breaks, check both byte boundaries,
+exercise missing inputs and verify default scope. The table below counts
+the original 84 parameterized single mutations. Other tests cover migration, real inputs,
 history, withdrawals, stray decisions and review reproductions.
 
 - L5 compares each of the 51 pending decision rows in both the source and
@@ -168,7 +185,7 @@ docker/pcb/run.sh -m 3G -t 600 -c 2 bash "$t/run_tier.sh" event \
 docker/pcb/run.sh -m 3G -t 600 -c 2 bash "$t/run_tier.sh" commit
 ```
 
-The document event exited 0 with 142 passes.
+The document event exited 0 with 180 passes.
 At `a627ddba`, the full commit tier exited 0 in 56 s against its 100 s budget. Pytest
 reported 965 passed, 170 skipped, 347 deselected, nine expected failures
 and one Pillow deprecation warning.
