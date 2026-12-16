@@ -15,3 +15,7 @@ Later on 2026-12-14 (reply "Yes") to "Do you authorize step 2 (Q10): editing gat
 - C5: yes, keep afe.md DF-2 figures (+-5/+-10 V, 4/7.5 mV per code) live; V2's +-3.4/+-6.9 V stale; recomputation on the final divider owed as a *(check)*.
 - Closed by author, both reviewers "confirmation only": Q-B, Q-C(a), Q-C(b), Q-E, Q-F (D15 A:371 names D-V2-2/D-V2-3). Q-B/C(a)/C(b) -> D-V2-2, D-V2-3 decided by D15+D19, status live not pending. Q-E: D-V2-4 open "not needed". Q-F: D-V2-1 pending, MC-12 live.
 - Closures C1,C2,C4,C6,C7,C8 agreed by both reviewers (cite OR Q2a/b for delegated D-V2 decisions). Reviewer notes: PR-4 reference points and SC-7 fit-share warm-up criteria stay unresolved; PA-3/VT-18 "third of fit share" stale.
+
+## 2026-12-17 (AskUserQuestion)
+- Push of afe-j602-correction (merge of main, SDR lint fixes, --sdr test, step 6 plan): yes.
+- Warm-up (PA-3, VT-18): yes, keep one third of 0.1% (about 0.0333%) as an independent numeric limit; not one third of 0.120%.
