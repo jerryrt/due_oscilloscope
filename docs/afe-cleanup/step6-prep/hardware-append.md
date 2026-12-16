@@ -1,28 +1,21 @@
 ## AFE measurement baseline
 
-Capture mode limits are in [AFE requirements](afe-draft.md).
-
-The Due is the fixed part of this design, and it has been characterised to its
-limits. This section is its baseline: facts the requirements below rest on,
-each with its source. A figure with no record behind it says so. See AN-6 for the three boards.
+See [AFE requirements](afe-draft.md) AN-6 for per-board data, SC-13 for pin allocation and PA-8/9 for tap reads.
 
 ### 4.1 The board
 
+See ADC, Operating point and Channel numbering for resolution, clock limits, channel rates and pin identities. At 90 MHz the two channels total 1,046,510 sps. Use the DAC section’s scope measurements for absolute endpoints and its datasheet note for the unspecified drive impedance.
+
 | Item | Value |
 |---|---|
-| Board | Arduino Due (V03 reference), unmodified. JP101 open, JR1/BR1 untouched |
-| AREF | In this document AREF means the converters' reference, the SAM3X's ADVREF. On a stock Due it is the board's 3.3 V rail through JR1 and the bead L3, about 3.27 V on the measured board; the AREF header pin is not connected to it (PA-7, [the Due reference network](../../../hardware/reference/arduino-due/v03/README.md)). The 3.3 V sensing point is POWER0 pin 4. See PW-1 and AN-6. |
-| ADC | 12-bit. 22.5 MHz clock on the 90 MHz build, 19.5 MHz on the in-spec 78 MHz build |
+| Board | V03 unmodified, JP101 open and JR1/BR1 untouched |
+| AREF | ADVREF comes from 3.3 V through JR1 and bead L3. Sense at POWER0 pin 4, separate from the disconnected stock AREF header ([network](../../../hardware/reference/arduino-due/v03/README.md)). |
 | ADC noise | **0.8 codes rms on a held code, DAC0 to A0 on the same board, no scope probes** (about 0.64 mV, 10.5 effective bits): `montreal5` 0.79 to 0.81 (`docs/dac-open-ended-montreal5.md`) and `linux-x1` 0.81 to 0.85 on A0 and 0.87 to 0.88 on A1 (`records/diag-held-noise-samebd-linux-x1.json`, 2026-11-10); a rail-tied divider into A2 read 0.68 to 0.77 (`docs/awg.md`). The spectrum is thermal and white-like, with no 1 kHz or 8 kHz comb; the only lines are fractions of the ADC clock (fs/3, fs/4, fs/6). The same channel read 1.2 to 1.4 with scope probes attached (`montreal5`), and **2.3 to 2.5 when the signal crossed a wire between two Dues** joined by a short ground jumper (`linux-x1`), the extra spread in every frequency band. |
-| One channel | 1,022,727 sps (90 MHz build), 886,363 sps (78 MHz build) |
-| Two channels | 1,046,510 sps in total, 523,255 per channel (90 MHz build); 453,488 per channel (78 MHz build) |
-| DAC | 12-bit. Drive strength not specified: the datasheet gives no output impedance. Output 0.578 to 2.771 V with a scope on the pin (`docs/hardware.md`); theory is 1/6 to 5/6 of AREF, a span of 2.13 V at AREF 3.20 V. Window centre about 1.67 V against a mid-AREF of 1.635 V |
-| DAC noise | Held-code noise through the DAC (0.8 to 0.85 codes, row above) is close to the ADC alone (0.68 to 0.77), so the DAC adds at most about 0.5 codes in quadrature at a held code. That comparison is between sessions and is not a controlled A/B. The DAC's own noise over DC to 1 MHz is still measured with an external instrument (VT-3) |
-| DAC0 through a reset | Measured on `montreal5` (`records/dac0-reset-montreal5.json`, three runs, the first dropped): from a held 1.67 V, DAC0 jumps to about 3.3 V at a full internal reset, falls roughly linearly to about 0 V over about 1.4 s, and then sits at −0.1 to 0.2 V for at least 3.5 s after the firmware has booted, below the DAC's 0.578 V window. So the pin reaches both rails during reset and boot. Its drive strength in each state is not measured, and a reflash has not been measured |
-| ADC pins | See SC-13 for the allocation and PA-8 and PA-9 for tap reads. |
-| Differential ADC mode | A0 and A1 form one pair (AD7 and AD6). Each pin stays between 0 V and AREF. PGA gain 1 gives full scale ±AREF/2, gain 0.5 gives ±AREF. Table 44-5 lists AD6–AD7, suggesting A1 is positive *(check)*. See DF-1. |
+| DAC | At AREF 3.20 V the theoretical window spans 2.13 V. The measured centre is about 1.67 V against mid-AREF 1.635 V. |
+| DAC noise | Held-code noise through the DAC (0.8 to 0.85 codes, ADC noise row) is close to the ADC alone (0.68 to 0.77), so the DAC adds at most about 0.5 codes in quadrature at a held code. That comparison is between sessions and is not a controlled A/B. See VT-3 for the external noise test |
+| DAC0 through a reset | Measured on `montreal5` (`records/dac0-reset-montreal5.json`, three runs, the first dropped): from a held 1.67 V, DAC0 jumps to about 3.3 V at a full internal reset, falls roughly linearly to about 0 V over about 1.4 s, and then sits at −0.1 to 0.2 V for at least 3.5 s after the firmware has booted, below the DAC window. The pin reaches both rails during reset and boot. Its drive strength in each state is not measured, and a reflash has not been measured |
+| Differential ADC mode | A0 and A1 form a pair. Each stays within 0 V to AREF. PGA gain 1 gives full scale ±AREF/2 and gain 0.5 gives ±AREF. Table 44-5 lists AD6–AD7, suggesting A1 is positive *(check)*. See DF-1. |
 | Power available | Due 5V and 3.3 V pins only. A0, A1 and the DAC pins are 3.3 V pins |
-| Client data | See AN-6 for the per-board inputs and client deliverables. |
 
 ### 4.2 What equivalent-time capture measured on the Due's own loop
 
@@ -43,9 +36,6 @@ figure's record are in [ets-pam.md](../../ets-pam.md) and [ets-mode.md](../../et
 
 ### 4.3 What is not known
 
-One list, and the only one: these are the Due's gaps that no document can close
-by deciding. Each says how it is closed.
-
 | Gap | Closed by |
 |---|---|
 | Why a board-to-board wire adds noise: the wire, the ground, or the other board's DAC | Not needed by the AFE, whose inputs are its own connectors (MC-10); the band through the AFE is VT-15 |
@@ -53,4 +43,4 @@ by deciding. Each says how it is closed.
 | Noise on the Due's own 3.3 V, AREF and 5 V rails. **No measurement of it exists**; PW-2 and PW-4 are limits derived through PSRR, not set against a measured rail | VT-8 with the AFE disconnected first, then connected |
 | ADC input capacitance and resistance, DAC output impedance, noise on AREF | The SAM3X datasheet |
 | The Due's own supply current in idle, capture, loop and playback | Budgeted from the datasheet with headroom (D7, 300 mA); not measured. An inline USB meter reading would replace it |
-| Channel memory and crosstalk at 90 MHz | SC-9's test (VT-10); `docs/hardware.md` lists it as unmeasured |
+| Channel memory and crosstalk at 90 MHz | VT-10 under SC-9 |

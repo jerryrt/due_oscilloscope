@@ -1,12 +1,12 @@
 # AFE requirements
 
-> Review draft · AFE-3a and AFE-3b · No release or order authority. The documentation pause and J602 hold remain in force (D35, D39).
+> Review draft · AFE-3a and AFE-3b · No release or order authority. Documentation continues during the design pause and J602 order hold (D35, D39). AFE-1 and AFE-2 remain frozen.
 
 The Due supplies the 12-bit ADC and DAC. Its shield adds two protected, DC-coupled scope inputs, bipolar output from DAC0, and a precision calibration channel. These requirements govern design, simulation, build and verification.
 
 ## 1. How this document set is organised
 
-The **client** is the project owner. The contractor designs and documents the shield. The [build plan](../../afe-plan.md) and tests refer to IDs. The [log](../../afe-decisions.md) records decisions, and the [common rules](rules-draft.md) govern layout. The [V2 index](v2-draft.md) points here for the folded requirements.
+The **client** is the project owner. The contractor designs and documents the shield. Each requirement is stated once in its canonical row. The [build plan](../../afe-plan.md) and tests cite its ID without restating the requirement. The [log](../../afe-decisions.md) records decisions, and the [common rules](rules-draft.md) govern layout. The [V2 index](v2-draft.md) points here for the folded requirements.
 
 Read [related work](../../related-work.md) before hardware work. Draw each contractor package from the current requirements. See the [PCB project](../../../hardware/afe-proto/README.md), [Due V03 reference](../../../hardware/reference/arduino-due/v03/README.md) and [measurement record](../../hardware.md). A figure marked *(check)* still needs verification.
 
@@ -36,7 +36,7 @@ Read an umbrella with every listed part. A pending amendment has no effect until
 
 | id | requirement | source | status |
 |---|---|---|---|
-| MC-13 | Phase 1 provides two single-ended scope channels, host-selected differential mode and one AWG output. Include Phase 3a (reference, bare test pad and AREF route) and 3b (precision ADC) in the same PCB design from version 1. Build in rounds using unfitted footprints where applicable. | D5, MC-11 | live |
+| MC-13 | Build Phase 1 (two single-ended scope channels, host-selected differential mode and one AWG output) and Phase 3a and 3b (reference, bare test pad, AREF route and precision ADC) into the same PCB design for each of AFE-3a and AFE-3b. Build in rounds using unfitted footprints where applicable. | D5, MC-11 | live |
 | MC-14 | The contractor chooses topology, values and parts within these constraints. Replace derived arithmetic estimates with the design’s own figures and identify assumptions. Refer disagreements to the client and keep the published requirement in force until a decision. | A:48–59, V:26–30, D37 | live |
 
 ## 4. The Due as measured
@@ -46,7 +46,7 @@ The [board data, loop measurements and unresolved questions](hardware-append.md#
 | id | requirement | source | status |
 |---|---|---|---|
 | SC-13 | In every mode use A0 for CH1 and A1 for CH2 (J602 pins 1 and 2), VREF on pin 3 and TAP5 through TAP1 on pins 4 through 8. Reserve A2 through A9 for the ladder and use no other ADC inputs, leaving A10 and A11 free. Read taps for calibration, PA-8 tracking and PA-9 checks only, subject to PA-16. | D35, A:81, V:108 | live |
-| AN-6 | The client supplies AREF and DAC-window measurements for each of the three Dues, firmware, host software, differential-mode selection and ADC acquisition settings. Use the unmodified V03 board, JP101 open, JR1 and BR1 untouched. | A:65–84, PW-5 | live |
+| AN-6 | The client supplies every per-board value, including AREF and DAC-window measurements for each of the three Dues, plus firmware, host software, differential-mode selection and ADC acquisition settings. Use the unmodified V03 board with JP101 open and JR1 and BR1 untouched. | A:65–84, PW-5 | live |
 
 ## 5. Capture modes
 
@@ -91,7 +91,7 @@ The following estimates use the 8.6 to 11.4 code band measured on one board with
 | SC-10 | Source impedance at the ADC pin at most 5 kΩ, so the ADC settles to within 0.5 LSB inside its configured acquisition window and not the sample interval. The basis is the datasheet's 12-bit track time of 0.054 ns per ohm plus 205 ns *(check)* and 15 ADC clocks at 22.5 MHz (667 ns), which gives about 8.6 kΩ before margin | A:167 | live |
 | SC-11 | Second single-ended range removed in every version. | D18 | withdrawn (D18) |
 | SC-12 | Pass a full-scale sine without slew distortion through at least 5 MHz. Show this from the amplifier slew rate at the required output swing and measure it in VT-1. | D16 | live |
-| SC-18 | Centre each channel at 0 V input from REF3030E through its input resistors without a buffer or a divider off +3.3 V. Show that the reference can sink the current with an input clamped past +4 V *(check)* and still meet SC-7 while the precision ADC reads it under signal load. | D-V2-10, V:78 | live |
+| SC-18 | Centre each channel nominally at 0 V input from REF3030E through its input resistors, without a buffer or divider off +3.3 V. Exact centring is unnecessary within SC-2’s ±30 mV allowance, with offset calibrated under SC-7. Show the reference can sink current with an input clamped past +4 V *(check)* and meet SC-7 while the precision ADC reads it under signal load. | D-V2-10, V:70, V:78 | live |
 
 ## 7. Differential mode
 
@@ -142,8 +142,8 @@ Adopt both the precision reference (3a) and the slow precision ADC (3b). DC cali
 | PA-15 | If either reading is unavailable, warm up for 15 minutes and test sufficiency by VT-18. Repeat warm-up at first use and after a temperature change greater than 10 K. Observe any earlier recalibration under EN-1. | A:211, D21 | live |
 | PA-16 | Never calibrate during AWG signal playback. Do not let the Due read any ladder tap during precision conversion. | A:211, V:108 | live |
 | PA-4 | Measure the sense-divider ratio at every calibration by moving its bottom node with one jumper. No switch, direct sense input or other path from the AWG node to a precision input is allowed. Use Basic 1% parts and show session drift within the fit share. | D25, D-V2-5, V:107 | umbrella: PA-17, PA-18, PA-19, PA-20, PA-21 |
-| PA-17 | One manual action accompanies the tee. The host prompts to fit and remove the wire with the cable, takes wire-off readings before fitting or after removal in the same session and verifies position from readings. Require no second board adjustment and never use the loaded tap as a Due calibration point. | V:105, VT-22 | live |
-| PA-18 | With the wire off, tie the bottom permanently to REF3030E through a resistor. Choose both this default and the second node so hardware alone keeps the tap between ground and ADC supply over the whole −1.68 to +2.23 V window. Restate the bounds for the chosen k (design 0.4) and read the loaded node in place. | D-V2-5, V:105 | live |
+| PA-17 | Fit the wire with the tee and remove it with the tee, with no second touch of the board requested by any procedure. The host prompts for both, takes all readings in one session (wire-off before fitting or after removal) and verifies position by measurement. Never use the loaded tap as a Due calibration point. | V:105, VT-22 | live |
+| PA-18 | Tie the divider bottom permanently to REF3030E through a resistor in both wire states. Choose that default and the second node so hardware alone keeps the tap between ground and ADC supply over the full −1.68 to +2.23 V window. Restate the bounds for the chosen k (design 0.4) and read the loaded node in place. | D-V2-5, V:105 | live |
 | PA-19 | Survive every possible wrong header position passively without relying on software, including unpowered protection per PR-4. Keep the tap in range, clamp currents inside ratings and other readings undisturbed *(check SBAS444E 7.3.1)*. Passive protection may be added. | V:105, VT-22 | live |
 | PA-20 | At one AWG level use the two positions with ΔV_tap = (1 − k) × ΔV_bottom. Measure both bottom voltages or include the default resistor drop explicitly and show which method applies. Rebuild reference scale on the same pair with the wire off. | D-V2-14, V:118 | live |
 | PA-21 | Keep the ratio contribution to 0.05% on the tracking basis. Verify the assumed common-mode impedance tracking by VT-21 *(check)*. If it fails investigate lower source impedance within the reference load limit without an Extended part. | D-V2-14 | live |
@@ -162,24 +162,25 @@ Adopt both the precision reference (3a) and the slow precision ADC (3b). DC cali
 
 | id | requirement | source | status |
 |---|---|---|---|
-| PR-1 | Both scope inputs together survive continuous ±12 V, powered or unpowered, including application before Due configuration. Above that level damage must stay on the shield and spare the Due. | A:235, V:76 | live |
+| PR-1 | Both scope inputs together survive continuous ±12 V, powered or unpowered, including application before Due configuration. Above that level damage must stay on the shield and spare the Due. | A:235, V:76 | umbrella: PR-7 |
+| PR-7 | Show where the input voltage is clamped and demonstrate that clamp leakage stays within the SC-7 budget and clamp capacitance within SC-3’s divider compensation. | V:76, D-V2-17 | live |
 | PR-2 | A0, A1 and the DAC pin stay between −0.2 V and 3.45 V in every supply and power-off state. This is a conservative limit against the pin's datasheet absolute maximum of −0.3 to +4.0 V *(check)*. Any driver of these pins is supplied at no more than 3.45 V | A:236 | live |
 | PR-3 | With the Due unpowered and ±12 V on both scope inputs at once, the current into the Due supply pins is at most 100 µA and the rails stay below 0.5 V | A:237 | live |
 | PR-4 | Keep the AW-4 termination. With power on or off, survive a forced output voltage for ≥10 s and recover without damage up to the level set by the amplifier supply-pin current rating. Document that level including the AW-8 excursion and identify reference points and polarity *(check)*. | D-V2-12, D39 C6, D41 | umbrella: PR-5, PR-6 |
 | PR-5 | For forced levels up to ±5 V any damage stays on the shield. Protect the Due and meet PR-3 back-feed limits when unpowered. Keep combined current within 450 mA during these faults, which are exempt from PW-3 and the normal 400 mA target. | A:238, PW-1 | live |
 | PR-6 | If a forced voltage drives an unpowered part outside its pin rating, rely on current limiting only where its datasheet permits this and stay within that allowance. Otherwise clamp the pin. | A:238 | live |
-| PW-1 | Draw power only from the Due 5V pin and generate local rails on the shield. Never load the Due’s 3.3 V pin, which supplies AREF. Microamp sensing there is allowed, never at the disconnected stock AREF header pin. | <a id="pw-1"></a>D7, A:239 | umbrella: PW-8 |
+| PW-1 | Draw power only through the Due 5V pin and generate local rails on the shield (USB supply, with barrel-jack ripple covered by PW-6). Never load the Due’s 3.3 V pin, which supplies AREF. For centring, that pin may be sensed as AREF at microamps, never the disconnected stock AREF header pin. | <a id="pw-1"></a>D7, A:239 | umbrella: PW-8 |
 | PW-8 | Draw at most 100 mA in normal operation with any permitted load and keep Due plus shield within 450 mA. Budget 300 mA for the Due and design for 400 mA combined. Check the 500 mA USB polyfuse derating *(check)*. | D7, PW-6 | live |
 | PW-2 | Any negative or extra rail is made on the shield, with ripple at amplifier supply pins ≤20 mV. Include ripple and harmonics reaching the ADC pin or AWG output through frequency-dependent supply rejection in SC-6 and AW-6. | <a id="pw-2"></a>A:240, AN-5 | umbrella: PW-9 |
 | PW-9 | Choose and state each switching frequency for the wide path. The contractor either places it where filtering and layout meet the noise limits or fixes it so the residual line can be identified and does not move. Show the residual at the ADC and AWG by AN-5. | A:240 | live |
-| V2-1 | Make one +3.3 V analog rail and exactly one negative rail shared by scope and AWG. Sense AREF at the Due 3.3 V pin at microamps. Choose the negative voltage, show the savings and prove PR-2 at A0, A1 and DAC in every state including a stage driven to the negative rail. | <a id="v2-1"></a>V:51, D37 | umbrella: PW-10 |
+| V2-1 | Take USB 5 V through the Due 5V pin alone (for barrel-jack power see PW-6) and make one +3.3 V analog rail and exactly one shared negative rail for scope and AWG. Sense AREF at the Due 3.3 V pin at microamps, using REF3030E for both offsets. Choose the negative voltage, show the savings and prove PR-2 at A0, A1 and DAC in every state including a stage driven to the negative rail. | <a id="v2-1"></a>A:225–228, V:51, D37, D39 C7 | umbrella: PW-10 |
 | PW-10 | With both loads apply PW-1, PW-2 and PW-7. Count shared-rail coupling in both directions against SC-9 and AW-6 and confirm by VT-20. Use LR-6 branches on the shared rail. | V:51, V:141–143 | live |
 | PW-3 | Survive an indefinite AWG short to ground without damage or a current limiter and within all amplifier ratings including supply-pin current. Set the top end by AW-11. The short alone is exempt from the 100 mA shield limit but the combined 450 mA limit stands. | D-V2-7, D39 C6, VT-6 | live |
 | PW-11 | Treat a short coincident with reset above the DAC window as the separately accepted transient double fault. Verify its duration and current against the reset trace *(check)*. Do not extend this disposition to ordinary shorts. | D-V2-12 | live |
 | PW-4 | The rms noise on the Due 3.3 V pin and AREF rises by at most 0.3 mV over DC to 1 MHz when the AFE is connected. AREF noise enters every reading in proportion to the code, so 0.3 mV is at most 0.15 mV at mid-scale, below SC-6. The rise is calculated as sqrt(on² − off²) | <a id="pw-4"></a>A:242 | live |
 | PW-5 | No Due modification | <a id="pw-5"></a>A:243 | live |
 | PW-6 | **Input voltage range (2026-11-10, minimum 2026-11-11).** The AFE meets every requirement with the Due's 5V pin anywhere from the minimum to 5.25 V. **The minimum is 4.50 V (2026-11-11)**: 3.20 V plus the worst-case dropout of the Due's 3.3 V regulator. The owner's boards carry an AMS1117, whose datasheet gives 1.3 V maximum at 0.8 A and no figure at lighter load; the V03 board file's NCP1117 needs less (1.20 V maximum at 800 mA). The minimum is lowered only if a Due's 3.3 V pin reads at least 3.20 V with a lower voltage fed into its 5V pin, so that AREF stays inside SC-2's 3.20 to 3.30 V across the whole range; SC-2 is not relaxed for a low 5V pin. USB 2.0 allows 4.75 to 5.25 V at a host port and as low as about 4.4 V at a bus-powered device after the cable; on the Due the path from a USB port to the 5V pin is a 500 mA polyfuse and a P-MOSFET (FDN340P, T1 and T2 in the V03 board file), and the contractor computes its drop at the budgeted current. The Due's 3.3 V, which is its AREF, comes from an NCP1117 linear regulator on that 5 V rail; it needs about 1 V of headroom *(check)*, so AREF leaves regulation as the 5V pin falls toward 4.3 V and follows it down from there; the contractor computes the minimum from the regulator's dropout at the Due's load. On barrel-jack power the Due's 5 V comes from its LM2734Y switching regulator (IC2) instead, and its ripple counts under PW-2. Below 4.4 V the AFE may stop meeting its limits but keeps PR-2 | <a id="pw-6"></a>D39 Q6, A:244 | live |
-| PW-7 | Allow about 15 s from power-up for scope centring to settle. The firmware or host flags earlier readings as not ready and never presents them as valid. | A:245, D39 C7 | live |
+| PW-7 | Scope centring must settle within about 15 s of power-on. The firmware or host flags earlier readings as not ready and never presents them as valid. | A:245, D39 C7 | live |
 | CA-1 | Calibrate gain, offset, frequency response and common-mode error in host software without dependence on a particular calibration instrument. Use trimmers only where stocked parts cannot otherwise meet a requirement, set once at build and minimising types. DF-3 explicitly excludes one. | A:246, MC-12 | live |
 | EN-1 | From 15 to 35 °C exclude Due drift and limit uncalibrated gain drift to 0.34% over 20 K and offset drift to 3 mV. Hold DF-3, SC-7 and AW-7 for up to 10 K since calibration and recalibrate beyond that. Tighten the recalibration threshold per VT-12 if needed to keep SC-7. | D19, D39 Q-C | live |
 
@@ -188,11 +189,11 @@ Adopt both the precision reference (3a) and the slow precision ADC (3b). DC cali
 | id | requirement | source | status |
 |---|---|---|---|
 | MC-1 | Use a custom shield stacked on the Due with stacking headers passing every pin through at the Due V03 positions. Use only the edge headers and leave the separate six-pin SPI0 header disconnected. The shield rests on the stacking sockets alone, with no mounting hole and no standoff. | <a id="mc-1"></a>D35, A:254, [V03](../../../hardware/reference/arduino-due/v03/README.md) | umbrella: MC-15, MC-16, MC-17 |
-| MC-15 | Keep the base within 100 × 53.34 mm and centre the board with equal bands on the two long edges (J601–J603 side and opposite). Size each for the longest 1.0 mm pin label including pad and edge clearances, rounding required overhang up to 0.5 mm. Here 4.5 mm per side gives 100 × 62.34 mm inside the 100 × 100 mm price tier. | A:254, LR-11 | live |
+| MC-15 | Keep the base within 100 × 53.34 mm with equal bands along both long edges (J601–J603 and opposite). Fit the longest 1.0 mm pin label between edge and pads, rounding required overhang up to the next 0.5 mm. The reference calculation gives 4.5 mm per side and 100 × 62.34 mm within the 100 × 100 mm price tier. | A:254, LR-11, [v2_layout.py](../../../hardware/afe-proto/pcbtools/boards/v2_layout.py), [sizing](afe-draft.md#band-sizing) | live |
 | MC-16 | Allow only silk on the band tops, with no tracks, vias, pour, pads or parts. Use the analog edge band and far edge band F.Cu rule areas for tracks, vias and pour. Leave the bottom free of rule areas and fill both bands with ground up to the copper-to-edge clearance. | A:254, D37 | live |
 | MC-17 | Cover every Due header but leave the header-free USB and power-jack end clear of the shield, including the 11 mm jack. Overhang the opposite end about 15 mm for the connectors. | A:254, MC-8 | live |
 | MC-18 | Create a new KiCad project under hardware/afe-proto. The reference layout runs the AWG supply and offset lanes under the analog-header socket row outside the band. Use the edge bus specified by PA-3. | A:254 | live |
-| MC-3 | Use a custom two-layer PCB with a ground plane, surface-mount parts wherever possible and board-house assembly. The equivalent-time path needs controlled layout and cannot use a prototype board. | <a id="mc-3"></a>D10, SM-3, MC-12 | live |
+| MC-3 | Use a custom two-layer PCB with a ground plane, surface-mount parts wherever possible and board-house assembly. The equivalent-time path needs controlled layout and cannot use a proto board. | <a id="mc-3"></a>D10, SM-3, MC-12 | live |
 | MC-4 | Take header positions and names from the Due V03 KiCad reference. Before ordering round one, verify each pad’s position and identity by continuity on the client’s boards (A0 to PA16, A1 to PA24, DAC0 to PB15). Resolve names by chip pin, never from a table or net-name token. | <a id="mc-4"></a>D35, A:256 | live |
 | MC-5 | The design records which header pin every net uses, in a table, and passes KiCad 10.x's electrical and design rule checks | <a id="mc-5"></a>A:257 | live |
 | MC-6 | Use KiCad 10.x and record simulation model provenance and hashes. Commit only redistributable models. Fetch a restricted vendor model locally with a script pinning its hash and never commit it. | <a id="mc-6"></a>A:258 | umbrella: MC-19 |
@@ -201,17 +202,17 @@ Adopt both the precision reference (3a) and the slow precision ADC (3b). DC cali
 | MC-8 | Use three right-angle BNCs of one 50 Ω part number, two probe and cable inputs and one AWG output. Place all on the overhanging edge opposite the USB connectors and power jack for client hand soldering. Use matched 50 Ω BNC cable for loopback and tee calibration. | D8, SC-3, AW-4 | live |
 | MC-9 | Pass every unused Due pin through unchanged and connect only pins listed in MC-5. Cover no header socket with a part or wire and leave every exported pin reachable from above. Verify assignments by continuity. | <a id="mc-9"></a>D35, A:261 | live |
 | MC-20 | List A2 through A9 for the ladder and mark AREF used even though its series link is normally absent. Check these assignments by continuity. | SC-13, PA-7, MC-9 | live |
-| MC-10 | Make external connections on the shield. In normal use wire nothing to the Due’s own headers with the shield installed. Never jumper DAC0 to A0 for loopback with the circuit fitted, and loop back by external cable from the output connector to an input connector. | <a id="mc-10"></a>A:262, V:136 | live |
+| MC-10 | Make all external connections on the shield and wire nothing to the Due’s own headers while it is installed. No loopback jumper of any kind (including DAC0 to A0) may be wired with the circuit fitted. Loop back by an external cable from the output connector to an input connector. | <a id="mc-10"></a>A:262 | live |
 | MC-11 | Give every optional part an unfitted footprint option. Carry undecided choices on the same PCB across rounds as Due-pin-controlled switches where permitted by V2-7 or as unfitted BOM options, never as jumpers or solder jumpers. The temporary calibration wire is governed by V2-5. | A:263, V:136 | live |
-| V2-5 | Only during calibration may removable wires on pass-through pins replace permanent wiring or parts to save a part or free a pin. Put each node on a labelled header pin or pad beside its Due pin. Name each wire in the procedure and remove it afterwards, keeping all normal paths permanently wired. | <a id="v2-5"></a>V:55, D-V2-5 | umbrella: MC-21 |
+| V2-5 | Only for AFE calibration, removable wires on pass-through pins may replace permanent wiring or parts to save a part or free a pin as an exception to MC-10 and MC-11. Put each node on a labelled header pin or pad beside its Due pin. Name each wire in the procedure, remove it afterwards and keep all normal paths permanently wired. | <a id="v2-5"></a>V:55, V:136, D-V2-5 | umbrella: MC-21 |
 | MC-21 | Before using readings the host distinguishes each position by measurement and stops with a message for absent or misplaced wires. Carry only local signals (reference, ladder, sense divider, DAC0 or DAC1) within 0 to AREF. Maintain PR-2 in every specified position and with the wire off. | V:55, VT-22 | live |
 | MC-12 | Minimise distinct part types as the deciding build cost. For each proposed relaxation to eliminate a type, list the requirement, new value, types removed and savings. The client decides each proposed relaxation. | <a id="mc-12"></a>A:264, D10, D27 | umbrella: MC-22, MC-23, MC-24, MC-25 |
-| MC-22 | Reuse a part number wherever its function permits. Prefer more placements of existing Extended types to a new Extended type, using series or parallel combinations where possible. Prefer one new Basic type over extra placements combining existing types. | D27 | live |
-| MC-23 | Within the outline, area is available for extra placements, larger packages and spacing fast paths away from noise. Never save area at the cost of a part type or performance margin. | A:264 | live |
-| MC-24 | Use low-cost board-house assembly, its own stock, single-sided population, no BGA and standard passives of at least 0603, allowing larger normally unfitted parts. Minimise different part numbers. Verify part size and availability limits *(check)*. | D10, A:264 | live |
-| MC-25 | The contractor lists stock status for every part and the count of unique parts. Justify unavailable parts at design review and price all hand-fitted items. Use the basic library for nonprecision parts subject to the defined exceptions. | A:264, V:134 | live |
+| MC-22 | Reuse part numbers wherever their function permits. For an Extended part, first use more placements of types already in the BOM in series or parallel and add a new Extended type only when no combination meets the requirement. Prefer one new Basic type over extra placements combining existing types. | D27 | live |
+| MC-23 | Board area within the outline is not a constraint. Allow extra placements, larger packages and space between fast paths and noisy parts. Saving area at the cost of a part type or any margin is not wanted. | A:264 | live |
+| MC-24 | Minimise board-house assembly cost using the service’s own stock, one populated side, no BGA and standard passives at least 0603 (normally unfitted parts may be larger). Minimise distinct part numbers. The service sets the part-size and stock limits *(check)*. | D10, A:264 | live |
+| MC-25 | The contractor lists stock status for every part and counts unique parts. At design review justify any part the service lacks and price every hand-fitted item. Use the basic library for nonprecision parts subject to the defined exceptions. | A:264, V:134 | live |
 | MC-26 | Hand-fit only the BNCs and stacking headers. The client buys a generic Mega stacking set separately from the assembly service and solders the headers and connectors. Fit Phase 3 on every board and choose precision ICs such as reference and converters for accuracy first. | D8, D10, D15, A:264 | live |
-| MC-27 | Limit the first order to 20 boards and later orders to 100. The original first-batch target is about $35 per board including PCB. Accepted domestic figures including PCB and hand-fitted parts remain $37.0–37.4 at 20 and $31.5–31.7 at 100. | D39 Q-F, A:264 | live |
+| MC-27 | Limit the first order to 20 boards and later orders to 100. The live first-batch target is about $35 per board including PCB on the board house’s China-domestic service. Accepted figures including PCB and hand-fitted parts remain $37.0–37.4 at 20 and $31.5–31.7 at 100. | D39 Q-F, A:264 | live |
 | MC-28 | Set a replacement target only after pricing the AFE-3 BOM. Until then MC-27 applies. | D-V2-1, D39 Q-F | pending D-V2-1 |
 | V2-4 | Reduce cost against version 1. At review report domestic per-board cost including PCB at 20 and 100 in the [original BOM](../../../hardware/afe-proto/whatif/bom.md) format and show differences by block, including setup, stencil and type loading fees. Recheck prices before ordering. | <a id="v2-4"></a>V:32–45, V:54 | live |
 | V2-2 | Use only dual op-amps, at most two types and preferably one. Dedicate one dual to the AWG and meet AW-7 and AW-8 with its halves and passives. Identify each unused half and allow it only where it has no function to serve. | <a id="v2-2"></a>D16, V:52, SC-17 | umbrella: MC-29 |
@@ -220,6 +221,10 @@ Adopt both the precision reference (3a) and the slow precision ADC (3b). DC cali
 | MC-30 | List every passive’s LCSC number and dated Basic status from the board house’s own page, never a third-party list. Recalculate former 0.1% and temperature-coefficient assumptions with actual datasheet values. ICs, diodes and hand-fitted items are outside this passive rule but remain subject to type minimisation. | V:53, V:134 | live |
 | MC-31 | Key per-board calibration to the serial number. Use each board configuration’s name, model and revision on silk, schematic and PCB titles, review package and fabrication and assembly names. Start at REV A and advance the ASME Y14.35 letter for any copper, drill, outline, mask or silk change, skipping I, O, Q, S, X and Z. | D29, D-V2-18 | live |
 | MC-32 | For a BOM or value change alone keep the fabrication letter and record the assembly suffix (for example A.1 or A.2) in BOM and order files via ASSY_REV. See LR-11 for markings. | D29, D-V2-18 | live |
+
+### Band sizing
+
+MC-15 follows the clearance-aware calculation in v2_layout.py (lines 61–95) and [required_overhang](../../../hardware/pcbkit/pcbkit/pinlabels.py). A:254 abbreviates this to rounding the ink length. CANRX ink measures 4.824 mm. Adding 0.35 mm edge margin and 0.70 mm pad gap and subtracting 1.69 mm of inset gives 4.184 mm, rounded up to 4.5 mm. Rounding the ink alone would give 5.0 mm. Keep the recorded 4.5 mm reference bands.
 
 ### Assembly and silk index
 
@@ -260,7 +265,7 @@ Follow each ID into the [common rules](rules-draft.md). LR-12 is the checker lab
 
 ## 12. Verification
 
-All tests use calibrated sources and instruments with uncertainty no greater than one third of the tolerance. For DC this means about ±0.17% ±1.7 mV and for DF-4 ±1.1 mV. Require a noise floor at most one third of the limit. The original instrument targets are about 0.07 mV rms for SC-6, 0.03 mV for AW-6 and 0.1 mV for PW-4. Neither the Due ADC nor the client’s 8-bit scope suffices. The client lends instruments and the procedure lists them. If suitable noise instruments cannot be borrowed, use AN-5 and the measured effect in VT-15 for SC-6 and AW-6.
+All tests use calibrated sources and instruments with uncertainty no greater than one third of the tolerance. For DC this means about ±0.17% ±1.7 mV and for DF-4 ±1.1 mV. Require a noise floor at most one third of the limit. The instrument targets are about 0.07 mV rms across the wide-path bandwidth for SC-6, 0.03 mV rms for AW-6 and 0.1 mV rms from DC to 1 MHz for PW-4. Neither the Due ADC nor the client’s 8-bit scope suffices. The client lends instruments and the procedure lists them. If suitable noise instruments cannot be borrowed, use AN-5 and the measured effect in VT-15 for SC-6 and AW-6.
 
 | id | requirement | source | status |
 |---|---|---|---|
@@ -268,10 +273,10 @@ All tests use calibrated sources and instruments with uncertainty no greater tha
 | VT-2 | Differential accuracy, sign, ranges and CMRR | DF-2 to DF-4 | live |
 | VT-3 | Measure noise at the ADC pin and AWG output with an external instrument and remeasure DAC noise from DC to 1 MHz. | SC-6, AW-6 | live |
 | VT-4 | Check frequency response of both scope and AWG, with the scope at several DC offsets across the range. | SC-5, SM-3, AW-3 | live |
-| VT-5 | Test overload, fault and unpowered states. Include DAC0 held at 3.3 V into the unpowered shield (3.8 mA bound) and DAC0 through power-up *(check)*. | PR-1 to PR-4, PR-5, PR-6, AW-8 | live |
+| VT-5 | Test overload, fault and unpowered states. Include DAC0 held at 3.3 V into the unpowered shield (3.8 mA bound) and DAC0 through power-up *(check)*. | PR-1 to PR-4, PR-5, PR-6, PR-7, AW-8 | live |
 | VT-6 | Verify AWG range, step, load, short, DAC current and accuracy. Confirm the indefinite short on the first board with package temperature logged. | AW-1 to AW-7, PW-3 | live |
-| VT-7 | Report external cable loopback from AWG to scope at DC and with a sine for information only, without a pass limit. | MC-10 | live |
-| VT-8 | Measure current, ripple and noise returned to 3.3 V and AREF at PW-6 minimum and 5.25 V, both idle and driving full scale into load. Measure the Due alone first, then with the shield. Include positive rail load regulation with the AWG driving 50 Ω. | PW-1, PW-2, PW-4, PW-6, AW-1 | live |
+| VT-7 | Report external cable loopback from AWG to scope at DC and with a sine for information only, without a pass limit. | none | live |
+| VT-8 | At PW-6 minimum and 5.25 V on the 5V pin measure current, ripple and noise returned to 3.3 V and AREF, idle and driving full scale into load. For rail noise compare the Due alone first, then with the shield. Include positive rail load regulation with the AWG driving 50 Ω. | PW-1, PW-2, PW-4, PW-6, AW-1 | live |
 | VT-10 | Check resistance, capacitance, matching, source impedance and crosstalk including AWG to scope. Also measure crosstalk on the same Due with the AFE removed and judge the difference. | SC-3, SC-8, SC-9, SC-10 | umbrella: VT-24 |
 | VT-24 | Measure the AWG coupling prediction (1.52 LSB, 0.48 LSB headroom) and underlying REF3030E output impedance at Rvr 150 Ω. The board measurement decides compliance because the graph is for a different reference *(check)*. | D-V2-15, D-V2-17, SC-9 | live |
 | VT-11 | Differential-mode setting (DF-1), and that the analog path is unchanged | DF-1 | live |
@@ -287,24 +292,24 @@ All tests use calibrated sources and instruments with uncertainty no greater tha
 | VT-20 | Coupling through the shared negative rail: the AWG stepping full scale into 50 Ω while each scope channel holds a DC input, and the reverse, each reading's change against SC-9 and AW-6 | <a id="vt-20"></a>V2-1, SC-9, AW-6 | live |
 | VT-21 | The jumper ratio measurement: the ratio from the jumper's two positions against the same ratio read by an external meter, three times with the wire removed and refitted between them | <a id="vt-21"></a>PA-4, V2-5, SC-7 | live |
 | VT-22 | Any calibration jumper the procedure names: left off, in each wrong position the headers allow, and in the right one, each with the AWG at both ends of its window and the host taking no protective action; the pins stay inside PR-2 and the sense tap inside the precision ADC's input range in every case, and the host then stops on each wrong case | <a id="vt-22"></a>V2-5, PR-2, PA-4 | live |
-| VT-23 | After calibration sweep DC across each channel’s range in steps ≤10 mV, reusing calibration data where applicable. Report each channel’s residual after PA-3’s fit and require it within SC-7’s 0.1% allocation. | SC-7, PA-3, D-V2-17, D42 | umbrella: VT-26 |
+| VT-23 | After calibration sweep DC across each channel’s range in steps ≤10 mV, reusing the data calibration collects. Report each channel’s residual after PA-3’s fit and require it within SC-7’s 0.1% allocation. | SC-7, PA-3, D-V2-17, D42 | umbrella: VT-26 |
 | VT-26 | Include the last 0.3 V below the TPH2502 input limit V+ − 0.1 V (input +5.2 to +6 V, node 2.85 to 3.05 V). Repeat at measured +3.3 V_A and 0.1 V lower on a bench supply, in ≤10 mV steps with the same residual limit at both. Report any step with its rail *(check near-rail CMRR)*. | V:166, SC-2, SC-7, PA-3 | live |
 
 ## 13. Analysis the contractor must demonstrate
 
 | id | requirement | source | status |
 |---|---|---|---|
-| AN-1 | Demonstrate ≥45° phase margin with real parasitics. Use the study’s 10 pF case pending a justified pin-plus-pad capacitance and resolve the 5.3° discrepancy against 48.8° *(check)*. | D32 | live |
+| AN-1 | Demonstrate ≥45° phase margin with real parasitics. Use the study’s 10 pF case pending a justified pin-plus-pad capacitance. The 5.3° discrepancy against the 48.8° record remains unexplained *(check)*. | D32 | live |
 | AN-2 | The ADC input settles to within 0.5 LSB inside the configured acquisition window (SC-10) | SC-10 | live |
 | AN-3 | The DAC load is within the DAC's drive limits (AW-5) | AW-5 | live |
-| AN-4 | Show offset and gain drift against AREF from 3.20 to 3.30 V for references derived from 3.3 V. Distinguish the REF3030E paths now providing the offsets and account for their drift in the applicable budgets. | SC-2, D39 C7 | live |
+| AN-4 | Show offset and gain drift against AREF from 3.20 to 3.30 V for references derived from 3.3 V. For the offsets now provided by REF3030E, account for drift in the existing SC-7 and AW-7 accuracy analyses. | SC-2, SC-7, AW-7, D39 C7 | live |
 | AN-5 | Show noise densities at the ADC pin on the full single range and at the AWG output over the stage bandwidths. Include resistor, amplifier, reference and supply-ripple contributions. | SC-6, AW-6, PW-2 | live |
 
 ## 14. Deliverables and process
 
 | id | requirement | source | status |
 |---|---|---|---|
-| MC-43 | Deliver schematics, simulation files and reports before assembly, BOM with alternates, assembly drawing, test procedure and results report, and written calibration instructions for the client’s host software. Supply the revision package in the common rules. | A:337–345, D30 | live |
+| MC-43 | Deliver schematics, simulation files, BOM with alternates, assembly drawing, test procedure and results report, and written calibration instructions for the client’s host software. Deliver simulation reports before any assembly. Supply the revision package in the common rules. | A:337–345, D30 | live |
 | MC-44 | Pass simulation review for each stage before assembly and hold a design review after each phase’s test report. Keep the J602 order hold and the design pause until their separate release conditions are met. | [Build plan](../../afe-plan.md), D35, D39 | live |
 
 ## 15. Out of scope

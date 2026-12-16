@@ -14,7 +14,7 @@
 +| Matching with Basic parts before and after calibration | DF-3 |
 @@ -61 +61 @@
 -| AWG: gain 1.10 to 1.20, window use at most 92%, step | AW-1, AW-2, AW-7 |
-+| AWG gain, window use at most 92%, step and corner verification | AW-1, AW-2, AW-7 |
++| AWG gain (earlier budget 1.10 to 1.20, recompute for D-V2-17 *(check)*), window use at most 92%, step and corner verification | AW-1, AW-2, AW-7 |
 @@ -76 +76 @@
 -| **2b** Scope channel | DC transfer over AREF 3.20 to 3.30 V and tolerance Monte Carlo; headroom to ±6 V; both ranges and the range switch; bandwidth (at least 8 MHz) and peaking; noise as a density; switched ADC-load settling; channel crosstalk surrogate; clamp currents at ±30 V and in the unpowered case; the Due's pin voltages and the parts that fail for inputs above ±30 V | SC-2 to SC-11, SM-3, PR-1 to PR-3 |
 +| **2b** Scope channel | DC transfer over AREF 3.20 to 3.30 V and tolerance Monte Carlo; headroom to ±6 V; one range; bandwidth (at least 8 MHz) and peaking; noise as a density; switched ADC-load settling; channel crosstalk surrogate; clamp currents at ±30 V and in the unpowered case; the Due's pin voltages and the parts that fail for inputs above ±30 V | SC-2 to SC-10, SC-12, SM-3, PR-1 to PR-3 |

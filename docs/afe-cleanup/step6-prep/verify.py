@@ -71,6 +71,22 @@ def audit(rows, original):
             children = [f'LR-{n}' for n in range(32, 42)]
         for part in [key] + children:
             assert rows[part][1] in section, part
+    # Check both ends of each amendment, including destinations that moved
+    # out of the x1 scope and therefore do not appear in the voting cells.
+    mapped = set()
+    with (HERE / 'x1-amendments.tsv').open() as stream:
+        amendments = list(csv.DictReader(stream, delimiter='\t'))
+    for item in amendments:
+        path, n = item['source'].split(':')
+        line = (ROOT / path).read_text().splitlines()[int(n) - 1]
+        assert item['authoritative_fragment'] in line, item
+        target, key = item['new_location'].split()
+        path, n = target.split(':')
+        line = (HERE / path).read_text().splitlines()[int(n) - 1]
+        assert dl.cells(line)[0] == key, item
+        mapped.add(key)
+    assert {'LR-40', 'LR-45', 'MC-26', 'V2-3', 'SC-18', 'AW-7', 'SC-17', 'PA-10'} <= mapped
+    print('Amendment fragments', len(amendments))
     assert rows['PW-6'][1] == original['PW-6']
     print('Bindings', len(fragments), 'source fragments', sum(map(len, fragments.values())))
 
@@ -142,7 +158,8 @@ def main():
     assert all(n <= 400 and s <= 3 for n, s, _ in counts)
     audit(rows, original)
     before_fact_and_rule_moves(inputs, old, rows)
-    assert len(rows) == 214
+    assert len(rows) == 221
+    assert all(f'LR-{n}' in rows for n in range(46, 51))
     assert len([r for r in rows.values() if r[3].startswith('withdrawn')]) == 1
     for path in (dl.A, dl.V2, dl.RULES, H, P):
         cap = dl.CAPS.get(path, inputs.sizes.get(path))
@@ -164,13 +181,14 @@ def main():
     staged = dl.lint(inputs)
     print('Hardware still staged:', staged)
     assert not staged
-    # Show the expected cost of moving the full evidence without a waiver.
-    assert findings == [f'L2 {H}:1 file exceeds {inputs.sizes[H]} bytes']
-    assert len(data[H]) > inputs.sizes[H]
+    # The ratchet remains active in the measurement, with no presumed waiver.
+    over = len(data[H]) - inputs.sizes[H]
+    expected = [f'L2 {H}:1 file exceeds {inputs.sizes[H]} bytes'] if over > 0 else []
+    assert findings == expected, findings
     # A second pass activates all remaining file caps, including unaffected files.
     data[dl.PENDING] = inputs.bases[dl.PENDING, 'baseline'] = b''
     print('All file caps active:', dl.lint(inputs))
-    print('Fit trial reproduced. The hardware overage is still open.')
+    print('Hardware bytes above ratchet after de-duplication:', max(0, over))
 
 
 if __name__ == '__main__':

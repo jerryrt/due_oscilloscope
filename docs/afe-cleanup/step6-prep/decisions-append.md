@@ -2,11 +2,11 @@
 
 | ID | Question | Decision | Affects |
 |---|---|---|---|
-| D40 | Does warm-up follow changes in the modelled fit error? | Keep the existing numerical test independent of the fit result. | PA-3, PA-14, VT-18 |
+| D40 | Does warm-up follow changes in the modelled fit error? | Keep one third of 0.1% (about 0.0333%) as an independent limit, per minute for the tap comparison and relative to the 60-minute gain for VT-18. | PA-3, PA-14, VT-18 |
 
 | Field | Value |
 |---|---|
-| Date | 2026-12-17 |
+| Date | 2026-12-16 (record commit) |
 | By | owner |
 | Kind | owner decision |
 | Status | decided |
@@ -15,8 +15,8 @@
 | Why | The design’s extrapolated tee residual exceeded the allocation. Scaling warm-up with it would change both tests. |
 | Need | Check settling on both sides of the measurement chain. |
 | Floor | not stated |
-| Margin | One third of 0.1% (about 0.0333%), per minute for the tap comparison and relative to the 60-minute gain for VT-18. |
-| Source | [Ruling](../../afe-cleanup/records/OWNER-2026-12-14-ALLYES.md), 2026-12-17 warm-up item. D21 and D39 C8. |
+| Margin | not stated |
+| Source | [Ruling](../../afe-cleanup/records/OWNER-2026-12-14-ALLYES.md), warm-up item labelled 2026-12-17, committed in e09ac128 on 2026-12-16. D21 and D39 C8. |
 
 ### D41
 
@@ -26,7 +26,7 @@
 
 | Field | Value |
 |---|---|
-| Date | 2026-12-17 (proposal) |
+| Date | 2026-12-16 (proposal) |
 | By | not recorded |
 | Kind | proposal |
 | Status | open |
@@ -46,7 +46,7 @@
 
 | Field | Value |
 |---|---|
-| Date | 2026-12-17 (proposal) |
+| Date | 2026-12-16 (proposal) |
 | By | not recorded |
 | Kind | proposal |
 | Status | open |
