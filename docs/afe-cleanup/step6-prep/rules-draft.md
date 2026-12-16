@@ -77,7 +77,7 @@ D33 governs layouts routed after 2026-12-14. AFE-1 and AFE-2 stay on their froze
 
 ## Routing priorities for AFE-3a and AFE-3b
 
-Apply the tiers in order after the T0 pass/fail checks. The T0 checks remain those of the brief with D33’s bridge ban. D37 Q6a promotes the five tiers from [COMMON line 9](../../afe-cleanup/records/COMMON-rules-draft.md). They do not add new x1 bindings or relax any electrical or layout limit.
+Apply the tiers in order after the T0 pass/fail checks. T0 means every live requirement and rule passes, as in the owner’s selection table (D35, criterion 0); it does not import the brief’s own T0 list, which D37 Q6a did not promote. D37 Q6a promotes the five tiers from [COMMON line 9](../../afe-cleanup/records/COMMON-rules-draft.md). They do not add new x1 bindings or relax any electrical or layout limit.
 
 | id | requirement | source | status |
 |---|---|---|---|

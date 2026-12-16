@@ -224,7 +224,7 @@ Adopt both the precision reference (3a) and the slow precision ADC (3b). DC cali
 
 ### Band sizing
 
-MC-15 follows the clearance-aware calculation in v2_layout.py (lines 61–95) and [required_overhang](../../../hardware/pcbkit/pcbkit/pinlabels.py). A:254 abbreviates this to rounding the ink length. CANRX ink measures 4.824 mm. Adding 0.35 mm edge margin and 0.70 mm pad gap and subtracting 1.69 mm of inset gives 4.184 mm, rounded up to 4.5 mm. Rounding the ink alone would give 5.0 mm. Keep the recorded 4.5 mm reference bands.
+MC-15 follows the clearance-aware calculation in v2_layout.py (lines 61–95) and [required_overhang](../../../hardware/pcbkit/pcbkit/pinlabels.py). A:254 abbreviates this to rounding the ink length. CANRX ink measures 4.824 mm. Adding 0.35 mm edge margin and 0.70 mm pad gap and subtracting 1.69 mm of inset gives 4.184 mm, rounded up to 4.5 mm. Rounding the ink alone would give 5.0 mm. The reference board records 4.5 mm.
 
 ### Assembly and silk index
 
