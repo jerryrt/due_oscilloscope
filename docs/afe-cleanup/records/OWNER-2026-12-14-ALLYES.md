@@ -19,3 +19,7 @@ Later on 2026-12-14 (reply "Yes") to "Do you authorize step 2 (Q10): editing gat
 ## 2026-12-17 (AskUserQuestion)
 - Push of afe-j602-correction (merge of main, SDR lint fixes, --sdr test, step 6 plan): yes.
 - Warm-up (PA-3, VT-18): yes, keep one third of 0.1% (about 0.0333%) as an independent numeric limit; not one third of 0.120%.
+
+## 2026-12-18 (AskUserQuestion)
+- Push of afe-j602-correction with the step 6 draft for x1's wording check: yes.
+- hardware.md ratchet: yes, a reviewed exception sized to the final measured result after de-duplication (draft projects 44,266 B against 38,505 B); not a new file.
