@@ -1,0 +1,5 @@
+# x1's step 5 acceptance, id set and scope (message from due_scope_on_x1, 2026-12-17)
+Ran `--sdr` on afe-j602-correction e4620287: exit 0; SDR docs identical to main 28913bf3.
+Accepted from the SDR side: the 21 bound ids exactly as SY-9 words them ("these rows of [afe.md], read for this shield"): MC-1, MC-3 to MC-6, MC-9, MC-10, MC-12; PW-1, PW-2 where a rail is made, PW-4 to PW-6; LR-1, LR-2, LR-4, LR-9 to LR-11, LR-13, LR-14. SY-9 adds that SMA ports and filter jumpers replace the AFE's connector and option rows. Scope: the rows' requirements as binding on the SDR shield; it does not bind AFE-only parts, which need their own ids when split out of MC-12/MC-1.
+SY-10 exception ("MC-1's standoff requirement does not apply") stays until the AFE branch reaches main; x1 then deletes it and the AFE side drops its L6 anchor in the same step.
+This acceptance covers the id set and scope only, NOT new wording: x1 will check each rewritten group's rows against what SY-9 binds when sent per section group (step 6 groups 3, 5, 9, 10 as relevant).
