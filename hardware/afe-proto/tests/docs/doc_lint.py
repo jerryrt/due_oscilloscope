@@ -9,6 +9,7 @@ from datetime import date
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+import doc_history
 from doc_history import history
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -68,6 +69,7 @@ def load(pins, sdr=False):
     bases, sizes = {}, {}
     transitions = []
     with history(ROOT) as (read, edges):
+        bases[LOG, "START"] = read(LOG, doc_history.START)
         for p in (IDS, LOG, PENDING):
             copy = HERE + "baseline/" + Path(p).name
             bases[p, "baseline"] = (ROOT / copy).read_bytes()
@@ -262,8 +264,6 @@ def references(text, decisions=True):
         p, start, tail = match.groups()
         if not decisions and p in ("D", "D-V2-"):
             continue
-        if p == "D" and re.search(r"\bpins? $", text[:match.start()], re.I):
-            continue
         yield p + start, False
         lo = int(start)
         for sep, num in re.findall(rf"( to |\.\.|[-–/])(?:{p})?(\d+)", tail):
@@ -315,11 +315,37 @@ def binding(text, index, fail):
             fail(6, row.file, row.n, "MC-1 standoff anchor")
 
 
+def citation_text(path, line, states):
+    # Mask only the historical occurrence. Identify V2 rows by their text so
+    # that moving a row during migration does not move its exception elsewhere.
+    if path == V2:
+        if line.startswith("| **SC-11**: a second range"):
+            line = re.sub(r"(?<=No range selection, so )D[1-9]\d* and D[1-9]\d* are free\b", "", line, count=1)
+        elif line.startswith("| **PA-3, PA-4**: the ratio switch's Due pin "):
+            line = re.sub(r"(?<=Due pin )D40\b", "", line, count=1)
+        elif line.startswith("| V2-8 | **A cheap DC precision ADC.**"):
+            line = line.replace("version 1 bus pins D33 to D37.", "", 1)
+    elif path == AFE + "docs/j602-correction-plan.md":
+        line = re.sub(r"\bCH1's D101\b", "", line)
+    elif path == LOG:
+        return line.replace("New common rules start at LR-15 and board rules", "", 1)
+    elif path == A and line.startswith("| SC-3 |"):
+        # SC-3's original parenthesis names the retired mode twice.
+        line = line.replace("the 20 to 30 kΩ input existed only for SM-5)", "", 1)
+
+    def drop_note(match):
+        return "" if states.get(match[1]) == "withdrawn" else match[0]
+
+    line = re.sub(rf"(?<![\w-])({ID}) (?:was )?dropped\b", drop_note, line)
+    if re.search(r"\|\s*withdrawn \([^)]+\)\s*\|\s*$", line):
+        # Only the defining cell of a withdrawal row is exempt.
+        line = re.sub(rf"^\s*\|\s*({ID})\s*\|", drop_note, line, count=1)
+    return line
+
+
 def citations(path, text, states, index, fail, frozen_rows=()):
     for n, line in enumerate(text.splitlines(), 1):
-        # V2:72 frees a pair of Due pins. Keep scanning the rest of the cell.
-        scanned = re.sub(r"\bD[1-9]\d* and D[1-9]\d* are free\b", "", line) if path == V2 else line
-        refs = references(scanned, path != SDR)
+        refs = references(citation_text(path, line, states), path != SDR)
         if path == SDR:
             for local in re.findall(rf"\b{LOCAL}\b", line):
                 if (SDR, local) not in index and not local.startswith("PR-"):
@@ -327,18 +353,10 @@ def citations(path, text, states, index, fail, frozen_rows=()):
         for key, interior in refs:
             if path == SDR and (SDR, key) in index:
                 continue
-            if path.endswith("j602-correction-plan.md") and key == "D101" and "CH1's D101" in line:
-                continue  # diode, not a decision
-            if states.get(key) == "withdrawn" and re.search(rf"\b{key} (?:was )?dropped\b", line):
-                continue
-            if key == "LR-15" and path == LOG and "start at LR-15" in line:
-                continue  # D39 names the first reserved number
             if states.get(key) == "issued (no row)" or (interior and states.get(key) == "withdrawn"):
                 continue
             if states.get(key) == "withdrawn":
-                if (path == LOG and line.lstrip().startswith("|")) or n in frozen_rows:
-                    continue
-                if not (line.startswith("| " + key + " |") and "withdrawn (" in line):
+                if n not in frozen_rows:
                     fail(6, path, n, "withdrawn id " + key)
                 continue
             if (path, key) in index:
@@ -510,10 +528,10 @@ def check_originals(data, pending, fail):
 
 def stray_decisions(path, text, frozen_rows, fail):
     for n, line in outside_fences(text):
-        heading = re.match(rf"^ {{0,3}}###\s+({DEC})\b", line)
+        heading = re.match(rf"^ {{0,3}}#{{1,6}}\s+({DEC})\b", line)
         if heading:
             fail(5, path, n, heading[1] + " decision section outside log")
-        elif line.lstrip().startswith("|") and n not in frozen_rows:
+        elif "|" in line and n not in frozen_rows:
             parts = cells(line)
             if re.fullmatch(DEC, parts[0]):
                 key = parts[0]
@@ -618,6 +636,11 @@ def lint(inputs, files=None):
         elif not row.status.startswith("withdrawn"):
             defs[row.key].append(row.file)
     frozen_rows = check_originals(data, pending, fail)
+    # A refreshed baseline or an appended copy of an old row grants no exemption.
+    start_log = inputs.bases.get((LOG, "START")) or b""
+    if data.get(LOG, b"").startswith(start_log):
+        frozen_rows[LOG] = {n for n, line in enumerate(start_log.splitlines(), 1)
+                            if line.lstrip().startswith(b"|")}
     for key, state in states.items():
         locations = defs[key]
         if key in HISTORIC and key in pending:

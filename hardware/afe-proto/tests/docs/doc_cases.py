@@ -272,17 +272,49 @@ def withdrawal(pins):
     assert any(e.startswith("L5 ") and "LR-15" in e for e in lint(inputs))
 
 
-def historical_withdrawal(pins):
+def withdrawn_sample(pins):
     inputs = coexistence(pins)
     data = inputs.data
     assert all(b"VT-21 measures" in data[path] for path in (V2, LOG))
     data[LOG] = data[LOG].replace(b"Why | Test", b"Why | VT-21 tests it.", 1)
-    inputs.bases[LOG, "sample"] = data[LOG]
+    inputs.bases[LOG, "START"] = inputs.bases[LOG, "sample"] = data[LOG]
     data[IDS] += b"VT-21 | withdrawn | D40 | test | retired\n"
     data[A] = data[A].replace(b"| VT-21 | Keep. | D40 | live |\n", b"")
     assert not lint(inputs), lint(inputs)
+    return inputs
+
+
+def historical_withdrawal(pins):
+    inputs = withdrawn_sample(pins)
+    data = inputs.data
     data[RULES] = data[RULES].replace(b"Keep apart.", b"See VT-21.")
     assert any(e.startswith("L6 " + RULES) and "withdrawn id VT-21" in e for e in lint(inputs))
+
+
+def citation_scope(pins, case):
+    inputs = withdrawn_sample(pins) if case in ("drop", "new-log") else sample(pins)
+    data = inputs.data
+    if case == "drop":
+        path, message = RULES, "withdrawn id VT-21"
+        data[path] = data[path].replace(b"Protect.", b"VT-21 was dropped.")
+        assert not lint(inputs)
+        data[path] = data[path].replace(b"was dropped.", b"was dropped. Verify using VT-21.")
+    elif case == "new-log":
+        path, message = LOG, "withdrawn id VT-21"
+        data[IDS] += b"D41 | issued | A | test | -\n"
+        data[path] += DECISION.replace("D40", "D41").replace("Why | Test", "Why | VT-21 tests it.").encode()
+        inputs.bases[LOG, "HEAD"] = inputs.bases[LOG, "baseline"] = data[path]
+    elif case == "diode":
+        path, message = "hardware/afe-proto/docs/j602-correction-plan.md", "unresolved D101"
+        inputs.kinds[path] = "process"
+        data[path] = b"CH1's D101 is a diode."
+        assert not lint(inputs)
+        data[path] += b" See decision D101."
+    else:
+        path, message = (A if case == "pin" else V2), "unresolved D999"
+        data[path] += b"pin D999." if case == "pin" else b"D998 and D999 are free."
+    errors = lint(inputs)
+    assert any(e.startswith(f"L6 {path}:") and message in e for e in errors), errors
 
 
 def scratch_history(root, snapshots):

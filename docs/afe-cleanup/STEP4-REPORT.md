@@ -1,7 +1,7 @@
 # Step 4 review | AFE ID ledger and document lint
 
 Step 4 began at `2586b4b5` on `afe-j602-correction`. This round addresses
-both reviews of `a627ddba`. The default
+both round-3 reviews of `9026350f`. The default
 lint and the x1 command below both exited 0 without findings. No requirements,
 decision rows, frozen files, design inputs or SDR files changed.
 
@@ -61,18 +61,24 @@ available. It checks every protected parent-to-child transition through HEAD. Re
 in the same diff as its live file. The host uses Git and the PCB image
 uses libgit2 1.9. Missing Git access fails the check.
 
+Land by merge commit only. Never rebase or squash this branch. The lint
+fails if `START` is unreachable. If history is rewritten, follow PLAN §4
+and re-point `START` to the verified rewrite of `80f9ef8a`. Review every
+change to `START` because it removes protection for the old history and
+changes the cutoff for historical log citations.
+
 ## PLAN §4 amendments for explicit review
 
 | Topic | `a627ddba` | This round |
 |---|---|---|
-| D-ID scope | Scanned prose and four named table fields | Scan all AFE table cells, including decision text and log metadata. Exclude designators by context. L5 rejects stray decision headings and rows outside the log, preserving staged originals and redirects. |
+| D-ID scope | Scanned prose and four named table fields | Scan all AFE table cells, including decision text and log metadata. Exempt only individual designators in their original contexts. L5 rejects stray decision headings and rows outside the log, preserving staged originals and redirects. |
 | Baselines | Require each copy to match the working file and separately the committed file at HEAD | Keep both comparisons and the merge-base check. |
-| Withdrawal | §2 defines the L5 mechanism. Append one withdrawal and retain issuance. | §4 allows historical citations in frozen decision rows and log tables. Live requirement citations still fail. |
+| Withdrawal | §2 defines the L5 mechanism. Append one withdrawal and retain issuance. | §4 allows historical citations in frozen decision rows and log table rows present at `START`. Live requirement citations still fail. |
 | History | Checked HEAD against its first parent | Check every protected edge through HEAD, including merges. The log arrived at `67c30af2` and was corrected at `2586b4b5`. Enforcement starts at `80f9ef8a`, the first commit with all three files. |
 
 ## Review fixes and permanent tests
 
-The container document event passed **125 tests**. The table counts
+The container document event passed **142 tests**. The table counts
 84 parameterized single mutations. Other tests cover migration, real inputs,
 history, withdrawals, stray decisions and review reproductions.
 
@@ -81,12 +87,14 @@ history, withdrawals, stray decisions and review reproductions.
   A, V2 and log bytes, substitute a stub, add a compact `|D1|` table and
   insert new three-column VT-6 and VT-12 rows. Migration cases reject a
   third definition, wrong source, early removal and missing redirect.
+  L5 also rejects D1 headings at all six levels and tables without outer
+  pipes in requirement, process and links files.
   A paired redirect and removal passes. Reinstating that removed D1 fails.
 - History tests cover all three files with a stale HEAD copy and with a
   simultaneous refresh hiding a change from the parent. Temporary Git repositories
   exercise a removal and re-addition separated and followed by one or two
-  unrelated commits, and synchronized log or ledger edits followed by an
-  unrelated commit. Each test checks the offending commit pair.
+  unrelated commits, and synchronized log or ledger edits followed by one
+  or two unrelated commits. Each test checks the offending commit pair.
 - To withdraw an issued ID, append a five-field ledger line for the same
   ID with state `withdrawn`, authority, date and reason. Remove the live
   definition. The fixture accepts that transition and rejects a second
@@ -96,7 +104,11 @@ history, withdrawals, stray decisions and review reproductions.
   `docs/hardware.md` as the break. LR-1 and the Decision, Why, Need and
   Owner’s words cells reject D999. V2:72 passes with both pin numbers
   changed and rejects a dangling decision alongside the pins. VT-21 can
-  be withdrawn while D-V2-14 and its log fields still cite it.
+  be withdrawn while D-V2-14 and its original log fields still cite it.
+  An appended log row citing VT-21 fails, as does a live LR-1 citation
+  after a drop note. The J602 diode and the V2 ratio switch pin each
+  leave a second citation on the same line subject to L6. Neither “pin
+  D999” in A nor the free-pin phrase elsewhere in V2 earns an exception.
 - L7 takes status from the log in either input order. It reads targets
   beyond “for” and distinguishes D31’s AW-3 scope and D19’s D39 evidence
   from targets. PLAN now records the D39 answers. Four historical drafts
@@ -156,7 +168,7 @@ docker/pcb/run.sh -m 3G -t 600 -c 2 bash "$t/run_tier.sh" event \
 docker/pcb/run.sh -m 3G -t 600 -c 2 bash "$t/run_tier.sh" commit
 ```
 
-The document event exited 0 with 125 passes.
+The document event exited 0 with 142 passes.
 At `a627ddba`, the full commit tier exited 0 in 56 s against its 100 s budget. Pytest
 reported 965 passed, 170 skipped, 347 deselected, nine expected failures
 and one Pillow deprecation warning.

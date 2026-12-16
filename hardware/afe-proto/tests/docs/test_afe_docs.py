@@ -96,14 +96,36 @@ if __name__ != "__main__":
         historical_withdrawal(PINNED)
 
     @pytest.mark.parametrize("kind", ["process", "links", "requirements"])
-    @pytest.mark.parametrize("row", ["### D1", "|D1|another decision|"])
+    @pytest.mark.parametrize("row", ["### D1", "|D1|another decision|",
+                                     "ID | Decision\n---|---\nD1 | another decision"])
     def test_stray_decision(kind, row):
         from doc_cases import sample, lint
         inputs = sample(PINNED)
         path = "docs/example.md"
         inputs.kinds[path] = kind
         inputs.data[path] = (row + "\n").encode()
-        assert any(e.startswith(f"L5 {path}:1 D1 decision") for e in lint(inputs))
+        n = len(row.splitlines())
+        assert any(e.startswith(f"L5 {path}:{n} D1 decision") for e in lint(inputs))
+
+    @pytest.mark.parametrize("level", range(1, 7))
+    def test_decision_heading_in_afe(level):
+        from doc_cases import A, sample, lint
+        inputs = sample(PINNED)
+        inputs.data[A] += ("\n" + "#" * level + " D1\n").encode()
+        assert any(e.startswith(f"L5 {A}:") and "D1 decision section" in e for e in lint(inputs))
+
+    @pytest.mark.parametrize("case", ["diode", "pin", "free", "drop", "new-log"])
+    def test_citation_scope(case, isolated_cache):
+        from doc_cases import citation_scope
+        citation_scope(PINNED, case)
+
+    def test_ratio_pin():
+        import doc_lint as dl
+        line = (FROZEN / "afe-v2.md").read_text().splitlines()[105]
+        assert "Due pin D40" in line
+        errors = []
+        dl.citations(dl.V2, line + " See D40.", {}, {}, lambda *e: errors.append(e))
+        assert errors.count((6, dl.V2, 1, "unresolved D40")) == 1
 
     def test_lr_decision():
         import doc_lint as dl
@@ -156,8 +178,8 @@ if __name__ != "__main__":
         assert any(e.startswith(expected + live) and
                    ("baseline" if case == "stale-copy" else "HEAD^") in e for e in errors), errors
 
-    @pytest.mark.parametrize("name,depth", [("PENDING", 1), ("PENDING", 2),
-                                            ("afe-decisions.md", 1), ("afe-ids.txt", 1)])
+    @pytest.mark.parametrize("name", ["PENDING", "afe-decisions.md", "afe-ids.txt"])
+    @pytest.mark.parametrize("depth", [1, 2])
     def test_buried_transition(name, depth, tmp_path, monkeypatch):
         import doc_history
         import doc_lint as dl
