@@ -1,5 +1,10 @@
 # SDR shield: architecture, revision 3 (step 5)
 
+Written for a 20 USD ceiling and TX-1 within 2 dB. The
+[requirements](../../../docs/sdr-requirements.md) now allow 25 USD and 3 dB and
+let the switch chip be the mixer, with a derived select-pin rating, which
+answers questions 1, 2 and 5 at the end. Nothing below is revised for that.
+
 No board is built. Figures marked "sim" come from the scripts in `sim/`, which use ideal or simplified part models and no board layout; the rest are calculations or *(check)*. Prices are USD each from search snapshots of 2026-12-14, not live quotes.
 
 **Idea.** One bought switch chip is the mixer both ways. The receive half charges four capacitors in turn at the LO rate; the transmit half picks four DAC-derived voltages in turn. **Three jumper-selected filters** (the third only for 6.765 MHz), one SMA, no RF relay, no hand-wound part. It depends on final-decision question 1.

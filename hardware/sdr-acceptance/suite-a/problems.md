@@ -1,94 +1,31 @@
-# Remaining limits
+# What a verdict does not establish
 
-A full run on circuit simulations has never finished: `run.py --estimate`
-projected 2,184 hours on two workers, leaving out two kinds of run that did not
-complete, the powered transmit ramp (incomplete transient) and PR-1's
-unpowered clamp probe (ngspice "time step too small"). No candidate design
-or hardware has been tested. Passing every check cannot establish that the
-suite is complete for arbitrary nonlinear models.
+No candidate design or hardware has been tested, and a full circuit run has
+never finished: `run.py --estimate` projected 2,184 hours on two workers,
+leaving out the powered transmit ramp (incomplete transient) and PR-1's
+unpowered clamp probe (ngspice "time step too small"). Passing every check
+cannot show the suite is complete for arbitrary nonlinear models.
 
-## Numerical limits
+## Numerical
 
-* A transient result uses two solver densities crossed with two record lengths.
-  The spread test is empirical. Agreement can miss shared bias, oscillation
-  slower than both records, close unknown lines, transients outside the
-  specified interval or dynamics absent from the deck. An unresolved result
-  is `not run`. Timing limits and solver failures can also leave incomplete
-  campaigns. Read the error and completed flags, including for quick runs.
-* Initial steps account for carrier frequency, declared sine and pulse
-  sources, simple expanded behavioural oscillators and measured bandwidth.
-  PWL knots and ADC apertures are solver breakpoints. This does not infer a
-  strict bandwidth from an arbitrary device equation. Nonlinear edges,
-  autonomous oscillators and component models need independent review.
-  The fixed-duration recovery and protection traces keep their specified
-  endpoints while the steady gain or correction references can lengthen.
-  Recovery scans every grid start. Current integration assumes linear
-  interpolation between native solver points, including current reversals.
-* TX uses coherent rectangular Fourier coefficients and joint fits near
-  explicit off-grid neighbours. A padded Blackman search estimates the
-  strongest line around each harmonic. Explicit edge frequencies can be
-  separated before classification. The unknown residual in TX-8 uses a
-  normalized windowed periodogram and an edge uncertainty check. Neither
-  technique can identify an arbitrary number of unrelated, unresolved
-  tones. The before/after modulation check keeps autonomous power from
-  serving as the wanted signal. The host null is a local projected solve.
-  There is no guarantee of a global minimum. The independent 0.255 ns
-  calibration of the 0.9 V fixture passed both windows. Its split driver
-  uses the known mixer sign checked against the raw sidebands.
-  The combined legal and bias jobs need more than 1,800 seconds a case.
-* TX-4 and RX-4 use expanded ngspice networks. The pole calculation supports
-  linear R, L, C, independent sources and linear E and G sources. A purely
-  algebraic bench can also have behavioural sources and capacitors between
-  stiff nodes. Unsupported dynamics, singular systems or inadequately
-  resolved modes can withhold a result. Pole conditioning and nested
-  numerical refinement are checks, not a mathematical bound for every
-  possible circuit. The AC boundary snaps four floating-point spacings.
-  A reviewer still has to validate the noise sources and their strengths.
-* Very fine transients, especially PR-1 and low-offset TX, can require
-  substantial memory and scratch space. Reduce SDR_WORKERS for the
-  available machine. Per-invocation timeouts are configurable. The old
-  timing projection was made with different steps and fewer conditions.
-  The revised proxy remains an estimate and does not model memory pressure.
+| Area | Limit |
+|---|---|
+| Transients | the two-step, two-length spread test is empirical: it can miss a shared bias, slow oscillation, close unknown lines or behaviour absent from the deck. Unresolved is `not run` |
+| Time step | chosen from carrier, declared sources and measured bandwidth; this bounds no arbitrary device equation. Nonlinear edges and oscillators need review |
+| Recovery, current | fixed durations; current integration assumes straight lines between solver points |
+| Spectra (TX) | cannot separate any number of unrelated close tones; the host null is a local solve, not a proven minimum |
+| TX-4, RX-4 | the pole method covers linear R, L, C, independent and linear E and G sources; other dynamics can withhold a result |
+| Resources | PR-1 and low-offset TX need much memory and scratch; lower `SDR_WORKERS`. The time estimate ignores memory pressure; some transmit jobs pass 1,800 s a case |
 
-## Interpretations and manual checks
+## Readings and manual checks
 
-* The owner has left individual screens, discrete ranges, the gain-plus-
-  tuning reading of RX-1 and the two link pairs open. The interface samples
-  cannot demonstrate all interactions or a continuous range. RX-9 restarts
-  seed 3 for each filter and tries both receive gains. Sweeps add the
-  adjacent in-range midpoints of the worst point. Ties can change which
-  neighbouring points are selected. V5 and powered TX protection include
-  both signs of all TX-6 grid points and possible midpoints, with correction.
-  This extension of the operating stimuli is a suite interpretation.
-* PR-1 tries each port at the carrier and 10 kHz above it at +10 dBm.
-  Other frequencies, powers and slower faults remain outside that procedure.
-  The Due ramp generator supports grounded voltage sources upstream of
-  passive components. It checks the imposed voltages and rail envelopes.
-  An imposed zero and a disconnected Due are different states with separate
-  simulations. Unsupported drive decks require review.
-* Header directions are relative to the Due. A reviewer must check the
-  clock fan-out, source list, ratings and pages against the circuit and
-  datasheets. The clock attestation is only a record of that review. Simple
-  firmware source rates are cross-checked in code. The synthesizer step,
-  source impedance, 3V3 and AREF, stock, prices, fees and model parameters
-  still require independent review. If a permitted price discrepancy
-  changes which side of USD 25 the board occupies, the suite waits for
-  reconciliation. The owner has not chosen which quote takes precedence.
-* A trusted delivery has deterministic drive output and self-contained
-  models. The parameter override handles unambiguous .param assignments
-  and continuations. Hidden redefinitions in includes, subcircuit overrides
-  and declared but unused values need inspection.
-* LK-1 is a memoryless complex envelope model. It ranks gain by absolute
-  log deviation and chooses each image and third by magnitude with its own
-  phase. The winners need not describe one realizable board. Attenuation is
-  set before adding white noise. The 30 kHz correction also applies to the
-  third. Broadband dispersion, general compression, jitter and multipath
-  are outside the model. A seeded payload does not establish an error
-  probability. Standalone execution rebuilds the same transient dependencies
-  and high-gain RX-4 draws. Missing dependencies block acceptance.
-  The full RF and envelope instrument validation passed.
-  LK-1 with circuit transients for every prerequisite
-  remains open.
-* Journal reuse assumes one runner per destination, immutable input and
-  unchanged external dependencies. A partial case can repeat unfinished
-  work. A new selection replaces results.json and retains the journal.
+| Area | Limit |
+|---|---|
+| Sampling | individual screens, discrete ranges, RX-1's reading and the two link pairs are not ruled; they show neither all interactions nor a continuous range |
+| Sweeps | ties can change which midpoints are added; V5 and powered PR-1 use every TX-6 offset and midpoint, the suite's own choice |
+| PR-1 | only the carrier and 10 kHz above at +10 dBm; the ramp generator takes grounded sources ahead of passives; an imposed zero and a disconnected Due are separate runs; unusual drive decks need review |
+| Review needed | header directions, clock list and ratings, synthesizer step, source impedance, 3V3 and AREF, stock, prices, fees, model parameters. `SDR_CLOCK_REVIEW` only records that review |
+| Price mismatch | where an allowed discrepancy would cross 25 USD the suite waits; which quote rules is undecided |
+| Models | the delivery is trusted: deterministic drive output, self-contained models. Redefined or unused `.param` values need inspection |
+| LK-1 | a memoryless envelope model: each worst error is taken separately and may describe no real board; no dispersion, compression, jitter or multipath; one seed gives no error probability; never run with circuit transients for every prerequisite |
+| Resume | one runner per destination, unchanged inputs and dependencies; a new selection replaces `results.json` |

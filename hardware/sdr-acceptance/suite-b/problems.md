@@ -1,6 +1,6 @@
 # Problems found, and the reading used
 
-1. Run time. A full run does not fit 12 h (progress.md). A limit that does not finish is `not run` (SDR_BUDGET_S per limit, default 1800 s; SDR_TOTAL_S, default 12 h, for the whole run).
+1. Run time. A full run does not fit 12 h: about 100 h by hand count. A limit that does not finish is `not run` (SDR_BUDGET_S per limit, default 1800 s; SDR_TOTAL_S, default 12 h, for the whole run).
 2. Half step: at nominal parts for each carrier and at each figure's worst case.
 3. RX-4: `.noise` density taken as V/rtHz (ngspice default, check).
 4. RX-7: "the same tone with no 0 dBm tone before it" is a second run; clipping judged in the measuring windows.
