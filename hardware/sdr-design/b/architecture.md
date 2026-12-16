@@ -53,17 +53,17 @@ Switching the PNP and clamps to Preferred saves two loads ($1.228 per board befo
                 POWER0      ADCL0         ADCH0
 ```
 
-[V03 board coordinates](reference/v03/source/Arduino-DUE-V03.brd) in mm give a west edge at x = 16.6, beyond both USB outlines (x < 9) and jack (11.69). The first header centre is at 18.796. East edge 116.6 leaves 15 beyond the Due.
+[V03 board coordinates](../../reference/arduino-due/v03/source/Arduino-DUE-V03.brd) in mm give a west edge at x = 16.6, beyond both USB outlines (x < 9) and jack (11.69). The first header centre is at 18.796. East edge 116.6 leaves 15 beyond the Due.
 
-**MC-1, MC-3–6/9/10/12, LR-1/2/4/9–11/13/14.** Centre 100 × 62.34 mm across [V03](reference/v03/README.md), two 4.5 mm pin-name bands without top copper or vias. Pass all edge sockets through, SPI0 untouched, no mounting holes. Check print, continuity and plug access. KiCad 10, clean ERC/DRC, hashed licensed models. Two layers, solid bottom ground, stitched zones, short feedback, local 100 nF, extract pin capacitance. Apply [routing and silk checks](docs/afe.md) including labelled blocks and test pads. Use only SMA cables for board-to-board loops.
+**MC-1, MC-3–6/9/10/12, LR-1/2/4/9–11/13/14.** Centre 100 × 62.34 mm across [V03](../../reference/arduino-due/v03/README.md), two 4.5 mm pin-name bands without top copper or vias. Pass all edge sockets through, SPI0 untouched, no mounting holes. Check print, continuity and plug access. KiCad 10, clean ERC/DRC, hashed licensed models. Two layers, solid bottom ground, stitched zones, short feedback, local 100 nF, extract pin capacitance. Apply [routing and silk checks](../../../docs/afe.md) including labelled blocks and test pads. Use only SMA cables for board-to-board loops.
 
 <div style="break-after:page"></div>
 
 ## 2 of 3 · Keeping harmonics out of the antenna
 
-**TX-3 at risk. The filter bound needs at least −3 dBm wanted.** A negative dBc number says how far a line falls below the wanted tone. The [interface](docs/sdr-interface.md) counts *every* line within 2 MHz of each harmonic through 200 MHz.
+**TX-3 at risk. The filter bound needs at least −3 dBm wanted.** A negative dBc number says how far a line falls below the wanted tone. The [interface](../../../docs/sdr-interface.md) counts *every* line within 2 MHz of each harmonic through 200 MHz.
 
-**Why BASE at 6.765 MHz?** With 45% duty, 1.5 ns edges and +30 kHz modulation, LOW passes the second harmonic at −18.80 dBc. Halving LO drive gives −18.70, two buffered 8 MHz RC poles −27.05. Reducing each common string from five coils to three saves $.2572 including joints but [weakens the BASE bound](review/try/bound.txt) to −37.06 dBc and raises maximum [pass loss](review/try/power.txt) to 12.98 dB. Keep five.
+**Why BASE at 6.765 MHz?** With 45% duty, 1.5 ns edges and +30 kHz modulation, LOW passes the second harmonic at −18.80 dBc. Halving LO drive gives −18.70, two buffered 8 MHz RC poles −27.05. Reducing each common string from five coils to three saves $.2572 including joints but [weakens the BASE bound](review/bound.cpp) to −37.06 dBc and raises maximum [pass loss](review/power.cpp) to 12.98 dB. Keep five.
 
 **Build the ladders from the SMA inward.** Common high-pass series capacitors 1100, 333, 1100 pF alternate with two shunt strings of five coils each. Then select a low-pass row. Start and end with a capacitor to ground. Bridge each intervening coil string with its own capacitor to block harmonics. Each coil is 220 nH. Values below are mirrored about the centre.
 
@@ -87,7 +87,7 @@ Allow independent ±5% L and C plus 0.5 percentage point drift, 50 Ω source ±5
 
 **Drive.** The 0–5.25 V bound is for the RF output stage only. AC couple the local clock through 909 Ω into 33 Ω to the bypassed tap. 3.375 V square gives 59 mV rms at 50%, direct 5.25 V would give 92 mV. Check actual carrier impedance and edges. For RX 51 mV and TX ≤90 mV differential peak (10:1 level shift), require I5 > 0.273 mA for 330 Ω minimum degeneration. Stress a 10 kΩ AC buffer load. With typical 40 kΩ ∥ 5 pF output and 1 kΩ collector load, effective magnitudes are 873/831/684 Ω. The [clock model](review/clock.cpp) gives fundamental Fourier magnitude h = .3713–.5366. Two ideal arms deliver 2h × 70 mV × |Z|/(333 + 52) Ω, or 142/135/111 mV peak at geometric centre (2VT/I5 ≈ 52 Ω). Port data and 300/80 MHz bandwidths are typical. Verify loaded gain, DC null range and 29.7 MHz drive.
 
-**Due pins and LR-9.** Due 90 MHz exceeds 84 MHz rating. PWML0.3–7 are D2–6 for enable, TX, gain, 100 kHz clock and data. Drive D4 from PC26 only. Keep [PA29](reference/v03/source/Arduino-DUE-V03.sch) an input. 4.7 kΩ pull-downs beat 100 kΩ reset pulls (0.15 V). Buffer programming with transistors. Digital routes stay beside headers outside analog zones. Only static selects enter their own block by the shortest path through RC. ADCL0.2/1 receive I/Q, ADCH0.5/6 transmit I/Q.
+**Due pins and LR-9.** Due 90 MHz exceeds 84 MHz rating. PWML0.3–7 are D2–6 for enable, TX, gain, 100 kHz clock and data. Drive D4 from PC26 only. Keep [PA29](../../reference/arduino-due/v03/source/Arduino-DUE-V03.sch) an input. 4.7 kΩ pull-downs beat 100 kΩ reset pulls (0.15 V). Buffer programming with transistors. Digital routes stay beside headers outside analog zones. Only static selects enter their own block by the shortest path through RC. ADCL0.2/1 receive I/Q, ADCH0.5/6 transmit I/Q.
 
 **RX-5 headroom.** [TLV75533 DBV](https://www.ti.com/lit/ds/symlink/tlv755p.pdf) drops ≤215 mV at 500 mA through 85 °C. Lift its ground with 1.5 kΩ to output and 33 Ω to zero. Allow ±1% parts, 6 mV regulation, 40 µA ground current and ±5 mV ripple for 3.326–3.424 V *(check loaded lift)*. This rail bounds ADC drivers. For 1.65 ±1.60 V through 66 Ω plus the switch into 47 kΩ, the driver needs 3.255 V, leaving 71 mV above and 50 mV below. [TLV9064](https://www.ti.com/lit/gpn/tlv9064) quotes 20 mV at 10 kΩ, 5.5 V. Verify both ends at actual rail, centring and 1.01 V/µs. **Conversion clips.** At 3.20 V reference, a 3.25 V crest is 50 mV too high. For a sine, acos(1.55/1.60)/π ≈ 8% of each cycle saturates. RX-5 and RX-6 judge the analog pin and are exempt from the interface clipping gate. Keep the specified test. Elsewhere stop at 1.50 V peak about 1.65 V (3.15 V gate), with extra allowance for offset. LK-1 uses 0.8 V.
 
@@ -95,7 +95,7 @@ Allow independent ±5% L and C plus 0.5 percentage point drift, 50 Ω source ±5
 
 ## 3 of 3 · What to check before committing
 
-**Unresolved electrical limits are at risk unless marked failed.** Screen each component end and drift sign, combine worse ends at all nine temperature/supply pairs and repeat at half time step. Hold each 25 °C, 5 V correction across 15–35 °C and 4.50–5.25 V. Include 200 seeded RX-4 and TX-4 cases. These full [tests](docs/sdr-interface.md) await the schematic.
+**Unresolved electrical limits are at risk unless marked failed.** Screen each component end and drift sign, combine worse ends at all nine temperature/supply pairs and repeat at half time step. Hold each 25 °C, 5 V correction across 15–35 °C and 4.50–5.25 V. Include 200 seeded RX-4 and TX-4 cases. These full [tests](../../../docs/sdr-interface.md) await the schematic.
 
 | Limits | Targets and first checks |
 |---|---|
