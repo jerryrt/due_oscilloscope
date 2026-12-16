@@ -220,7 +220,9 @@ The reviewer checks that every clause line has a destination and that its meanin
 
 **L6 for x1.** It checks the exact set of the 21 ids expanded from the "Board rules" row. That row is found by its text anchor "these rows of [afe.md]", never by line number. It also checks both partial qualifications by anchor: "PW-2 where a rail is made" needs PW-2 to mention a made rail; "MC-1's standoff requirement" needs MC-1 to mention a standoff. The second currently resolves only to "no standoff", which is X6, and is settled with x1. The floor is 21.
 
-**D-id scanning.** L6 reads decision citations in source, affects, status and supersedes cells and in AFE prose. It ignores pin and component designators elsewhere in tables and in BOMs, schematics and SDR docs.
+**D-id scanning.** L6 reads decision citations in AFE prose and every table cell, including log fields. It skips pin and component references identified by context, such as V2’s “D38 and D39 are free”. BOMs, schematics and SDR docs remain outside this decision scan.
+
+**Withdrawal (§2).** Keep the issuance and append the withdrawal once. L6 allows historical citations of withdrawn IDs in the append-only log tables and in exact frozen source decision rows. Live requirements may not cite a withdrawn ID. The existing rules for ranges and explicit drop notes still apply.
 
 **Staging (rev 5, owner-visible, blocking before step 4).**
 
@@ -228,6 +230,8 @@ The decision IDs in `PENDING` start with D1–D33 and D-V2-1–18. Until
 step 6 redirects each source row, its ID has two definitions, one in
 A or V2 and one in the log. Both must match the frozen row byte for byte. L5 allows only that pair for an explicitly
 listed ID. A pending file or section alone grants no L5 exception.
+Outside the log and snapshots, L5 rejects decision sections and decision
+tables except for these exact source rows and their migration redirects.
 `PENDING` may only shrink against the baseline.
 
 | stage | active checks | invariant |
@@ -245,7 +249,8 @@ listed ID. A pending file or section alone grants no L5 exception.
 - A missing ledger or log is a failure, never a skip. Git unavailable is a failure.
 - A hash alone cannot show history, so baseline content is kept where it can be read back:
   - the merge-base with `origin/main` when the files exist there;
-  - committed copies in `hardware/afe-proto/tests/docs/baseline/` for the ledger, log and `PENDING`. Each copy matches its live file in the working tree and at HEAD. Refresh both together. Compare live content against HEAD and its parent as well as the merge base.
+  - committed copies in `hardware/afe-proto/tests/docs/baseline/` for the ledger, log and `PENDING`. Each copy matches its live file in the working tree and at HEAD. Refresh both together. Compare live content against HEAD and the merge base where available.
+- Check every parent-to-child transition from `80f9ef8a` through HEAD, including each side of a merge descended from that commit. This is the first commit with the log, ledger and `PENDING` together. The ledger and log must retain their previous bytes as a prefix and `PENDING` may only lose entries. Missing history or a missing protected file fails the check.
 - L5 checks that every baseline ledger line is still present. L10 checks that every baseline log row is unchanged byte for byte. Both read the content itself.
 
 **Deliberate breaks are permanent tests.** Each check has at least one parametrised fixture, kept in the suite, with L3 and L4 separate. Every failure case named in this section and in §2 has its own fixture. `__pycache__` is cleared around the fixtures.

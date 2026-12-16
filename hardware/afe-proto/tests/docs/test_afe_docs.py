@@ -52,7 +52,7 @@ def test_afe_documents():
 
 if __name__ != "__main__":
     import pytest
-    from doc_cases import CASES, break_copy, migration, review, withdrawal
+    from doc_cases import CASES, break_copy, historical_withdrawal, migration, review, withdrawal
 
     @pytest.fixture
     def isolated_cache(tmp_path, monkeypatch):
@@ -92,6 +92,27 @@ if __name__ != "__main__":
     def test_review(case, isolated_cache):
         review(PINNED, case)
 
+    def test_historical_withdrawal(isolated_cache):
+        historical_withdrawal(PINNED)
+
+    @pytest.mark.parametrize("kind", ["process", "links", "requirements"])
+    @pytest.mark.parametrize("row", ["### D1", "|D1|another decision|"])
+    def test_stray_decision(kind, row):
+        from doc_cases import sample, lint
+        inputs = sample(PINNED)
+        path = "docs/example.md"
+        inputs.kinds[path] = kind
+        inputs.data[path] = (row + "\n").encode()
+        assert any(e.startswith(f"L5 {path}:1 D1 decision") for e in lint(inputs))
+
+    def test_lr_decision():
+        import doc_lint as dl
+        line = next(line for line in (FROZEN / "afe.md").read_text().splitlines()
+                    if line.startswith("| LR-1 |"))
+        assert "D12" in line
+        errors = []
+        dl.citations(dl.A, line.replace("D12", "D999"), {}, {}, lambda *e: errors.append(e))
+        assert (6, dl.A, 1, "unresolved D999") in errors
 
     def test_withdrawal(isolated_cache):
         withdrawal(PINNED)
@@ -127,13 +148,52 @@ if __name__ != "__main__":
                                             (case == "stale-copy" and name == copy)):
                     return previous
                 return (root / name).read_bytes()
-            yield read
+            yield read, [("HEAD^", "HEAD")]
 
         monkeypatch.setattr(dl, "history", history)
         errors = dl.check(PINNED)
         expected = "L10 " if live == dl.LOG else "L5 "
         assert any(e.startswith(expected + live) and
                    ("baseline" if case == "stale-copy" else "HEAD^") in e for e in errors), errors
+
+    @pytest.mark.parametrize("name,depth", [("PENDING", 1), ("PENDING", 2),
+                                            ("afe-decisions.md", 1), ("afe-ids.txt", 1)])
+    def test_buried_transition(name, depth, tmp_path, monkeypatch):
+        import doc_history
+        import doc_lint as dl
+        from doc_cases import scratch_history
+
+        # Keep the working tree, HEAD and both copies identical after the bad edge.
+        live = {Path(p).name: p for p in (dl.LOG, dl.IDS, dl.PENDING)}
+        files = {}
+        for key, path in live.items():
+            files[path] = files[dl.HERE + "baseline/" + key] = (dl.ROOT / path).read_bytes()
+        path = live[name]
+        copy = dl.HERE + "baseline/" + name
+        if path == dl.PENDING:
+            first = files[path] + b"file historic.md\n"
+            restored = {**files, path: first, copy: first}
+            snapshots = [restored] + [files] * (depth + 1) + [restored] * (depth + 1)
+            bad = depth + 2
+            original_read = Path.read_bytes
+
+            def read_bytes(p):
+                return first if p in (dl.ROOT / path, dl.ROOT / copy) else original_read(p)
+
+            monkeypatch.setattr(Path, "read_bytes", read_bytes)
+        else:
+            # The edit and refresh lead to today's bytes, then only 'other' changes.
+            previous = files[path].replace(b"D1", b"D9", 1)
+            assert previous != files[path]
+            snapshots = [{**files, path: previous, copy: previous}] + [files] * (depth + 1)
+            bad = 1
+        commits = scratch_history(tmp_path, snapshots)
+        monkeypatch.setattr(doc_history, "START", commits[0])
+        monkeypatch.setattr(dl, "history", lambda root: doc_history.history(tmp_path))
+        errors = dl.check(PINNED)
+        label = "L10 " if path == dl.LOG else "L5 "
+        edge = f"{commits[bad - 1][:12]} -> {commits[bad][:12]}"
+        assert any(e.startswith(label + path) and edge in e for e in errors), errors
 
 
 if __name__ == "__main__":

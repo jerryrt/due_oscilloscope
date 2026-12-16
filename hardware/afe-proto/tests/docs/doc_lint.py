@@ -4,7 +4,7 @@ import hashlib
 import re
 import subprocess
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -53,6 +53,7 @@ class Inputs:
     bases: dict
     sizes: dict
     pins: dict
+    transitions: list = field(default_factory=list)
 
 
 def load(pins, sdr=False):
@@ -65,14 +66,17 @@ def load(pins, sdr=False):
                           FROZEN + "SHA256SUMS", *(FROZEN + k for k in pins)}
     data = {p: (ROOT / p).read_bytes() for p in paths if (ROOT / p).is_file()}
     bases, sizes = {}, {}
-    with history(ROOT) as read:
+    transitions = []
+    with history(ROOT) as (read, edges):
         for p in (IDS, LOG, PENDING):
             copy = HERE + "baseline/" + Path(p).name
             bases[p, "baseline"] = (ROOT / copy).read_bytes()
-            for rev in ("HEAD", "HEAD^"):
-                committed = read(p, rev)
-                if committed is not None:
-                    bases[p, rev] = committed
+            bases[p, "HEAD"] = read(p, "HEAD")
+            versions = {rev: read(p, rev) for rev in {r for edge in edges for r in edge}}
+            for parent, child in edges:
+                before, after = versions[parent], versions[child]
+                if before != after or before is None:
+                    transitions.append((p, parent, child, before, after))
             bases[p, "baseline at HEAD"] = read(copy, "HEAD")
             base = read(p)
             if base is not None:
@@ -82,7 +86,7 @@ def load(pins, sdr=False):
                 old = read(p)
                 if old is not None:
                     sizes[p] = len(old)
-    return Inputs(data, kinds, bases, sizes, pins)
+    return Inputs(data, kinds, bases, sizes, pins, transitions)
 
 
 def cells(line):
@@ -311,28 +315,11 @@ def binding(text, index, fail):
             fail(6, row.file, row.n, "MC-1 standoff anchor")
 
 
-def citation_lines(path, text):
-    # Only named columns and log fields distinguish decisions from designators.
-    fields = {"source", "affects", "status", "supersedes"}
-    header = []
+def citations(path, text, states, index, fail, frozen_rows=()):
     for n, line in enumerate(text.splitlines(), 1):
-        if not line.lstrip().startswith("|"):
-            header = []
-            yield n, line, references(line, path != SDR)
-            continue
-        parts = cells(line)
-        if not header or parts[0].lower() in ("id", "field"):
-            header = [c.lower() for c in parts]
-        refs = []
-        for i, value in enumerate(parts):
-            column = header[i] if i < len(header) else ""
-            named = column in fields or (i == 1 and parts[0].lower() in fields)
-            refs.extend(references(value, path != SDR and named))
-        yield n, line, refs
-
-
-def citations(path, text, states, index, fail):
-    for n, line, refs in citation_lines(path, text):
+        # V2:72 frees a pair of Due pins. Keep scanning the rest of the cell.
+        scanned = re.sub(r"\bD[1-9]\d* and D[1-9]\d* are free\b", "", line) if path == V2 else line
+        refs = references(scanned, path != SDR)
         if path == SDR:
             for local in re.findall(rf"\b{LOCAL}\b", line):
                 if (SDR, local) not in index and not local.startswith("PR-"):
@@ -349,6 +336,8 @@ def citations(path, text, states, index, fail):
             if states.get(key) == "issued (no row)" or (interior and states.get(key) == "withdrawn"):
                 continue
             if states.get(key) == "withdrawn":
+                if (path == LOG and line.lstrip().startswith("|")) or n in frozen_rows:
+                    continue
                 if not (line.startswith("| " + key + " |") and "withdrawn (" in line):
                     fail(6, path, n, "withdrawn id " + key)
                 continue
@@ -359,6 +348,13 @@ def citations(path, text, states, index, fail):
                          for (f, k), group in index.items() for r in group)
             if not ok:
                 fail(6, path, n, "unresolved " + key)
+
+
+# Historical phrasing where an ID describes scope or evidence instead of a target.
+SUPERSEDES_EXCEPTIONS = {
+    "D31": ("D3 for AW-3", "D3"),
+    "D19": ("confirmed by D39 Q-A", ""),
+}
 
 
 def relationships(rows, replaces, pending, fail, log=LOG):
@@ -382,11 +378,9 @@ def relationships(rows, replaces, pending, fail, log=LOG):
         if clause == "—":
             continue
         pattern = ID if log == LOG else rf"(?:{LOCAL}|{DEC})"
-        # D31 scopes D3 to AW-3. D19 names D39 as confirmation.
-        if log == LOG and decision == "D31":
-            clause = clause.replace("D3 for AW-3", "D3")
-        if log == LOG and decision == "D19":
-            clause = clause.replace("confirmed by D39 Q-A", "")
+        if log == LOG and decision in SUPERSEDES_EXCEPTIONS:
+            phrase, target = SUPERSEDES_EXCEPTIONS[decision]
+            clause = clause.replace(phrase, target)
         targets = re.findall(rf"(?<![\w-]){pattern}\b", clause)
         if not targets:
             fail(7, log, 1, decision + " invalid Supersedes")
@@ -487,21 +481,60 @@ def frozen(data, pins, fail):
 def check_originals(data, pending, fail):
     def originals(path):
         result = defaultdict(list)
-        for line in data.get(path, b"").splitlines(keepends=True):
+        for n, line in enumerate(data.get(path, b"").splitlines(keepends=True), 1):
             match = re.match(rb"^\s*\|\s*(D(?:-V2-)?\d+)\s*\|", line)
             if match:
-                result[match[1].decode()].append(line)
+                result[match[1].decode()].append((n, line))
         return result
 
+    frozen_rows = defaultdict(set)
     log = originals(LOG)
     for source in (A, V2):
         live = originals(source)
-        frozen_rows = originals(FROZEN + Path(source).name)
-        for key, expected in frozen_rows.items():
-            if key in pending:
-                for path, actual in ((source, live), (LOG, log)):
-                    if actual[key] != expected:
-                        fail(5, path, 1, key + " must match the frozen decision row")
+        snapshot = originals(FROZEN + Path(source).name)
+        for key, rows in snapshot.items():
+            original_n, expected = rows[0]
+            if key not in pending:
+                continue
+            for path, actual in ((source, live), (LOG, log)):
+                if not actual[key]:
+                    # A missing row has no live line. Cite its pinned location.
+                    fail(5, FROZEN + Path(source).name, original_n, key + " missing frozen decision row in " + path)
+                for i, (n, line) in enumerate(actual[key]):
+                    if i or line != expected:
+                        fail(5, path, n, key + " must match the frozen decision row")
+                    elif path == source:
+                        frozen_rows[path].add(n)
+    return frozen_rows
+
+
+def stray_decisions(path, text, frozen_rows, fail):
+    for n, line in outside_fences(text):
+        heading = re.match(rf"^ {{0,3}}###\s+({DEC})\b", line)
+        if heading:
+            fail(5, path, n, heading[1] + " decision section outside log")
+        elif line.lstrip().startswith("|") and n not in frozen_rows:
+            parts = cells(line)
+            if re.fullmatch(DEC, parts[0]):
+                key = parts[0]
+                source = V2 if key.startswith("D-V2-") else A
+                if (key in HISTORIC and path == source and len(parts) == 4
+                        and parts[-1] in (f"moved to afe-decisions.md#{key}", f"moved to {LOG}#{key}")):
+                    continue
+                fail(5, path, n, parts[0] + " decision row outside log")
+
+
+def transition(path, base, actual, rev, fail):
+    if base is None or actual is None:
+        fail(10 if path == LOG else 5, path, 1, "missing protected file against " + rev)
+    elif path == PENDING:
+        for key in sorted(set(actual.decode().splitlines()) - set(base.decode().splitlines())):
+            fail(5, path, 1, f"PENDING grew: {key} against {rev}")
+    elif not actual.startswith(base):
+        now = actual.splitlines(keepends=True)
+        n = next(i for i, line in enumerate(base.splitlines(keepends=True), 1)
+                 if i > len(now) or now[i - 1] != line)
+        fail(10 if path == LOG else 5, path, n, f"changed append-only content against {rev}")
 
 
 def lint(inputs, files=None):
@@ -523,16 +556,9 @@ def lint(inputs, files=None):
             if base is None or base != expected:
                 fail(10 if path == LOG else 5, path, 1, rev + " differs from live file")
             continue
-        # Compare the committed pair directly, even during another working edit.
-        actual = inputs.bases.get((path, "HEAD"), b"") if rev == "HEAD^" else data.get(path, b"")
-        if path == PENDING:
-            for key in sorted(set(actual.decode().splitlines()) - set(base.decode().splitlines())):
-                fail(5, path, 1, f"PENDING grew: {key} against {rev}")
-        elif not actual.startswith(base):
-            now = actual.splitlines(keepends=True)
-            n = next(i for i, line in enumerate(base.splitlines(keepends=True), 1)
-                     if i > len(now) or now[i - 1] != line)
-            fail(10 if path == LOG else 5, path, n, f"changed append-only content against {rev}")
+        transition(path, base, data.get(path), rev, fail)
+    for path, parent, child, before, after in inputs.transitions:
+        transition(path, before, after, f"{parent[:12]} -> {child[:12]}", fail)
     ledger_text = data.get(IDS, b"").decode()
     states = ledger(ledger_text, fail)
     # X14 repeats seven V2 rules and amends four A tests. Allow exactly one
@@ -591,7 +617,7 @@ def lint(inputs, files=None):
                 fail(6, row.file, row.n, "broken redirect " + row.status)
         elif not row.status.startswith("withdrawn"):
             defs[row.key].append(row.file)
-    check_originals(data, pending, fail)
+    frozen_rows = check_originals(data, pending, fail)
     for key, state in states.items():
         locations = defs[key]
         if key in HISTORIC and key in pending:
@@ -607,7 +633,10 @@ def lint(inputs, files=None):
             fail(5, IDS, 1, f"{key} unexpected definitions {locations}")
     for path, kind in kinds.items():
         if kind in ("requirements", "log", "process", "links", "sdr-requirements"):
-            citations(path, data.get(path, b"").decode(), states, index, fail)
+            text = data.get(path, b"").decode()
+            if kind in ("requirements", "process", "links"):
+                stray_decisions(path, text, frozen_rows[path], fail)
+            citations(path, text, states, index, fail, frozen_rows[path])
     binding(data.get(SDR, b"").decode(), index, fail)
     relationships(rows, replaces, pending, fail)
     frozen(data, inputs.pins, fail)

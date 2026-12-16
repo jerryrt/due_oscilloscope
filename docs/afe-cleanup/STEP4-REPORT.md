@@ -1,7 +1,7 @@
 # Step 4 review | AFE ID ledger and document lint
 
 Step 4 began at `2586b4b5` on `afe-j602-correction`. This round addresses
-both reviews of `80f9ef8a`. The default
+both reviews of `a627ddba`. The default
 lint and the x1 command below both exited 0 without findings. No requirements,
 decision rows, frozen files, design inputs or SDR files changed.
 
@@ -57,17 +57,24 @@ and staging list. The three readable copies in
 this round needed no refresh. The lint requires equality in the working
 tree and separately at HEAD. It checks growth of PENDING and changes
 to earlier log or ledger bytes against HEAD and the merge base where
-available. It also checks HEAD against its first parent. Refresh a copy
+available. It checks every protected parent-to-child transition through HEAD. Refresh a copy
 in the same diff as its live file. The host uses Git and the PCB image
 uses libgit2 1.9. Missing Git access fails the check.
 
+## PLAN §4 amendments for explicit review
+
+| Topic | `a627ddba` | This round |
+|---|---|---|
+| D-ID scope | Scanned prose and four named table fields | Scan all AFE table cells, including decision text and log metadata. Exclude designators by context. L5 rejects stray decision headings and rows outside the log, preserving staged originals and redirects. |
+| Baselines | Require each copy to match the working file and separately the committed file at HEAD | Keep both comparisons and the merge-base check. |
+| Withdrawal | §2 defines the L5 mechanism. Append one withdrawal and retain issuance. | §4 allows historical citations in frozen decision rows and log tables. Live requirement citations still fail. |
+| History | Checked HEAD against its first parent | Check every protected edge through HEAD, including merges. The log arrived at `67c30af2` and was corrected at `2586b4b5`. Enforcement starts at `80f9ef8a`, the first commit with all three files. |
+
 ## Review fixes and permanent tests
 
-The container document event passed **107 tests**. The table counts the
-78 parameterized single mutations. Each starts with a clean sample and
-checks the diagnostic on a broken copy. The other 29 tests cover five
-migration cases, eleven review cases, six simulated history cases, one
-withdrawal sequence and six checks of real inputs or helpers.
+The container document event passed **125 tests**. The table counts
+84 parameterized single mutations. Other tests cover migration, real inputs,
+history, withdrawals, stray decisions and review reproductions.
 
 - L5 compares each of the 51 pending decision rows in both the source and
   the log with the pinned original, including whitespace. Cases change
@@ -76,16 +83,20 @@ withdrawal sequence and six checks of real inputs or helpers.
   third definition, wrong source, early removal and missing redirect.
   A paired redirect and removal passes. Reinstating that removed D1 fails.
 - History tests cover all three files with a stale HEAD copy and with a
-  simultaneous refresh hiding a change from the parent.
+  simultaneous refresh hiding a change from the parent. Temporary Git repositories
+  exercise a removal and re-addition separated and followed by one or two
+  unrelated commits, and synchronized log or ledger edits followed by an
+  unrelated commit. Each test checks the offending commit pair.
 - To withdraw an issued ID, append a five-field ledger line for the same
   ID with state `withdrawn`, authority, date and reason. Remove the live
   definition. The fixture accepts that transition and rejects a second
   withdrawal. A separate case retains the definition and fails.
 - L6 checks each redirect and rejects ambiguous rows. It scans the five
   AFE files classified as `links` (N3), with a missing citation in
-  `docs/hardware.md` as the break. In tables, only source, affects, status
-  and supersedes cells supply decision references. V2:72 passes with D38
-  and D39 absent from the test ledger and with both numbers changed.
+  `docs/hardware.md` as the break. LR-1 and the Decision, Why, Need and
+  Owner’s words cells reject D999. V2:72 passes with both pin numbers
+  changed and rejects a dangling decision alongside the pins. VT-21 can
+  be withdrawn while D-V2-14 and its log fields still cite it.
 - L7 takes status from the log in either input order. It reads targets
   beyond “for” and distinguishes D31’s AW-3 scope and D19’s D39 evidence
   from targets. PLAN now records the D39 answers. Four historical drafts
@@ -97,8 +108,8 @@ withdrawal sequence and six checks of real inputs or helpers.
 | L2 | 400 Unicode characters and three sentences per requirement, 60,000 bytes for A, 25,000 for common rules, other file sizes against the merge base | 6 — text, uppercase and lowercase sentences, each file cap and ratchet |
 | L3 | Decision heading, original or new table format, fields, date, attribution, kind, status and quotation form | 20 — ID, question, affects, by, kind, date and trailing garbage, words, status and each of 11 missing fields |
 | L4 | Dates, quotations and owner references in requirement text | 5 — name, quote, numeric date and two month-name formats. The clean PW-6 exception in the same input exempts none of them |
-| L5 | Ascending numbers within ledger prefixes, unique definitions, issuance, withdrawals, append-only history and shrinking staging set | 10 — compact duplicate log row, checker misuse, missing list, duplicate, unlisted, order, altered ledger, missing ledger, withdrawn state and appended withdrawal with a live definition |
-| L6 | Local-first citations, ranges, redirect chains and binding anchors | 14 — shadowed and duplicate redirects, bad source decision, missing range interior, bad decision, absent redirect file or ID, cycle, binding set, row anchor, both target phrases and both SDR qualifications |
+| L5 | Ascending numbers within ledger prefixes, unique definitions, issuance, withdrawals, append-only history and shrinking staging set | 11 — stray decision heading, compact duplicate log row, checker misuse, missing list, duplicate, unlisted, order, altered ledger, missing ledger, withdrawn state and appended withdrawal with a live definition |
+| L6 | Local-first citations, ranges, redirect chains and binding anchors | 19 — dangling decisions in five table cells, shadowed and duplicate redirects, bad source decision, missing range interior, bad decision, absent redirect file or ID, cycle, binding set, row anchor, both target phrases and both SDR qualifications |
 | L7 | Both directions of supersession and an open decision for each pending amendment | 4 — later target after “for”, decided target, missing reverse reference and missing status |
 | L8 | Relative Markdown links and heading or HTML anchors, excluding stored SDR reviews | 3 — missing file, missing fragment and heading inside a code fence |
 | L9 | Existing PINNED digests, checksum manifest, both RULE_DOC assignments and both LED package sources | 6 — either snapshot, manifest, either gate and package |
@@ -140,12 +151,13 @@ document paths.
 ```sh
 t=hardware/afe-proto/tests
 docker/pcb/run.sh -m 3G -t 600 -c 2 bash "$t/run_tier.sh" event \
-  "$t/docs/doc_lint.py" "$t/docs/doc_cases.py" "$t/docs/test_afe_docs.py" docs/afe-ids.txt
+  "$t/docs/doc_lint.py" "$t/docs/doc_history.py" "$t/docs/doc_cases.py" "$t/docs/test_afe_docs.py" \
+  docs/afe-cleanup/PLAN.md docs/afe-cleanup/STEP4-REPORT.md
 docker/pcb/run.sh -m 3G -t 600 -c 2 bash "$t/run_tier.sh" commit
 ```
 
-The document event exited 0 with 107 passes in 3 s wall time.
-The full commit tier exited 0 in 56 s against its 100 s budget. Pytest
+The document event exited 0 with 125 passes.
+At `a627ddba`, the full commit tier exited 0 in 56 s against its 100 s budget. Pytest
 reported 965 passed, 170 skipped, 347 deselected, nine expected failures
 and one Pillow deprecation warning.
 

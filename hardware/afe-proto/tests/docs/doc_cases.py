@@ -66,6 +66,12 @@ CASES = {
     "after-for": (7, "LR-15 and D40", LOG, "Supersedes | —",
                   "Supersedes | MC-1 for mounting and LR-15"),
     "fenced-anchor": (8, "missing anchor", A, "", "\n~~~md\n## Phantom\n~~~\n[bad](#phantom)"),
+    "requirement-decision": (6, "unresolved D999", RULES, "Protect.", "Protect per D999."),
+    "why-decision": (6, "unresolved D999", LOG, "Why | Test", "Why | see D999"),
+    "words-decision": (6, "unresolved D999", LOG, "not recorded", '"see D999"'),
+    "need-decision": (6, "unresolved D999", LOG, "Need | Test", "Need | see D999"),
+    "decision-cell": (6, "unresolved D999", LOG, "Retain.", "See D999."),
+    "decision-section": (5, "decision section outside log", A, "", "\n### D1\n"),
     "source-decision": (6, "unresolved D999", RULES, "apart. | D40", "apart. | D999"),
     "withdraw-reuse": (5, "unexpected definitions", IDS, "", "LR-15 | withdrawn | D40 | test | retired\n"),
 
@@ -152,15 +158,19 @@ def coexistence(pins):
     """Use pinned source rows even after step 6 redirects the live files."""
     inputs = sample(pins)
     data = inputs.data
-    for key in ("SC-4", "SC-11", "DF-3", "SM-6", "VT-6", "VT-12"):
+    for key in ("SC-4", "SC-7", "SC-11", "DF-3", "SM-6", "VT-6", "VT-12", "VT-21"):
         data[IDS] += f"{key} | issued | A | test | -\n".encode()
         data[A] += f"| {key} | Keep. | D40 | live |\n".encode()
-    data[IDS] = data[IDS].replace(b"D40 | issued", b"D1 | issued | A | test | -\nD40 | issued")
+    data[IDS] = data[IDS].replace(b"D40 | issued", b"D1 | issued | A | test | -\nD18 | issued | A | test | -\nD40 | issued")
+    # Frozen D1 cites D18. Model D18 as already redirected.
+    data[A] += b"| D18 | See log | D18 | moved to afe-decisions.md#D18 |\n"
+    data[LOG] += DECISION.replace("D40", "D18").replace(
+        "Question | Decision", "Decision | Recommendation").encode()
     data[A] += b"\n| ID | Decision | Recommendation | Affects |\n|---|---|---|---|\n"
     data[PENDING] += b"file docs/afe.md\n"
-    data[IDS] += b"D-V2-2 | issued | V2 | test | -\n"
-    data[LOG] = data[LOG].replace("Supersedes | —".encode(), b"Supersedes | D1")
-    for path, key in ((V2, "D-V2-2"), (A, "D1")):
+    data[IDS] += b"D-V2-2 | issued | V2 | test | -\nD-V2-14 | issued | V2 | test | -\n"
+    data[LOG] = data[LOG].replace("Supersedes | —".encode(), b"Supersedes | D1", 1)
+    for path, key in ((V2, "D-V2-2"), (V2, "D-V2-14"), (A, "D1")):
         source = data[FROZEN + path.split("/")[-1]].splitlines(keepends=True)
         original = next(line for line in source if line.startswith(f"| {key} |".encode()))
         old = DECISION.replace("D40", key).replace("Question | Decision", "Decision | Recommendation")
@@ -211,6 +221,8 @@ def review(pins, case):
         assert not lint(inputs)  # Neither D38 nor D39 exists in this fixture.
         data[V2] = data[V2].replace(b"D38 and D39 are free", b"D998 and D999 are free")
         assert not lint(inputs)
+        data[V2] = data[V2].replace(b"are free", b"are free per D997")
+        assert any(e.startswith("L6 ") and "unresolved D997" in e for e in lint(inputs))
         return
     if case == "links":
         inputs.kinds["docs/hardware.md"] = "links"
@@ -241,8 +253,14 @@ def review(pins, case):
         key = b"D-V2-2" if path == V2 else b"D1"
         original = next(l for l in data[path].splitlines() if l.startswith(b"| " + key + b" |"))
         data[path] = data[path].replace(original, original.replace(b" | ", b" |  ", 1))
-    expected = "definition" if case.startswith("vt-") or case == "compact" else "frozen"
-    assert any(e.startswith("L5 ") and expected in e for e in lint(inputs))
+    if case in ("source", "stub", "v2-source", "log"):
+        if case == "stub":
+            path, key = A, b"D1"
+        n = next(n for n, line in enumerate(data[path].splitlines(), 1)
+                 if line.startswith(b"| " + key + b" |"))
+        assert any(e.startswith(f"L5 {path}:{n} ") and "frozen" in e for e in lint(inputs))
+        return
+    assert any(e.startswith("L5 ") and "definition" in e for e in lint(inputs))
 
 
 def withdrawal(pins):
@@ -252,3 +270,59 @@ def withdrawal(pins):
     assert not lint(inputs)
     inputs.data[IDS] += b"LR-15 | withdrawn | D40 | test | again\n"
     assert any(e.startswith("L5 ") and "LR-15" in e for e in lint(inputs))
+
+
+def historical_withdrawal(pins):
+    inputs = coexistence(pins)
+    data = inputs.data
+    assert all(b"VT-21 measures" in data[path] for path in (V2, LOG))
+    data[LOG] = data[LOG].replace(b"Why | Test", b"Why | VT-21 tests it.", 1)
+    inputs.bases[LOG, "sample"] = data[LOG]
+    data[IDS] += b"VT-21 | withdrawn | D40 | test | retired\n"
+    data[A] = data[A].replace(b"| VT-21 | Keep. | D40 | live |\n", b"")
+    assert not lint(inputs), lint(inputs)
+    data[RULES] = data[RULES].replace(b"Keep apart.", b"See VT-21.")
+    assert any(e.startswith("L6 " + RULES) and "withdrawn id VT-21" in e for e in lint(inputs))
+
+
+def scratch_history(root, snapshots):
+    """Write a tiny loose-object repo, also usable in the image without git."""
+    import hashlib
+    import zlib
+
+    repo = root / ".git"
+    (repo / "refs/remotes/origin").mkdir(parents=True)
+
+    def obj(kind, body):
+        raw = f"{kind} {len(body)}\0".encode() + body
+        oid = hashlib.sha1(raw).hexdigest()
+        path = repo / "objects" / oid[:2] / oid[2:]
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(zlib.compress(raw))
+        return oid
+
+    def tree(entries):
+        body = b""
+        for name, value in sorted(entries.items()):
+            if isinstance(value, dict):
+                mode, oid = "40000", tree(value)
+            else:
+                mode, oid = "100644", obj("blob", value)
+            body += f"{mode} {name}\0".encode() + bytes.fromhex(oid)
+        return obj("tree", body)
+
+    commits = []
+    for n, files in enumerate(snapshots):
+        entries = {"other": str(n).encode()}
+        for path, content in files.items():
+            folder = entries
+            *dirs, name = path.split("/")
+            for part in dirs:
+                folder = folder.setdefault(part, {})
+            folder[name] = content
+        parent = f"parent {commits[-1]}\n" if commits else ""
+        who = f"Test <test@example.org> {1700000000 + n} +0000"
+        commits.append(obj("commit", f"tree {tree(entries)}\n{parent}author {who}\ncommitter {who}\n\ntest\n".encode()))
+    (repo / "HEAD").write_text(commits[-1] + "\n")
+    (repo / "refs/remotes/origin/main").write_text(commits[0] + "\n")
+    return commits
