@@ -110,6 +110,37 @@ if __name__ != "__main__":
         assert not any(kind.startswith("sdr") for kind in inputs.kinds.values())
         assert dl.SDR in inputs.data and dl.SIDS not in inputs.data
 
+    def test_sdr_enabled_scope():
+        import doc_lint as dl
+        inputs = dl.load(PINNED, sdr=True)
+        assert inputs.kinds.get(dl.SDR) == "sdr-requirements"
+        assert inputs.kinds.get(dl.SLOG) == "sdr-log"
+        assert inputs.kinds.get(dl.INTERFACE) == "sdr-contract"
+        assert dl.SIDS in inputs.data
+
+        # Exercise the loaded requirements without enforcing unrelated SDR findings.
+        original = inputs.data[dl.SDR]
+        assert b"| SY-1 |" in original
+        inputs.data[dl.SDR] = original.replace(b"| SY-1 |", b"| SY-01 |", 1)
+        errors = dl.lint(inputs)
+        assert any(e.startswith(f"L1 {dl.SDR}:") and "invalid id SY-01" in e for e in errors), errors
+
+    def test_sdr_cli(monkeypatch):
+        import sys
+        import doc_lint as dl
+        calls = []
+
+        def check(pins, sdr=False, files=None):
+            calls.append(sdr)
+            return []
+
+        monkeypatch.setattr(dl, "check", check)
+        monkeypatch.setattr(sys, "argv", [__file__, "--sdr"])
+        with pytest.raises(SystemExit) as result:
+            runpy.run_path(__file__, run_name="__main__")
+        assert result.value.code == 0
+        assert calls == [True]
+
     def test_git_required(monkeypatch):
         import doc_lint
 

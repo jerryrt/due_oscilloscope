@@ -222,6 +222,8 @@ The reviewer checks that every clause line has a destination and that its meanin
 
 **D-id scanning.** L6 reads decision citations in AFE prose and every table cell, including log fields. It exempts individual pin and component references in V2’s bus, SC-11 and ratio switch rows and the J602 plan’s “CH1's D101”. Other occurrences on the same line still count. BOMs, schematics and SDR docs remain outside this decision scan.
 
+Inside `docs/sdr-requirements.md`, `PR-n` always refers to the SDR requirement with that ID.
+
 **Withdrawal (§2).** Keep the issuance and append the withdrawal once. L6 allows historical citations of withdrawn IDs in log table rows present at `START` and in exact frozen source decision rows. Later log rows and live requirements may not cite a withdrawn ID. The existing range rules still apply. An explicit drop note in a requirement exempts only the historical mention.
 
 **Staging (rev 5, owner-visible, blocking before step 4).**

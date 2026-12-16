@@ -31,6 +31,7 @@ and update the associated fixtures in that same step (X6).
 ### Opt-in SDR checks
 
 - L1 reads SY, RX, TX, CO, CK, PR and LK in SDR requirement tables.
+  Inside `docs/sdr-requirements.md`, `PR-n` always refers to the SDR requirement with that ID.
   Bench-test rows remain references. L2 caps the requirements at 11,000
   bytes and the interface at 17,000 bytes, following PLAN’s decimal units.
 - L3 reads the one 11-column SDR decision table, checks its header,
