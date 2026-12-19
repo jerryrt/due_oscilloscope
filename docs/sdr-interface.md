@@ -48,7 +48,7 @@ not loaded.
 | Clipping | a receive figure measured while A0 or A1 leaves 0.05 to 3.15 V is `not run`, except in RX-5 and RX-6; RX-7 is checked only in its measuring windows, not during the overload |
 | Modes | the drive file gives receive at each gain, transmit, idle and reset; in receive the DACs sit at their idle values |
 | Settling | a steady transient figure is taken over one window of at least 200 µs starting at least 100 µs after its state starts. Where it is near its limit, it is taken again over two windows starting at least 1 ms after; both must give the same verdict, or it is `not run`. RX-7 and PR-1 are judged continuously |
-| Near its limit | within 1 dB of a limit in dB, or within 10 % of any other |
+| Near its limit | within 1 dB of a limit in dB, or within 10 % of any other. LK-1's error count is never near: its circuit figures are repeated where they are near their own limits |
 | Carriers | receive: 6.765, 13.56 and 29.7 MHz. Transmit and LK-1: 6.78, 13.56 and 27.12 MHz (TX-9) |
 | Unchecked datasheet figures (TX-4, the reference range) | taken as written until a source replaces them |
 
