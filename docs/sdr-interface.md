@@ -47,7 +47,9 @@ not loaded.
 | Offsets | signals have a non-zero offset from the LO, except in LK-1 |
 | Clipping | a receive figure measured while A0 or A1 leaves 0.05 to 3.15 V is `not run`, except in RX-5 and RX-6; RX-7 is checked only in its measuring windows, not during the overload |
 | Modes | the drive file gives receive at each gain, transmit, idle and reset; in receive the DACs sit at their idle values |
-| Settling | a steady transient figure is taken from at least 1 ms after its state starts, over two successive windows of at least 200 µs; both must give the same verdict, or it is `not run`. RX-7 and PR-1 are judged continuously |
+| Settling | a steady transient figure is taken over one window of at least 200 µs starting at least 100 µs after its state starts. Where it is near its limit, it is taken again over two windows starting at least 1 ms after; both must give the same verdict, or it is `not run`. RX-7 and PR-1 are judged continuously |
+| Near its limit | within 1 dB of a limit in dB, or within 10 % of any other |
+| Carriers | receive: 6.765, 13.56 and 29.7 MHz. Transmit and LK-1: 6.78, 13.56 and 27.12 MHz (TX-9) |
 | Unchecked datasheet figures (TX-4, the reference range) | taken as written until a source replaces them |
 
 ### Host correction
@@ -66,68 +68,81 @@ on receive for each gain.
 | ID | Reading |
 |---|---|
 | RX-1 | passes where, at each of the three carriers, the gain holds as in RX-5 and `lo_hz` as in RX-9 |
-| RX-3 | each signed offset is judged at each gain |
-| RX-5 | the full-scale case is a 100 kHz tone at the level the small-signal gain says reaches full scale, at both gains; residue is the rms of everything at the pin but DC and that tone |
-| RX-6 | offsets of 400 kHz, 500 kHz, 1, 2 and 5 MHz, each sign; the waveform at the pin less the waveform with no input, its largest excursion, not sampled |
-| RX-7 | the recovery tone is at 30 kHz from the LO and starts as the 0 dBm tone stops; its level is fitted over each 66.7 µs window from 1 to 2 ms after, against the same tone with no 0 dBm tone before it |
-| RX-8 | by transient, amplitudes fitted over 1 ms; tones and filters as below |
+| RX-3 | ±30 kHz at each gain |
+| RX-5 | the full-scale case is a +100 kHz tone at the level the small-signal gain says reaches full scale, at both gains; residue is the rms of everything at the pin but DC and that tone |
+| RX-6 | +400 kHz; the waveform at the pin less the waveform with no input, its largest excursion, not sampled |
+| RX-7 | at 13.56 MHz, low gain. Routine run, a short proxy: the 0 dBm tone at +20 kHz is on for 100 µs; a tone at +30 kHz starts as it stops and runs 200 µs; its level is fitted over each 66.7 µs window starting 100 µs or more after the stop, against the same tone with no 0 dBm tone before it. The longer check: the 0 dBm tone is on for 10 ms and the windows run from 1 to 2 ms after |
+| RX-8 | by transient; tones and filters as below |
 | RX-9 | requests as below; every `lo_hz` is within 500 Hz of what was asked, and successive values differ by at most 1000 Hz. A reviewer checks the synthesizer's step against its datasheet |
-| RX-10, TX-7 | every 5 kHz from 10 to 100 kHz, each sign; then the two points halfway beside the worst one |
-| TX-3 | sidebands are every line within 2 MHz of each harmonic of the carrier |
+| RX-10, TX-7 | RX-10 at ±10, ±30 and ±100 kHz; TX-7 at ±30 kHz |
+| TX-3 | sidebands are every line within 2 MHz of each harmonic of the carrier; signal at ±30 kHz |
 | TX-4 | the small-signal admittance Y of each DAC pin at 1.65 V, 1 to 250 kHz, in receive and in transmit: 1/Re(Y) and Im(Y)/2πf |
-| TX-5 | signal offsets f of 10, 30 and 100 kHz, each sign; the images are the lines at k × 500 kHz ± f from the LO, k from 1, up to 2 MHz either side; the signal itself is not one |
-| TX-6 | the offsets of TX-7 and 1, 2 and 5 kHz; then the two points halfway beside the worst one |
-| TX-8 | each antenna port loaded with a silent 50 Ω; the summed line power over at least 1 ms after the state has settled; switch-on transients are not judged |
+| TX-5 | signal at ±30 kHz; the images are the lines at k × 500 kHz ± f from the LO, k from 1, up to 2 MHz either side; the signal itself is not one |
+| TX-6 | after correction at ±30 kHz; before it at +10, +30 and +100 kHz |
+| TX-8 | at 13.56 MHz: each antenna port loaded with a silent 50 Ω; the summed line power over at least 200 µs after the state has settled; switch-on transients are not judged |
 | V5 | the current averaged over the simulated time, switching included, in reset, idle, receive at each gain and transmit; at most 100 mA; reported under the ID `V5` |
 
-RX-8 tones are 0.53, 0.75, 1.0, 1.35 and 1.705 MHz, and halfway beside the
-worst, each against the carrier at the same input level. LOW is judged at 6.765
-MHz and HIGH at 29.7 MHz. BASE, where there is one, is also judged at 6.765 MHz.
-At 13.56 MHz only the filter `design.json` states is judged.
+TX-1 and TX-2 are judged at ±30 kHz. RX-8 tones are 0.53 and 1.705 MHz, each
+against the carrier at the same input level, at low gain. LOW is judged at
+6.765 MHz and HIGH at 29.7 MHz. BASE, where there is one, is also judged at
+6.765 MHz.
 
 RX-9 asks, for each of the LOW and HIGH ranges, for `low`, `high − 2000` and 20
 carriers from `default_rng(3).integers(low, high − 2000, 20)`. For each carrier
 f it also asks f + 500, f + 1000, f + 1500 and f + 2000 Hz.
 
-### Worst case, temperature and supply
+### The sample
 
 A value in `parts.csv` lies anywhere from `min` to `max` at 25 °C, and drifts as
 `value × (1 + tc_ppm_c × (T − 25) / 1e6)`, where the drift coefficient may have
 either sign. Where a datasheet gives only a typical value, the test uses it;
 `models/README.md` lists each such value and the results repeat the list. Each
 value and coefficient sign is independent of the others. Nominal means every
-value nominal, no drift, 25 °C and 5.0 V. A test runs, for every limit:
+value nominal, no drift, 25 °C and 5.0 V.
 
-1. Nominal.
-2. Screening, at the three carriers. Each value alone at `min` and at `max`, at
+Every limit judged by transient runs on nominal values only. A design still has
+to meet it over SY-24's range; its reviewers check that. TX-4 and RX-4, which
+need no transient, also run:
+
+1. Screening, at the three carriers. Each value alone at `min` and at `max`, at
    25 °C and 5.0 V, with no drift. Then each coefficient sign alone, at 35 °C
    and 5.0 V, with every value nominal and every other coefficient zero.
-   Offset-swept limits (RX-10, TX-6, TX-7) screen at 10, 30 and
-   100 kHz only.
-3. For each figure, pin, band, side of its limit, carrier and gain, note the
+2. For each figure, pin, band, side of its limit, carrier and gain, note the
    worse end of each value and the worse sign. Where the two ends give the same
    figure, or neither is worse than nominal, take `max` and the positive sign.
-4. All together at those ends, at 15, 25 and 35 °C (`.temp`) and at 4.50, 5.0
-   and 5.25 V, with the full offset sweep. At 15 °C the signs are the opposite of
-   those at 35 °C. Equal sets of ends are run once.
-5. For RX-4 and TX-4 only, 200 combinations from one
-   `numpy.random.default_rng(1)`. For each, draw for every row of `parts.csv`
-   in file order its end, `integers(2)`, and its coefficient sign,
-   `integers(2)`; then the temperature, the carrier and the supply, each
-   `integers(3)` among the three above.
+3. All together at those ends, at 15, 25 and 35 °C (`.temp`) and at 4.50, 5.0
+   and 5.25 V. At 15 °C the signs are the opposite of those at 35 °C. Equal
+   sets of ends are run once.
+4. 200 combinations from one `numpy.random.default_rng(1)`. For each, draw for
+   every row of `parts.csv` in file order its end, `integers(2)`, and its
+   coefficient sign, `integers(2)`; then the temperature, the carrier and the
+   supply, each `integers(3)` among the three above.
 
-In the 200 combinations of RX-4 only `noise.cir` is run: `GI` and `GQ` are the
-smallest found in steps 1 to 4 at high gain, at the same carrier and offset, and
-the 1 dB check is not repeated.
+In every RX-4 case but nominal only `noise.cir` is run: `GI` and `GQ` are the
+nominal values from `circuit.cir`, scaled by the change in G that `noise.cir`
+shows in that case, and the 1 dB check is not repeated.
 
 One simulation serves every limit it can. Before a full run, the runner times
 one case of each kind and prints the hours the run is expected to take. A pass is
 marked `sampled`, and `method` says `with random` or `without random`. A limit
-whose steps did not all finish is `not run`. The nominal case and each figure's
-worst case are repeated at half the time step; if the verdict changes, the limit
-is `not run`.
+whose steps did not all finish is `not run`. A figure near its limit is repeated
+at half the time step; if the verdict changes, the limit is `not run`.
 
 ### PR-1
+
+The routine run is at 13.56 MHz, with ramps of 50 µs and 100 µs between them,
+and the antenna tone 10 kHz above the carrier. It has ten cases: each port with
+V5 off and the Due unpowered; then reset, receive at low gain, receive at high
+gain and transmit, each once with the first port driven and V5 ramping first,
+and once with the second port driven and the Due's voltages ramping first. A
+one-port design drives its port in both. The pin loads, diodes, limits and
+averaging below apply to both runs.
+
+The longer check is run once on the final design before any order of boards, at
+nominal values, with the transmit offset at +30 kHz and the correction of 6.78,
+13.56 or 27.12 MHz. It covers every case below at those three carriers for
+transmit and at 6.765, 13.56 and 29.7 MHz otherwise, and RX-7 as its row says.
+Its results are recorded apart from the routine run's.
 
 The shield is judged in four states: V5 on or off, each with the Due powered or
 unpowered.
@@ -180,12 +195,9 @@ The test may run on a model of gain, phase, noise, image and distortion taken
 from the circuit, with the clock errors LK-1 states. The transmitter and
 receiver software is the test writers', the same for every design.
 
-- It is run twice for each carrier and gain: from a nominal unit to a nominal
-  unit, and between two worst units.
-- The transmitting worst unit takes its gain error, image and distortion each as
-  the largest found in any transmit case run at that carrier. The receiving one
-  takes its gain error, image, distortion and noise each as the largest found in
-  any receive case.
+- It is run for each carrier and gain from a nominal unit to a nominal unit,
+  with the gain, image, distortion and noise of the nominal runs. The receive
+  figures at 6.78 and 27.12 MHz come from nominal receive runs made for it.
 - The level is set so that the larger of the peaks at A1 and A0 is 0.8 V.
 - The distortion is a third-order term that reproduces the third harmonic of a
   30 kHz tone measured on `circuit.cir` at that level. The model's gain, image

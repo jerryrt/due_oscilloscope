@@ -10,7 +10,7 @@ reads a limit is in the [interface](sdr-interface.md). Designs are made by
 [hardware/sdr-design](../hardware/sdr-design/README.md).
 
 Not yet ruled on, and read one way by the tests until it is: RX-1 (SD-18), RX-4
-(SD-24, SD-25), TX-1 (SD-26), LK-1 (SD-19), SY-9's PW-1 (SD-27), SY-23 (SD-17),
+(SD-24, SD-25), TX-1 (SD-26), SY-9's PW-1 (SD-27),
 ranges of points (SD-20). Known faults: SY-16 and PR-1 (SD-21), RX-8 (SD-22),
 RX-5 and RX-6 (SD-23).
 
@@ -23,7 +23,7 @@ RX-5 and RX-6 (SD-23).
 | SY-3 | Half duplex only: a board receives or transmits at any one time, and a loopback is from one board to another | SD-1 | live |
 | SY-4 | Analog I/Q on two ADC inputs and the two DAC outputs, corrected on the host | SD-1 | live |
 | SY-5 | Two fixed filters chosen by jumpers, 6.765 to 14.35 and 13.553 to 29.7 MHz, each for both directions and each blocking the AM broadcast band | SD-1 | live |
-| SY-6 | A design may add a third filter, used at 6.765 MHz, if circuit changes alone cannot meet TX-3 there. It does not change the carrier ranges | SD-12 | live |
+| SY-6 | A design may add a third filter, used from 6.765 to 6.795 MHz, if circuit changes alone cannot meet TX-3 there. It does not change the carrier ranges | SD-12 | live |
 | SY-7 | Mixers are bought parts; no home-built mixer. The switch chip of [design A](../hardware/sdr-design/a/architecture.md), the SN74CBTLV3253, may serve as the mixer | SD-1, SD-15 | live |
 | SY-9 | The board rules are these rows of [afe.md](afe.md), read for this shield: MC-1, MC-3 to MC-6, MC-9, MC-10, MC-12; PW-1, PW-2 where a rail is made, PW-4 to PW-6; LR-1, LR-2, LR-4, LR-9 to LR-11, LR-13, LR-14. SMA ports and filter jumpers replace the AFE's connector and option rows | SD-1, SD-5 | live |
 | SY-10 | The shield rests on the stacking headers. MC-1's standoff requirement does not apply. The shield has no mounting holes | SD-8 | live |
@@ -62,6 +62,7 @@ covers a carrier, the design states which one it uses there.
 | RX-8 | The AM broadcast band, 0.53 to 1.705 MHz, at least 30 dB below the carrier's level at the filter's output, with each filter | SD-5 | live |
 | RX-9 | The LO can be set anywhere in the carrier range in steps of 1 kHz or finer | SD-5 | live |
 | RX-10 | Before correction, the level in band is within 3 dB of the level at 10 kHz | SD-5 | live |
+| TX-9 | Transmit carriers lie in the ISM bands 6.765 to 6.795, 13.553 to 13.567 and 26.957 to 27.283 MHz. TX-1 to TX-7 and LK-1 hold there and are judged at 6.78, 13.56 and 27.12 MHz. Receive, and TX-8 while receiving, keep RX-1's range. It limits the carrier, not the width of the signal (SD-30) | SD-28 | live |
 | TX-1 | 0 dBm, within 3 dB, into 50 ohm | SD-15 | live |
 | TX-2 | With a tone 30 kHz from the LO, the line at the LO at least 40 dB below the signal after the host's null | SD-5 | live |
 | TX-3 | Every harmonic of the carrier up to 200 MHz, with its sidebands, at least 40 dB below the signal at the connector | SD-5 | live |
@@ -73,13 +74,13 @@ covers a carrier, the design states which one it uses there.
 | CO-1 | At most 25 USD a board for the first batch of 5: assembled parts, fees, bare board, connectors and headers, before shipping, duty and tax | SD-15 | live |
 | CK-1 | Every clock and control input on the shield inside its rated frequency at the top carrier. The select pins of the SN74CBTLV3253 in [design A](../hardware/sdr-design/a/architecture.md) have no rated frequency; their rating is worked out from the chip's switching times | SD-5, SD-15 | live |
 | PR-1 | A0, A1, DAC0 and DAC1 stay between -0.2 and 3.45 V with the shield or the Due powered or not, in any order, and an antenna port driven continuously at up to +10 dBm; with the Due unpowered, at most 100 uA flows into it in all | SD-5 | live |
-| LK-1 | 16-QAM with no bit error in 100,000 pseudo-random bits from one shield to the other: 100,000 symbols a second, root raised cosine with roll-off 0.35, the two boards' clocks 30 ppm off in the same and in opposite directions, the attenuation that puts the peak at the ADC at half of full scale, at both gains and all three carriers | SD-5 | live |
+| LK-1 | 16-QAM with no bit error in 100,000 pseudo-random bits from one shield to the other: 100,000 symbols a second, root raised cosine with roll-off 0.35, the two boards' clocks 30 ppm off in the same and in opposite directions, the attenuation that puts the peak at the ADC at half of full scale, at both gains and TX-9's three carriers | SD-5, SD-28 | live |
 
 ## When a limit passes
 
 | ID | Requirement | Source | Status |
 |---|---|---|---|
-| SY-23 | A limit passes on a sample of the part combinations: each part alone at both its extremes, and all at their worse ends together. RX-4 and TX-4, judged by frequency-domain analysis alone, are also tried on 200 fixed random combinations. The result says it was sampled, and which way | SD-6, SD-9 | live |
+| SY-23 | A verdict comes from the sample the [interface](sdr-interface.md) lists, and says it was sampled. Before any order of boards, the design passes the longer check the interface lists, run once on the final design | SD-29 | live |
 | SY-24 | Every limit holds from 15 to 35 degrees C ambient, with parts at their datasheet and tolerance extremes. A correction measured on a unit at 25 degrees C holds across that range | SD-5 | live |
 
 Two notes for a designer. At 6.765 MHz the second harmonic lies inside the LOW
@@ -97,7 +98,7 @@ DS or DHO oscilloscope.
 |---|---|---|
 | TX-1, TX-2, TX-3, TX-5, TX-6, TX-7, TX-8 | a separate receiver on the antenna port through attenuators | an RTL-SDR with HF input, about 40 USD; fixed attenuators and SMA cables, about 15 USD |
 | RX-1, RX-3, RX-5, RX-6, RX-9, RX-10 | the other shield transmits, with its own errors measured first as above | as above |
-| RX-6 tones the other shield cannot produce | design check only; not measured on the bench | none |
+| RX-6 tones the other shield cannot produce, and receive outside TX-9's bands | design check only; not measured on the bench unless another source is found | none |
 | RX-4 | receive with the port terminated | 50 ohm terminator, about 3 USD |
 | RX-7, RX-8, PR-1 to 0 dBm | the other shield or the Due's DAC, oscilloscope on the pins; RX-8's upper tones have no source yet | none |
 | PR-1 above 0 dBm, TX-4, CK-1 | design check only; not measured on the bench | none |
