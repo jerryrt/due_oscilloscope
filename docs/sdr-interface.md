@@ -58,9 +58,11 @@ It is measured on the same unit at 25 °C and 5.0 V, one for each carrier, and
 on receive for each gain.
 
 - Transmit has one DC offset for each DAC, chosen to make the LO line smallest.
-- For each offset size f, a gain and phase are applied to Q, chosen on the tone
-  at +f to make its unwanted sideband or image smallest.
-- −f uses the conjugate, as a real filter would, and each sign is judged
+- For each offset size f, one correction is chosen from the tones at +f and −f
+  together. Each corrected signal may take a part of both I and Q, each part
+  with its own gain and phase, as real filters would. It is chosen to make each
+  tone's unwanted sideband or image smallest.
+- The same stored correction is applied to both signs, and each sign is judged
   separately.
 
 ### Each limit
