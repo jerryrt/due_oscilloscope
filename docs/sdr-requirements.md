@@ -56,7 +56,7 @@ covers a carrier, the design states which one it uses there.
 | RX-1 | Carrier range 6.765 to 29.7 MHz, judged at 6.765, 13.56 and 29.7 MHz | SD-3 | live |
 | RX-3 | Image rejection at least 40 dB after correction on the host, for a tone 20 dB below full scale at 10, 30 and 100 kHz either side of the LO | SD-5 | live |
 | RX-4 | Noise floor of the complex I/Q signal at most -100 dBm in any 25 kHz in band at the high gain, with the datasheet's worst-case part figures | SD-3, SD-5 | live |
-| RX-5 | Two gains, 30 and 60 dB, each within 3 dB at 10 kHz from the LO, usable to full scale without slewing: with a 100 kHz signal at full scale at the pin, gain is within 1 dB of the small-signal gain and everything else there but DC is at least 30 dB below the signal | SD-5, SD-6 | live |
+| RX-5 | Two gains, 30 and 60 dB, each within 3 dB at 10 kHz from the LO, usable to full scale without slewing: with a 100 kHz signal at full scale at the pin, gain is within 1 dB of the small-signal gain and everything else there but DC is at least 30 dB below the signal. Receive gain is judged after a one-time calibration of each board, stored and applied by the Due or the host | SD-5, SD-6, SD-36 | live |
 | RX-6 | A tone from 400 kHz to 5 MHz from the LO, at the level a 10 kHz tone needs to reach full scale, reaches the ADC at least 40 dB below full scale, at both gains | SD-5 | live |
 | RX-7 | After a 0 dBm tone at 20 kHz from the LO has been on for 10 ms and stops, a tone 20 dB below full scale is within 1 dB of its settled level within 1 ms | SD-5 | live |
 | RX-8 | The AM broadcast band, 0.53 to 1.705 MHz, at least 30 dB below the carrier's level at the filter's output, with each filter | SD-5 | live |
