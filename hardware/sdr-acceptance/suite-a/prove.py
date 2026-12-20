@@ -110,7 +110,7 @@ def delivery(path):
 
 
 def cost(path):
-    for price, status in [(15, 'pass'), ('15.01', 'fail')]:
+    for price, status in [(20, 'pass'), ('20.01', 'fail')]:
         (path / 'parts.csv').write_text(
             'ref,distributor_no,param,nominal,min,max,tc_ppm_c,price5,price20,stock\n'
             f'R1,X,r_in,50,49.5,50.5,100,{price},5,5\n'

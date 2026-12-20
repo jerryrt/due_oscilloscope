@@ -71,7 +71,7 @@ covers a carrier, the design states which one it uses there.
 | TX-6 | For a signal anywhere within 100 kHz of the LO, TX-1 holds after the host's correction, and before it the level is within 3 dB of the level at 10 kHz | SD-4, SD-5 | live |
 | TX-7 | The unwanted sideband at least 40 dB below the signal after correction, in band | SD-5 | live |
 | TX-8 | In reset, before firmware runs, idle and receiving, each antenna port carries at most -40 dBm in total from 10 kHz to 200 MHz | SD-5 | live |
-| CO-1 | At most 25 USD a board for the first batch of 5: assembled parts, fees, bare board, connectors and headers, before shipping, duty and tax | SD-15 | live |
+| CO-1 | At most 30 USD a board for the first batch of 5: assembled parts, fees, bare board, connectors and headers, before shipping, duty and tax | SD-34 | live |
 | CK-1 | Every clock and control input on the shield inside its rated frequency at the top carrier. The select pins of the SN74CBTLV3253 in [design A](../hardware/sdr-design/a/architecture.md) have no rated frequency; their rating is worked out from the chip's switching times | SD-5, SD-15 | live |
 | PR-1 | A0, A1, DAC0 and DAC1 stay between -0.2 and 3.45 V with the shield or the Due powered or not, in any order, and an antenna port driven continuously at up to +10 dBm; with the Due unpowered, at most 100 uA flows into it in all | SD-5 | live |
 | LK-1 | 16-QAM with no bit error in 100,000 pseudo-random bits from one shield to the other: 100,000 symbols a second, root raised cosine with roll-off 0.35, the two boards' clocks 30 ppm off in the same and in opposite directions, the attenuation that puts the peak at the ADC at half of full scale, at both gains and TX-9's three carriers | SD-5, SD-28 | live |
@@ -81,7 +81,7 @@ covers a carrier, the design states which one it uses there.
 | ID | Requirement | Source | Status |
 |---|---|---|---|
 | SY-23 | A radio limit, meaning RX-1 to RX-10, TX-1 to TX-3, TX-5 to TX-8 and LK-1, passes with every part typical and with any one part alone at its extremes, all of that part's values included. RX-4 keeps its datasheet worst-case noise figures. All parts at their worst together is reported as a warning, not a failure. PR-1, SY-16, TX-4, CK-1, CO-1 and the board rules of SY-9 still hold at the worst combination of values. A verdict comes from the sample the [interface](sdr-interface.md) lists, and says it was sampled. Before any order of boards, the design passes the longer check the interface lists, run once on the final design | SD-29, SD-32 | live |
-| SY-24 | Every limit holds from 15 to 35 degrees C ambient, with parts taken as SY-23 says. A correction measured on a unit at 25 degrees C holds across that range | SD-5, SD-32 | live |
+| SY-24 | Every limit holds from 15 to 35 degrees C ambient, with parts taken as SY-23 says; the protection limits, PR-1 and SY-16, are judged at room temperature, 25 degrees C. A correction measured on a unit at 25 degrees C holds across that range | SD-5, SD-32, SD-33 | live |
 | SY-25 | The first 5 boards are prototypes: their radio limits are measured on the bench as far as its equipment reaches, and what is not measured is listed | SD-32 | live |
 
 Two notes for a designer. At 6.765 MHz the second harmonic lies inside the LOW

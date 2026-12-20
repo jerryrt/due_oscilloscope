@@ -12,7 +12,7 @@ the designer's own, from simplified models; nothing is built.
 | `reviews/` | the independent reviews of step 5 | |
 
 `a/` and the reviews were written against 20 USD and TX-1 within 2 dB; the
-requirements now say 25 USD and 3 dB. `b/` fails at those too, on its author's
-own unreviewed figures: 27.61 USD a board, transmit level up to 6.59 dB off,
-111 mA against PW-1's 100, and receive clipping. Each directory's scripts are
+requirements now say 30 USD and 3 dB. `b/` fails on its author's own
+unreviewed figures: transmit level up to 6.59 dB off, 111 mA against PW-1's
+100, and receive clipping. Each directory's scripts are
 as their author left them, and links in `b/` point into its author's workspace.
