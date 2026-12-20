@@ -104,8 +104,8 @@ value nominal, no drift, 25 °C and 5.0 V.
 
 Every limit judged by transient runs on nominal values only. A design still has
 to meet it over SY-23's and SY-24's range; its reviewers check that. For a radio
-limit, a value a datasheet does not bound is taken as typical; for PR-1, SY-16,
-TX-4 and CK-1 it may not be relied on.
+limit, and for PR-1 and SY-16 at room temperature, a value a datasheet does not
+bound is taken as its typical value; for TX-4 and CK-1 it may not be relied on.
 
 A warning is recorded with its own figure and case, apart from the verdict. A
 warning run that did not finish is listed as not run and leaves the verdict as
