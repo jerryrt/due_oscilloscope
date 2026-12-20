@@ -5,7 +5,7 @@ import numpy as np
 from core import Design,ROOT,instance
 from prove import fixture
 from test_limits import filter_pair,test_broadcast
-from test_rx import BAND,level,response,test_rx_flat
+from test_rx import LINES,level,response,test_rx_flat
 from tones import AM,group,validated
 
 
@@ -17,7 +17,7 @@ def check(path,broken,scale):
     unit.screen=False
     g='low'
     # Compare both pins of a translated receiver and the direct filter output.
-    offsets=tuple(BAND)
+    offsets=tuple(LINES)
     rx=group(unit,c,g,offsets,level(g)/np.sqrt(len(offsets)),False)
     am=group(unit,c,g,AM,50e-6/np.sqrt(len(AM)),True)
     assert rx is not None and am is not None
@@ -27,7 +27,7 @@ def check(path,broken,scale):
             if f in AM:
                 return filter_pair(d,c,drive,5,25,(),f,scale)[0]/50e-6
             return abs(response(unit,c,g,f))
-        points=(*AM,10000,30000,60000,100000)
+        points=(*AM,*LINES)
         expected=dict(zip(points,map(single,points)))
         errors=[np.max(abs((am if f in AM else rx)[f]/v-1)) for f,v in expected.items()]
         print('relative errors',errors,flush=True)

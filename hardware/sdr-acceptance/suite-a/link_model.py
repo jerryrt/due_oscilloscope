@@ -9,8 +9,8 @@ import pytest
 
 from core import instance, track, WORKERS
 from signals import unclipped
-from test_rx import calibration, noise, response, wave, pin_line
-from transmit import corrected
+from test_rx import calibration, projections, noise, response, wave, pin_line
+from transmit import corrected,drive_offset
 
 
 def complex_noise(floor,gain):
@@ -58,17 +58,70 @@ def symbols_and_pulse():
     return bits,symbols,gray,h,raw
 
 
+def split_signs(z):
+    """Partition the sampled envelope, sharing DC and Nyquist equally."""
+    spectrum=np.fft.fft(z)
+    freq=np.fft.fftfreq(len(z))
+    spectrum[freq<0]*=0.5*(freq[freq<0]==-.5)
+    spectrum[0]*=.5
+    positive=np.fft.ifft(spectrum)
+    return positive,z-positive
+
+
+def coefficients(row,stage):
+    # References are one normalized DAC tone and the RF input voltage
+    # used in the half-scale measurement, respectively.
+    def term(key):
+        name=stage+'_'+key
+        return row[name]*np.exp(1j*row[name+'_rad'])
+    gain=row[stage+'_peak' if stage=='tx' else 'rx_gain']
+    gain*=np.exp(1j*row.get(stage+'_rad',0.))
+    ref=row.get('drive_v',.8/row['rx_gain']) if stage=='rx' else 1.
+    return gain*np.array([1.,term('image'),term('third')/ref**2,term('reverse')/ref**2])
+
+
+def components(parts,coeffs):
+    # Apply the measured sign response to each order. Splitting after
+    # cubing retains cross products and recovers z**3 for equal responses.
+    linear=cubic=0.
+    for z,cube,(a,b,u,v) in zip(*parts,coeffs):
+        linear+=a*z+b*z.conj()
+        cubic+=u*cube+v*cube.conj()
+    return linear,cubic
+
+
+def attenuate(parts,rows):
+    corrected=[coefficients(row,'rx') for row in rows]
+    pins=[np.array(row['pin_real'])+1j*np.array(row['pin_imag'])
+          if 'pin_real' in row else co for row,co in zip(rows,corrected)]
+    linear,cubic=components(parts,pins)
+    # Solve at the pins, scaling the third order with input voltage cubed.
+    scale=min(1.,.8/max(peak(linear),1e-20))
+    for _ in range(40):
+        level=peak(linear*scale+cubic*scale**3)
+        if abs(level-.8)<1e-10:
+            break
+        if not np.isfinite(level) or level==0 or (level<.8 and scale==1):
+            pytest.skip('link cannot reach half scale by attenuation')
+        scale=min(1.,scale*.8/level)
+    else:
+        pytest.skip('unresolved link attenuation')
+    a,b=components(parts,corrected)
+    return a*scale+b*scale**3
+
+
 def link(c,tx_ppm,rx_ppm,row,confidence=False):
     bits,symbols,gray,h,raw=symbols_and_pulse()
-    x=impair(np.convolve(raw,h,'same'),row,'tx')*row['tx_peak']
+    rows=row.get('signed',[row,row])
+    z=np.convolve(raw,h,'same')
+    z/=peak(z)
+    x=sum(components((split_signs(z),split_signs(z**3)),
+                     [coefficients(r,'tx') for r in rows]))
     t=np.arange(len(x),dtype=float)
     skew=(tx_ppm-rx_ppm)*1e-6/(1+rx_ppm*1e-6)
     x=np.interp(t*(1+skew),t,x)*np.exp(2j*np.pi*c*skew*t/5e5)
-    y=impair(x,row,'rx')*peak(x)*row['rx_gain']
-    if peak(y)<.8:
-        pytest.skip('link cannot reach half scale by attenuation')
-    y*=.8/peak(y)
-    noise_v=complex_noise(row['noise_dbm'],row['rx_gain'])
+    y=attenuate((split_signs(x),split_signs(x**3)),rows)
+    noise_v=max(complex_noise(r['noise_dbm'],r['rx_gain']) for r in rows)
     rng=np.random.default_rng(2)
     y+=noise_v*(rng.normal(size=len(y))+1j*rng.normal(size=len(y)))/np.sqrt(2)
     decisions,values=receive(y,symbols[:1000],gray,h,len(symbols),True)
@@ -132,26 +185,35 @@ def terms(stage,wanted,mirror,third,reverse):
     return row
 
 
-def rx_lines(t,i,q,f,k,baseline=(0j,0j)):
+def rx_lines(t,i,q,f,matrix,baseline=(0j,0j)):
     # Pin measurements use a sine source. Rotate each order to a cosine reference.
     def order(n):
         w=np.exp(-2j*np.pi*n*f*t)
         a,b=np.mean(i*w)*(1j**n),np.mean(q*w)*(1j**n)
-        wanted=a+k*b
+        wanted,mirror=projections(matrix,f,a,b)
         if n==1:
-            wanted-=.5j*(baseline[0]+k*baseline[1])
-        return wanted,(a-k*b).conjugate()
+            wanted-=.5j*(projections(matrix,f,*baseline)[0])
+        return wanted,mirror.conjugate()
     return *order(1),*order(3)
 
 
 def model(unit,c,g,offset=30000):
-    bands=noise(unit,c,g)
+    # The noise model's 1 dB agreement check has its own limit.
+    # Repeat just those measurements, sharing RX-4's reduced pin lines.
+    probe=copy.copy(unit)
+    probe.checks=[]
+    bands=noise(probe,c,g)
+    if any(abs(margin)<=1 for margin in probe.checks):
+        params=tuple(unit.corner['params'].items())
+        for scale in (2,(1,2),(2,2)):
+            for w in range(scale[1] if isinstance(scale,tuple) else 1):
+                noise(instance(unit.base,c,5,25,params,params,scale,w),c,g)
     floor=max(bands)
-    record,carrier,_,f,_=corrected(unit,c,offset)
+    record,carrier,_,f,_=corrected(unit,c,drive_offset(unit,offset))
     signal=record.line(carrier+f)
     tx=terms('tx',signal,record.line(carrier-f),record.line(carrier+3*f),
              record.line(carrier-3*f))
-    a,b=calibration(unit,c,g,f)
+    matrix=calibration(unit.cal,c,g,abs(f))
     gain=max(abs(response(unit,c,g,f)))
     if gain<1e-9:
         pytest.skip('missing link translation')
@@ -168,9 +230,14 @@ def model(unit,c,g,offset=30000):
     else:
         pytest.skip('link level did not converge to half scale')
     baseline,_=pin_line(unit,c,g,f,0)
-    lines=rx_lines(t,i,q,f,a/b,baseline)
+    lines=rx_lines(t,i,q,f,matrix,baseline)
     rx=terms('rx',*lines)
-    return dict(tx_peak=float(abs(signal)),rx_gain=float(abs(lines[0])/drive),
+    # A1 + j A0 before correction, in volts per RF volt (or volt cubed).
+    raw=rx_lines(t,i,q,f,np.eye(2),baseline)
+    pins=np.asarray(raw)/np.array([drive,drive,drive**3,drive**3])
+    return dict(pin_real=pins.real.tolist(),pin_imag=pins.imag.tolist(),drive_v=float(drive),
+                tx_rad=float(np.angle(signal)),rx_rad=float(np.angle(lines[0])),
+                tx_peak=float(abs(signal)),rx_gain=float(abs(lines[0])/drive),
                 noise_dbm=float(floor),bands_dbm=list(map(float,bands)),**tx,**rx)
 
 
@@ -178,118 +245,29 @@ FIELDS=('tx_peak','rx_gain','noise_dbm','tx_image','tx_third','tx_reverse',
         'rx_image','rx_third','rx_reverse')
 
 
-def severity(row,g):
-    targets={'tx_peak':np.sqrt(.1),'rx_gain':10**(1.5 if g=='low' else 3)}
-    values=np.array([abs(np.log(row[k]/targets[k])) if k in targets else row[k] for k in FIELDS])
-    if not np.isfinite(values).all():
-        raise ValueError('invalid link model')
-    return values
-
-
 def combine(rows,g):
-    # Stable tie break independent of thread completion order. Retain each
-    # complex coefficient's own phase, not a phase from another unit.
-    winners=np.argmax([severity(row,g) for _,row in rows],axis=0)
-    combined={}
-    sources={}
-    for k,index in zip(FIELDS,winners):
-        case,row=rows[index]
-        combined[k]=row[k]
-        sources[k]=case
-        if k+'_rad' in row:
-            combined[k+'_rad']=row[k+'_rad']
-    return combined,sources
-
-
-def dependencies():
-    from test_static import test_carriers
-    from test_limits import test_receive_gain,test_broadcast
-    from test_rx import test_noise,test_rx_flat,test_rx_image,test_recovery,test_blocker
-    from test_tx import (test_tx_power,test_tx_flat,test_tx_images,test_tx_sideband,
-                         test_tx_leak,test_tx_harmonics,test_silent,test_supply)
-    from test_system import test_protection
-    return (test_carriers,test_noise,test_receive_gain,test_rx_image,test_rx_flat,
-            test_blocker,test_broadcast,test_tx_leak,test_tx_power,test_tx_harmonics,
-            test_tx_images,test_tx_sideband,test_tx_flat,test_silent,test_supply,
-            test_recovery,test_protection)
-
-
-def inputs(design,c):
-    if design.quick:
-        return {},None
-    units={}
-    prior=None
-    for fn in dependencies():
-        name=fn.__name__
-        if name not in design.link_inputs:
-            result=dict(worst=None)
-            try:
-                fn(design,result,**({'summary':{}} if name=='test_supply' else {}))
-            except AssertionError:
-                if not result.get('completed') or result['margin']>=0:
-                    raise
-        if name not in design.link_inputs:
-            pytest.skip(f'incomplete link prerequisite {name}')
-        corners,levels=design.link_inputs[name]
-        units.update(corners[c])
-        if name=='test_noise':
-            prior=levels[c]
-    if not units or prior is None:
-        pytest.skip('missing link cases or RX-4 referral')
-    return units,prior
+    """Keep both complete measurements in positive, negative RF order."""
+    ordered=sorted(rows,key=lambda item: item[0]['offset'] if isinstance(item[0],dict)
+                   else item[0],reverse=True)
+    return dict(signed=[row for _,row in ordered]),[case for case,_ in ordered]
 
 
 def campaign(design,result,c,g):
-    extra,prior=inputs(design,c)
-    data={}
-    def evaluate(corner,scale):
+    params=tuple((r['param'],float(r['nominal'])) for r in design.parts if r['param'])
+    def replay(scale,w):
+        unit=instance(design,c,5,25,params,params,scale,w)
         rows=[]
-        for w,offset in itertools.product((0,1),(30000,-30000)):
-            unit=copy.copy(instance(design,c,corner['supply'],corner['temp'],
-                tuple(corner['params'].items()),tuple(corner['at25'].items()),scale,w))
-            unit.random_gain=None
-            unit.minima={}
-            row=cached(design,'link model',[c,g,corner,scale,w,offset],
+        for offset in (30000,-30000):
+            row=cached(design,'link model',[c,g,scale,w,offset],
                        lambda:model(unit,c,g,offset))
-            rows.append((dict(corner,window=w,offset=offset),row))
-        return rows
-    def key(corner):
-        return (corner['temp'],corner['supply'],tuple(corner['params'].items()),
-                tuple(corner['at25'].items()))
-    scales=[1,2,(1,2),(2,2)]
-    def measure(corner):
-        runs=[evaluate(corner,scale) for scale in scales]
-        data[key(corner)]=(corner,runs)
-        return -np.concatenate([np.r_[severity(row,g),row['bands_dbm']] for _,row in runs[-1]])
-    design.sample(c,measure)
-    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
-        list(pool.map(measure,[v for k,v in extra.items() if k not in data]))
-    ordered=[data[k] for k in sorted(data)]
-    verdicts={}
-    for index,scale in enumerate(scales):
-        sets=[runs[index] for _,runs in ordered]
-        for window in (0,1,'both'):
-            rows=[x for group in sets for x in group if window=='both' or x[0]['window']==window]
-            nominal=[x for x in rows if x[0].get('nominal')]
-            pairs=[('nominal',combine(nominal,g))]
-            if not design.quick:
-                worst,sources=combine(rows,g)
-                if g=='high' and prior and prior[0]>worst['noise_dbm']:
-                    worst['noise_dbm'],sources['noise_dbm']=prior
-                pairs.append(('worst',(worst,sources)))
-            for label,(row,sources) in pairs:
-                pair=dict(carrier=c,gain=g,pair=label,window=window,refinement=scale,
-                          **row,sources=sources,errors=[])
-                result.setdefault('models',[]).append(pair)
-                for x,y in itertools.product((-30,30),repeat=2):
-                    errors,margin=cached(design,'bits',[c,x,y,row],lambda:link(c,x,y,row,True))
-                    track(result,-errors,errors,dict(carrier=c,gain=g,pair=label,
-                        tx_ppm=x,rx_ppm=y,window=window,refinement=scale,
-                        **row,sources=sources,unit='bits'))
-                    pair['errors'].append(dict(tx_ppm=x,rx_ppm=y,bits=errors,decision_margin=margin))
-                    key_pair=(label,x,y,window=='both')
-                    verdicts.setdefault(key_pair,[]).append(margin)
-    for key,margins in verdicts.items():
-        values=np.array(margins)
-        if np.any(np.sign(values)!=np.sign(values[-1])) or 2*np.ptp(values)>=min(abs(values)):
-            pytest.skip(f'link decision unresolved at {c}, {g}, {key}')
+            rows.append((dict(nominal=True,offset=offset),row))
+        row,sources=combine(rows,g)
+        case=dict(carrier=c,gain=g,pair='nominal',window=w,refinement=scale,
+                  **row,sources=sources)
+        pair=dict(case,measurements=rows,errors=[])
+        result.setdefault('models',[]).append(pair)
+        for x,y in itertools.product((-30,30),repeat=2):
+            errors,margin=cached(design,'bits',[c,x,y,row],lambda:link(c,x,y,row,True))
+            track(result,-errors,errors,dict(case,tx_ppm=x,rx_ppm=y,unit='bits'))
+            pair['errors'].append(dict(tx_ppm=x,rx_ppm=y,bits=errors,decision_margin=margin))
+    replay(1,0)

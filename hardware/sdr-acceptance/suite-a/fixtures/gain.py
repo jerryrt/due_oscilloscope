@@ -5,7 +5,7 @@ body=mixer(0).replace('31.62278','21').replace('Vspur spur GND sin(0 0 200meg)',
 make('gain',body)
 d=design('gain')
 for s in (1,2):
-    for w in (0,1):
+    for w in windows(s):
         u=unit(d,s=s,w=w)
         for f in (-10000,10000):
             t,i,q=wave(u,c,'low',f,0)

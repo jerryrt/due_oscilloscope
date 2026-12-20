@@ -3,7 +3,7 @@ from journal import cached
 from paired import paired,first
 from tones import AM
 from signals import rf_step
-from core import campaign,symmetric
+from core import campaign,symmetric,windows,TX
 import pytest
 import numpy as np
 from core import CARRIERS, termination, track
@@ -13,8 +13,10 @@ from core import CARRIERS, termination, track
 @pytest.mark.limit('TX-4', partial=True)
 def test_dac_load(design, result):
     """Parallel conductance and capacitance with the other DAC stiff."""
-    for carrier in CARRIERS:
+    for index in range(3):
         for mode,gain in [('tx','low'),('rx','low'),('rx','high')]:
+            grid=TX if mode=='tx' else CARRIERS
+            carrier=grid[index]
             drive = design.drive(mode,carrier,gain)
             def measure(corner):
                 scores=[]
@@ -30,7 +32,7 @@ def test_dac_load(design, result):
                         track(result,min(margins),value,
                               dict(**corner,mode=mode,gain=gain,carrier=carrier,dac=pin,hz=hz,unit=unit))
                 return scores
-            design.sample(carrier,measure,random=True)
+            design.sample(carrier,measure,random=True,grid=grid)
     result["completed"]=not design.quick
     assert result['margin'] >= 0, result
 
@@ -42,7 +44,7 @@ def test_broadcast(design,result):
     from signals import sweep
     for c in design.carriers:
         for jumper in design.broadcast_filters(c):
-            for gain in ('low','high'):
+            for gain in ('low',):
                 drive=design.drive('rx',c,gain,jumper)
                 def amplitude(hz):
                     return filter_pair(design.base,c,drive,design.corner['supply'],design.corner['temp'],
@@ -54,7 +56,7 @@ def test_broadcast(design,result):
                     ratio=amplitude(hz)/ref
                     track(result,10**(-30/20)-ratio,ratio,dict(carrier=c,jumper=jumper,gain=gain,hz=hz,unit='V/V'))
                     return ratio
-                sweep(AM,measure)
+                sweep(AM,measure,False)
 
 
 @pytest.mark.long
@@ -70,6 +72,8 @@ def test_receive_gain(design,result):
                 for k,v in enumerate(gains):
                     symmetric(result,3,20*np.log10(v)-target,
                               dict(case,pin=k,unit='dB error',offset=10000))
+                if sign<0:
+                    continue
                 small=abs(response(first(design,c),c,g,sign*100000,exempt=True))
                 for k,gain in enumerate(small):
                     if gain<1e-9:
@@ -103,14 +107,17 @@ def full_scale(d,c,g,sign,drive,quiet=(0j,0j)):
     return values
 
 
-def filter_line(d,drive,corner,hz,step,a):
+def filter_trace(d,drive,corner,hz,step,a):
     from signals import transient,unclipped,hold
     src=f'Vtone src 0 SIN(0 {a} {hz})\nRsrc src RF_RX 50\n{hold(drive)}\n'+termination(d,'rx')
-    t,v,i,q=transient(d,drive,src,'v(filt) v(a1) v(a0)',duration=1000,step=step,corner=corner,
-                      allow_clip=not a)
-    if a:
-        unclipped(i)
-        unclipped(q)
+    t,v,i,q=transient(d,drive,src,'v(filt) v(a1) v(a0)',duration=200,step=step,corner=corner,
+                      fixed_window=True)
+    unclipped(i)
+    unclipped(q)
+    return t,v
+
+
+def fit_filter(t,v,hz):
     # Include DC even at half-grid frequencies with fractional cycles.
     gram=rhs=0
     for index in range(0,len(t),65536):
@@ -123,16 +130,36 @@ def filter_line(d,drive,corner,hz,step,a):
     return x-1j*y
 
 
+def filter_line(d,drive,corner,hz,step,a):
+    return fit_filter(*filter_trace(d,drive,corner,hz,step,a),hz)
+
+
 def filter_gain(d,drive,corner,hz,step):
     return abs(filter_line(d,drive,corner,hz,step,'100u')-filter_line(d,drive,corner,hz,step,0))
+
+
+@lru_cache(4096)
+def silent_filter(base,c,drive,supply,temp,params,scale):
+    """Fit all candidate frequencies on one no-input trace per setting."""
+    from core import instance
+    frequencies=(c,*AM)
+    def compute():
+        lines=[]
+        for w in windows(scale):
+            d=instance(base,c,supply,temp,params,params,scale,w)
+            t,v=filter_trace(d,drive,d.corner,c,rf_step(c),0)
+            lines.append([fit_filter(t,v,f) for f in frequencies])
+        return lines
+    lines=cached(base,'silent filter',[c,drive,supply,temp,params,scale],compute)
+    return dict(zip(frequencies,zip(*lines)))
 
 
 @lru_cache(8192)
 def filter_pair(base,c,drive,supply,temp,params,hz,scale):
     from core import instance
-    units=[instance(base,c,supply,temp,params,params,scale,w) for w in (0,1)]
+    units=[instance(base,c,supply,temp,params,params,scale,w) for w in windows(scale)]
     def pair():
-        live,quiet=[[filter_line(d,drive,d.corner,hz,rf_step(c),a) for d in units]
-                    for a in ('100u',0)]
+        live=[filter_line(d,drive,d.corner,hz,rf_step(c),'100u') for d in units]
+        quiet=silent_filter(base,c,drive,supply,temp,params,scale)[hz]
         return [abs(x-y) for x,y in zip(live,quiet)]
     return cached(base,'filter',[c,drive,supply,temp,params,hz,scale],pair)

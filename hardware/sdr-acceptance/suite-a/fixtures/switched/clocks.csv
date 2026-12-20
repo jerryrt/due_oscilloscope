@@ -1,0 +1,7 @@
+net,ref,freq_hz,rated_min_hz,rated_max_hz,source
+TXEN,U1,0,0,100000000,synthetic
+GAIN,U1,0,0,100000000,synthetic
+CLK0,U1,29700000,0,100000000,synthetic
+CLK1,U1,29700000,0,100000000,synthetic
+CLK2,U1,29700000,0,100000000,synthetic
+CLK3,U1,29700000,0,100000000,synthetic

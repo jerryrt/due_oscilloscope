@@ -1,0 +1,37 @@
+* switch mixer fixture, no design
+.param jumper=0
+.subckt sdr RF_RX RF_TX FILT A1 A0 DAC0 DAC1 V5 GND P0 P1 P2 P3 GAIN
+.param rsw=5 csamp=4.6999999999999999e-09 rf=3160 cfb=1e-10
+.model sw SW(vt=1.65 vh=0 ron={rsw} roff=10meg)
+Rinput RF_RX mix 50
+S0 mix h0 P0 0 sw
+Ch0 h0 0 {csamp}
+S1 mix h1 P1 0 sw
+Ch1 h1 0 {csamp}
+S2 mix h2 P2 0 sw
+Ch2 h2 0 {csamp}
+S3 mix h3 P3 0 sw
+Ch3 h3 0 {csamp}
+Vbias bias 0 1.65
+Ei xi 0 h0 h2 80
+Eq xq 0 h1 h3 80
+Ri xi yi 1k
+Rq xq yq 1k
+Ci yi 0 470p
+Cq yq 0 470p
+Eiout old bias yi 0 1
+Eqout A0 bias yq 0 1
+Ltest z 0 1m
+Rtest z 0 1k
+Vref ref 0 3.3
+Eleak rail 0 ref GAIN 0.01818181818
+Sleak rail tap P0 0 sw
+Rdown tap 0 100
+Cstray tap hp 4f
+Rhp hp 0 2meg
+Eadd A1 old hp 0 1
+Rtx RF_TX 0 1meg
+Rd0 DAC0 0 10k
+Rd1 DAC1 0 10k
+Rgain GAIN 0 100k
+.ends sdr

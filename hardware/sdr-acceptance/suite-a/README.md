@@ -3,10 +3,8 @@
 Tests [the requirements](../../../docs/sdr-requirements.md) on a delivery in
 the form [the interface](../../../docs/sdr-interface.md) fixes.
 
-| Also here | Says |
-|---|---|
-| [coverage.md](coverage.md) | what each limit simulates, and its bench measurement |
-| [problems.md](problems.md) | what a verdict does not establish |
+Work in progress, not frozen. [known-limits.md](known-limits.md) says what a
+verdict does not establish.
 
 ## Running
 
@@ -19,7 +17,8 @@ S=hardware/sdr-acceptance/suite-a
 .venv/bin/python -B $S/run.py -m 'file or calculation'      # seconds
 .venv/bin/python -B $S/run.py --estimate                    # hours a full run needs; takes minutes
 .venv/bin/python -B $S/run.py --quick                       # screening, not a verdict
-.venv/bin/python -B $S/run.py                               # the whole suite
+.venv/bin/python -B $S/run.py                               # the routine run
+.venv/bin/python -B $S/run.py --long-check                  # before any order: RX-7 and PR-1
 ```
 
 | Item | Is |
@@ -36,12 +35,11 @@ its exit status is the verdict.
 
 | Script | Covers |
 |---|---|
-| `fullproof.py` | every limit, on synthetic transients with real AC and noise runs; `PROOF_DIR` makes it resumable |
-| `review_proof.py` | the faults reviewers found, on circuits; takes case names |
+| `fullproof.py` | every limit, on synthetic transients with real AC and noise runs; `--long-check` for the pre-order check |
+| `maintenance_proof.py`, `host_proof.py`, `peak_proof.py` | close spectral lines, the drive sense, the host correction, the DAC load peak |
+| `sample_proof.py`, `sampler_proof.py` | the sample the interface lists and its repeats |
+| `review_proof.py` | the faults reviewers found, on circuits; takes case names; hours |
 | `circuit_proof.py`, `link_proof.py`, `base_proof.py` | runner selection, the link model, the third filter |
 
-`fullproof.py`, `circuit_proof.py` and one case of `review_proof.py` cannot run
-here: `prove.py` looks for the stand-in under a path that does not exist.
-
-`behavioural/run.sh` is not a proof: it runs the whole suite on a seeded circuit
-simulation, is expected to fail, and has never completed.
+`behavioural/run.sh` is not a proof: it runs the suite on a seeded circuit
+simulation and is expected to fail.

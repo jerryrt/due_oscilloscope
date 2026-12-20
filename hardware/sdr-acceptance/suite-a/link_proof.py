@@ -1,4 +1,7 @@
 """Independent ngspice transducer fixtures. No shield implementation."""
+import os as _os
+# This driver proves the transient instrument, not the steady state.
+_os.environ.setdefault('SDR_ENGINE', 'transient')
 import os
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -15,6 +18,10 @@ class Instrument(Design):
     def simulate(self,corner,drive,stimulus,analysis,vectors,noise=None):
         # Give the test generator the requested tone, like a calibrated source.
         if noise is None:
+            from check import lo
+            # The sign probe runs on the TX grid, separately from the
+            # receive carrier selected for the polynomial experiment.
+            drive+=f"\n.param testlo={lo(drive)}"
             drive+=f"\n.param modulated={int('Vd0 DAC0' in stimulus)}"
             if 'Vtone src' in stimulus:
                 a,hz=map(float,stimulus.split('SIN(0 ')[1].split(')')[0].split())
@@ -41,7 +48,7 @@ Rin RF_RX 0 {{r_in}}
 Bx x 0 V=ngain*testpeak*sin(2*pi*testhz*time)
 By y 0 V=-ngain*testpeak*cos(2*pi*testhz*time)
 {POLY}
-Btx RF_TX 0 V=modulated*sqrt(.1)*(cos(2*pi*{c+30000}*time)+.02*cos(2*pi*{c+90000}*time))
+Btx RF_TX 0 V=modulated*sqrt(.1)*(cos(2*pi*(testlo+30000)*time)+.02*cos(2*pi*(testlo+90000)*time))
 .ends
 """)
     params=(('r_in',50.),('r_out',1000.))
@@ -69,6 +76,8 @@ Btx RF_TX 0 V=modulated*sqrt(.1)*(cos(2*pi*{c+30000}*time)+.02*cos(2*pi*{c+90000
 
     # A second experiment feeds the polynomial a changing envelope, using
     # the first 1000 samples of the actual shaped sequence. Compare at knots.
+    from behavioural.link_reference import check_signs
+    check_signs(d)
     a,row=results[-1]
     validate_envelope(net,c,params,a,row)
 
@@ -119,7 +128,7 @@ By y 0 V=-{a}*cos(2*pi*30000*time)
     corner=dict(temp=25,supply=5,params=dict(params))
     for step in (20,10):
         t,i,q=transient(d,d.drive('rx',c,'high'),'','v(a1) v(a0)',0,200,step,corner)
-        values=rx_lines(t,i,q,30000,1j)
+        values=rx_lines(t,i,q,30000,np.eye(2))
         row=terms('rx',*values)
         print('RX polynomial',step,row,flush=True)
         assert abs(values[0]-a)<1e-5 and row['rx_image']<1e-5

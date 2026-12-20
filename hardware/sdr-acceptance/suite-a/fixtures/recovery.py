@@ -22,6 +22,7 @@ for s in (1,2):
     readings.clear()
     u=unit(d,s=s)
     u.quick=True
+    u.long_check=True
     r=start()
     test_recovery.__wrapped__(u,r)
     print('ns',10/s,'worst regular dB',r['worst'],'shifted I and Q dB',20*np.log10(readings[1]/readings[0]))

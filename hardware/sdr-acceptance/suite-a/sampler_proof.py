@@ -1,4 +1,7 @@
 """Independent enumeration of the revised screens and draws."""
+import os as _os
+# This driver proves the transient instrument, not the steady state.
+_os.environ.setdefault('SDR_ENGINE', 'transient')
 import os,tempfile
 import numpy as np
 from core import Design,ROOT,CARRIERS

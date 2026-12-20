@@ -29,16 +29,14 @@ def estimate(base):
     ports=d.config['antenna_ports']
     pins=['A0','A1','DAC0','DAC1']+d.controls
     from frequency import admittance,variance
-    from transmit import operating_offsets
-    full=1+9
-    offsets=operating_offsets()
     screens=4*len(params)
-    units=3*(screens+full)
+    units=3*(screens+10)
     total=0
     projected=busy=0
     censored=False
-    print('Full-run projection, actual varying rows, one joint vector per carrier, four resolution settings per transient',flush=True)
-    print(f'Middle carrier proxy, {WORKERS} workers. Wall model reserves five serial case equivalents per {screens+full}.')
+    print(f'Routine projection, {WORKERS} workers, one joint vector per carrier. '
+          '20 us transient pilots extrapolated by duration. One TX update, '
+          'one link level trial per sign, one payload per clock pair.',flush=True)
     def time_case(label,count,fn,record=0):
         nonlocal total,censored,projected,busy
         def timed():
@@ -56,18 +54,10 @@ def estimate(base):
             censored=True
             print(f'{label} omitted: {exc}')
             return
-        # Assume cost proportional to simulated steps. For a steady
-        # recording the 1 ms warmup is common to both lengths.
-        factor=1
-        if record:
-            factor=3*(1+(1+2*record)/(1+record))
-        elif 'ramp' in label or label.startswith('off') or label in ('recovery','reference'):
-            factor=3
-        if not (label.startswith(('DAC','noise')) or label in ('inactive','TX spectrum')):
-            factor*=sum(CARRIERS)/(3*c)
+        factor=record/20 if record else 1
         hours=count*service*factor/3600
-        serial=1/(screens+10) if label=='DAC admittance' else 5/(screens+full)
-        wall=hours*(serial+(1-serial)/WORKERS)
+        serial=0
+        wall=hours/WORKERS
         projected+=wall
         busy+=count*elapsed*factor/3600*(serial+(1-serial)/WORKERS)
         print(f'{label:16} {elapsed:6.2f}s elapsed {service:6.3f}s CPU x {count:6} x {factor:.3f} = {hours:7.2f} CPU h, {wall:6.2f} wall h',flush=True)
@@ -77,54 +67,52 @@ def estimate(base):
     frequency=units+200
     time_case('DAC admittance',6*frequency,lambda:admittance(d,d.corner,tx,ac))
     noise='Vsig src 0 DC 0 AC 2\nRsrc src RF_RX 50'
-    time_case('noise per pin',2*(frequency+units),lambda:variance(d,c,rx,d.corner,noise,'a1',1))
-    time_case('noise gain',2*units,lambda:d.simulate(d.corner,rx,noise,'ac lin 10 10k 100k','v(a1) v(a0)',noise=c))
-    # Single tones only. Each sign adds 16 grid points and up to two neighbours.
-    time_case('receive',2*(35*units+72*3*full),lambda:transient(d,rx,signal,output,step=step),.4)
-    filters=sum(len(d.broadcast_filters(hz)) for hz in CARRIERS)
-    time_case('broadcast',32*filters*(screens+full),lambda:transient(d,rx,signal,'v(filt) '+output,duration=1000,step=step),2)
+    time_case('noise per pin',2*(frequency+7),lambda:variance(d,c,rx,d.corner,noise,'a1',1))
+    time_case('noise gain',frequency+7,lambda:d.simulate(d.corner,rx,noise,'ac lin 10 10k 100k','v(a1) v(a0)',noise=c))
+    def pilot(label,count,drive,src,nodes,dt=step,corner=None,length=300):
+        time_case(label,count,lambda:transient(d,drive,src,nodes,0,20,dt,corner,
+                                                allow_clip=True),length)
+    # Ten carrier/gain pairs in the union of RX and LK. Each near gain agreement
+    # repeat adds a short half-step and both densities of the late deck.
+    extra=2*300+3*1400
+    pilot('RX lines',70,rx,signal,output)
+    pilot('RX apertures',26,rx,signal+'\nVap aperture 0 PULSE(0 1 2u 950n 50n 500n 2u)',output)
+    pilot('RX native',24,rx,signal,output)
+    filters=sum(len(d.broadcast_filters(hz)) for hz in CARRIERS[::2])
+    pilot('broadcast',4*filters,rx,signal,output+' v(filt)')
     overload=signal.replace('Vtone src 0 SIN(0 100u 13590000)',
-        'Bsrc src 0 V=time<10m ? 0.63245553*sin(2*pi*13580000*time) : 100u*sin(2*pi*13590000*time)')
-    time_case('recovery',8*units,lambda:transient(d,rx,overload,output,11000,1000,step))
-    time_case('reference',4*units,lambda:transient(d,rx,overload.replace('0.63245553','0'),output,11000,1000,step))
-    def send(f,duration,dt):
-        src=dac(d.config['tx_amplitude_v'],f,stop=1000+2*duration)+'\n'+termination(d,'tx')
-        transient(d,tx,src,'v(rf_tx) i(vbench)',duration=duration,step=dt)
-    # Each sign raw and corrected. One calibration per unique 25 C unit,
-    # budget five reads at 30 kHz and three elsewhere (one Jacobian).
-    calibrations=3*(2*len(params)+2)
-    def count(points):
-        # Modulated and quiet for raw and corrected runs.
-        return len(points)*(4*units+3*calibrations//2)
-    time_case('TX spectrum',24*units+11*calibrations,lambda:send(30000,400,.51),.8)
-    for label,points,duration in [
-            ('TX sweep',[f for f in offsets if abs(f)>=10000 and f%5000==0 and abs(f) not in (10000,30000,100000)],400),
-            ('TX midpoint',[f for f in offsets if abs(f)>=10000 and f%5000],800),
-            ('low offset TX',[f for f in offsets if abs(f)<10000],2000)]:
-        time_case(label,count(points),lambda:send(points[0],duration,step),duration/500)
+        'Bsrc src 0 V=time<10u ? 0.63245553*sin(2*pi*13580000*time) : 100u*sin(2*pi*13590000*time)')
+    pilot('recovery',2,rx,overload,output)
+    pilot('link level',12,rx,signal,output)
+    pilot('gain agreement',56,rx,signal,output,length=extra)
+    mod=dac(d.config['tx_amplitude_v'],30000,stop=30)
+    src=mod+'\n'+termination(d,'tx')
+    pilot('TX spectrum',60,tx,src,'v(rf_tx) i(vbench)',.51)
     quiet=SILENT+termination(d,'rx')+'\n'+hold(rx)
-    time_case('inactive',4*units,lambda:transient(d,rx,quiet,'v(rf_rx) v(rf_tx) i(vbench)',1000,2000,1.13),2)
-    ramp=sequence(rx+'\n'+hold(rx),pins,5,True,True)
-    rf=source.replace('100u','2')+termination(d,'rx')
+    pilot('inactive',12,rx,quiet,'v(rf_rx) v(rf_tx) i(vbench)',1.13)
+    rf=source.replace('100u','2').replace('13590000','13570000')+termination(d,'rx')
     volts=rf+'\n'+'\n'.join(f'Rpin{n} {p} 0 1meg' for n,p in enumerate(pins))
     ext=dict(d.corner,external=True)
-    time_case('powered ramp',12*2*ports*units,lambda:transient(d,ramp,volts,output+' v(dac0) v(dac1)',0,5000,step,ext))
-    tx_ramp=sequence(tx+'\n'+dac(d.config['tx_amplitude_v'],30000,stop=5000),pins,5,True,True)
-    time_case('TX ramp',4*len(offsets)*2*ports*units,lambda:transient(d,tx_ramp,volts,output+' v(dac0) v(dac1)',0,5000,step,ext))
+    for label,drive,count in [('powered ramp',rx+'\n'+hold(rx),6),('TX ramp',tx+'\n'+mod,2)]:
+        ramp=sequence(drive,pins,5,True,True,False)
+        pilot(label,count,ramp,volts,output+' v(dac0) v(dac1)',step,ext,500)
     import re
-    params_off='\n'.join(re.findall(r'(?im)^\s*\.param\s+.*',re.sub(r'\n[ \t]*\+', ' ', rx)))
-    off=params_off+'\nVrail V5 0 PWL(0 0 1m 0 2m 5 3m 5 4m 0 5m 0)'
-    time_case('off voltage',2*ports*units,lambda:transient(d,off,volts,output+' v(dac0) v(dac1)',0,5000,step,ext))
+    off='\n'.join(re.findall(r'(?im)^\s*\.param\s+.*',rx))+'\nVrail V5 0 0'
+    pilot('off voltage',ports,off,volts,output+' v(dac0) v(dac1)',step,ext)
     clamps=rf+'\n.model dcl D(IS=1e-14)'
     for n,p in enumerate(pins):
         clamps+=f'\nVs{n} {p} x{n} 0\nDp{n} x{n} 0 dcl\nDn{n} 0 x{n} dcl'
     vec=' '.join(f'i(vs{n})' for n in range(len(pins)))
-    time_case('off clamps',2*ports*units,lambda:transient(d,off,clamps,vec,0,5000,step,ext))
+    pilot('off clamps',ports,off,clamps,vec,step,ext)
+    from link_model import link,FIELDS
+    row={name:0. for k in FIELDS for name in (k,k+'_rad')}
+    row.update(tx_peak=.3,rx_gain=31.6,noise_dbm=-105)
+    time_case('link payload',24,lambda:link(c,30,-30,row))
     if censored:
-        print("Incomplete decks are omitted.")
+        print('Incomplete pilots omitted.')
     print(f'Projected full run {projected:.2f} wall hours ({total:.2f} worker hours). '
-          'Excludes DSP, contention, extra joint vectors, fallback and retries.',flush=True)
-    print(f'Using measured elapsed instead of CPU per task: {busy:.2f} h at the observed slowdown.')
+          'Ideal parallelism. Excludes contention, extra joints, retries and near repeats except nominal noise gain agreement.',flush=True)
+    print(f'Using elapsed per task: {busy:.2f} h at the observed slowdown.')
     return projected
 
 

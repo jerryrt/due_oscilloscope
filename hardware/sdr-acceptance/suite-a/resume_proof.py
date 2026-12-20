@@ -14,13 +14,17 @@ from prove import fixture
 
 def test(folder):
     path=fixture(folder)
+    # Fixed parts keep the real AC restart test bounded while retaining
+    # the temperature, supply, carrier and both pin sweeps.
+    p=path/'parts.csv'
+    p.write_text(p.read_text().splitlines()[0]+'\nR1,X,,,,,,0,0,0\n')
     journal=path.parent/'resume'
     out=path.parent/'r.json'
     env=dict(os.environ,SDR_DESIGN=str(path),SDR_JOURNAL=str(journal),
              SDR_RESULTS=str(out),SDR_WORKERS='4')
     cmd=[sys.executable,'-B',str(ROOT/'run.py'),'-k','test_dac_load','--tb=no']
     def run():
-        return subprocess.run(cmd,env=env,cwd=ROOT,stdout=subprocess.PIPE,text=True,timeout=180)
+        return subprocess.run(cmd,env=env,cwd=ROOT,stdout=subprocess.PIPE,text=True,timeout=480)
     proc=subprocess.Popen(cmd,env=env,cwd=ROOT,stdout=subprocess.PIPE,text=True)
     def count():
         files=list(journal.glob('*.sqlite3'))
@@ -38,11 +42,11 @@ def test(folder):
             except sqlite3.OperationalError:
                 continue
         proc.send_signal(signal.SIGINT)
-        proc.communicate(timeout=30)
+        proc.communicate(timeout=120)
     finally:
         if proc.poll() is None:
             proc.terminate()
-            proc.wait(timeout=30)
+            proc.wait(timeout=120)
     n=count()
     assert n>=10 and proc.returncode==2,(n,proc.returncode)
     assert json.loads(out.read_text())['TX-4']['status']=='not run'

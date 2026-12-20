@@ -4,7 +4,7 @@ from ramp import sequence
 import itertools
 import numpy as np
 import pytest
-from core import CARRIERS,track
+from core import CARRIERS,track,TX
 from signals import transient,rf_step
 from test_rx import GAINS,noise,response,wave
 
@@ -33,7 +33,10 @@ def peak_current(data,t):
             breaks.append(t[idx]-row[idx]*(t[idx+1]-t[idx])/(row[idx+1]-row[idx]))
     grid=np.unique(np.concatenate(breaks)) if len(breaks)>1 else t
     y=sum(abs(np.interp(grid,t,row)) for row in data)
-    q=np.r_[0.,np.cumsum((y[1:]+y[:-1])*.5*np.diff(grid))]
+    # Integrate the excess over the limit so subtracting long prefixes
+    # cannot manufacture a violation on a constant 100 uA plateau.
+    y-=100e-6
+    q=np.r_[0.,np.cumsum((y[1:]+y[:-1])*.5*np.diff(grid),dtype=np.longdouble)]
     def integral(x):
         i=np.maximum(0,grid.searchsorted(x)-1)
         return q[i]+.5*(x-grid[i])*(y[i]+np.interp(x,grid,y))
@@ -43,7 +46,25 @@ def peak_current(data,t):
     idx=np.flatnonzero((slope[:-1]>0)&(slope[1:]<0))
     extra=start[idx]+(start[idx+1]-start[idx])*slope[idx]/(slope[idx]-slope[idx+1])
     x=np.sort(np.r_[start,extra])
-    return float(np.max(integral(x+width)-integral(x))*1e6/width)
+    excess=float(np.max(integral(x+width)-integral(x))*1e6/width)
+    return 100. if abs(excess)<=8*np.spacing(100.) else 100.+excess
+
+
+def protection_cases(c,ports,long):
+    modes=[('reset','low'),('rx','low'),('rx','high'),('tx','low')]
+    for port in ports:
+        for hz in ((c,c+10000) if long else (c+10000,)):
+            base=dict(carrier=c,hz=hz,port=port)
+            if c in CARRIERS:
+                yield dict(base,due=False)
+            for mode,gain in modes:
+                if c not in (TX if mode=='tx' else CARRIERS):
+                    continue
+                orders=(itertools.product((False,True),repeat=2) if long else
+                        [(first,first) for first in (True,False)
+                         if port==ports[0 if first else -1]])
+                for first,early in orders:
+                    yield dict(base,mode=mode,gain=gain,shield_first=first,shield_off_first=early)
 
 
 @pytest.mark.long
@@ -51,76 +72,72 @@ def peak_current(data,t):
 @campaign
 def test_protection(design,result):
     import re
+    from core import parallel
     from signals import hold
-    from transmit import correction,operating_offsets,powered_drive
+    from transmit import correction,powered_drive,drive_offset
+    from reset import check_reset
     analog=['A0','A1','DAC0','DAC1']
     pins=analog+design.controls
     ports=['RF_RX','RF_TX'][:design.config['antenna_ports']]
     corner=dict(design.corner,external=True)
     v5=corner['supply']
-    amplitude=design.config['tx_amplitude_v']
     loads=[f'Rpin{n} {p} 0 1meg' for n,p in enumerate(pins)]
     diodes=['.model dcl D(IS=1e-14)']
     for n,p in enumerate(pins):
         diodes.extend([f'Vs{n} {p} x{n} 0',f'Dp{n} x{n} 0 dcl',f'Dn{n} 0 x{n} dcl'])
     currents=' '.join(f'i(vs{n})' for n in range(len(pins)))
     volts=' '.join(f'v({p.lower()})' for p in analog)
-    modes=[('rx','low'),('rx','high'),('reset','low'),('tx','low')]
-    for c in design.carriers:
-        config=re.sub(r'\n[ \t]*\+',' ',design.drive('rx',c,'low'))
-        jumper='\n'.join(re.findall(r'(?im)^\s*\.param\s+.*',config))
-        for port in ports:
-            for f in (c,c+10000):
-                src=[f'Vrf src 0 SIN(0 2 {f})',f'Rsrc src {port} 50']
-                src.extend(f'Rload {p} 0 50' for p in ports if p!=port)
-                case=dict(carrier=c,hz=f,port=port)
-                def voltage(drive,duration,**info):
-                    def extrema():
-                        text=drive
-                        if 'mode' in info:
-                            if 'correction' in info:
-                                text+='\n'+powered_drive(amplitude,info['drive_hz'],info['correction'])
-                            text=sequence(text,targets,v5,info['shield_first'],info['shield_off_first'])
-                        data=transient(design,text,'\n'.join(src+loads),volts,0,duration,rf_step(c),corner)[1:]
-                        return [(x.min(),x.max()) for x in data]
-                    # Key the waveform by all of its generating inputs,
-                    # including correction and rail order. Rebuild long PWL
-                    # decks only for missing records.
-                    token=[corner,drive,src,duration,info,amplitude,resolution(design.refinement)[0]]
-                    values=cached(design,'protection V',token,extrema)
-                    for p,(low,high) in zip(analog,values):
-                        loc=dict(case,pin=p,unit='V',**info)
-                        track(result,(low+.2)/3.65,low,loc)
-                        track(result,(3.45-high)/3.65,high,loc)
+    long=design.long_check
 
-                off=jumper+f'\nVrail V5 0 PWL(0 0 1m 0 2m {v5} 3m {v5} 4m 0 5m 0)'
-                voltage(off,5000,due=False)
-                def injection():
-                    data=transient(design,off,'\n'.join(src+diodes),currents,0,5000,rf_step(c),corner)
-                    return peak_current(data[1:],data[0])
-                ua=cached(design,'protection I',[corner,off,src,resolution(design.refinement)[0]],injection)
-                track(result,1-ua/100,ua,dict(case,due=False,unit='uA'))
-                for mode,g in modes:
-                    drive=design.drive(mode,c,g)
-                    targets=pins.copy()
-                    if mode=='reset':
-                        from reset import check_reset
-                        if not check_reset(drive,design.controls):
-                            pytest.skip('unverified reset network')
-                        drive+='\nVreset pull 0 3.3\nR0bench DAC0 pull 100k\nR1bench DAC1 pull 100k'
-                        targets.extend(re.findall(r'(?im)^v\S+\s+(\S+)',drive))
-                    elif mode!='tx':
-                        drive+='\n'+hold(drive)
-                    for offset in operating_offsets() if mode=='tx' else (None,):
-                        setting={}
-                        if offset is not None:
-                            wanted,x=correction(design,c,offset)
-                            setting=dict(offset=wanted,drive_hz=offset,correction=x)
-                        for first,early in itertools.product((False,True),repeat=2):
-                            voltage(drive,5000,mode=mode,gain=g,
-                                    shield_first=first,shield_off_first=early,**setting)
-                            if design.quick:
-                                return
+    def measure(case):
+        c,port,hz=case['carrier'],case['port'],case['hz']
+        src=[f'Vrf src 0 SIN(0 2 {hz})',f'Rsrc src {port} 50']
+        src.extend(f'Rload {p} 0 50' for p in ports if p!=port)
+        mode=case.get('mode')
+        if mode:
+            drive=design.drive(mode,c,case['gain'])
+            if mode=='reset':
+                if not check_reset(drive,design.controls):
+                    pytest.skip('unverified reset network')
+                drive+='\nVreset pull 0 3.3\nR0bench DAC0 pull 100k\nR1bench DAC1 pull 100k'
+            elif mode=='tx':
+                rotation=drive_offset(design,30000)
+                wanted,x=correction(design,c,rotation)
+                case.update(offset=wanted,drive_hz=rotation,correction=x)
+                drive+='\n'+powered_drive(design.config['tx_amplitude_v'],rotation,x)
+            else:
+                drive+='\n'+hold(drive)
+            drive=sequence(drive,pins,v5,case['shield_first'],case['shield_off_first'],long)
+            duration=5000 if long else 500
+        else:
+            config=re.sub(r'\n[ \t]*\+',' ',design.drive('rx',c,'low'))
+            jumper='\n'.join(re.findall(r'(?im)^\s*\.param\s+.*',config))
+            drive=jumper+'\nVrail V5 0 '+(f'PWL(0 0 1m 0 2m {v5} 3m {v5} 4m 0 5m 0)' if long else '0')
+            duration=5000 if long else 300
+        def run(load,nodes):
+            return transient(design,drive,'\n'.join(src+load),nodes,0,duration,rf_step(c),corner)
+        def extrema():
+            return [(x.min(),x.max()) for x in run(loads,volts)[1:]]
+        key=[corner,case,long,design.refinement]
+        values=cached(design,'protection V',key,extrema)
+        ua=None
+        if not mode:
+            def injection():
+                data=run(diodes,currents)
+                return peak_current(data[1:],data[0])
+            ua=cached(design,'protection I',key,injection)
+        return case,values,ua
+
+    cases=[case for c in design.carriers for case in protection_cases(c,ports,long)]
+    # Reduce in schedule order to compare identical figures at half step.
+    readings=list(map(measure,cases)) if long else parallel(measure,cases)
+    for case,values,ua in readings:
+        for p,(low,high) in zip(analog,values):
+            loc=dict(case,pin=p,unit='V')
+            track(result,(low+.2)/3.65,low,dict(loc,edge='min'))
+            track(result,(3.45-high)/3.65,high,dict(loc,edge='max'))
+        if ua is not None:
+            track(result,1-ua/100,ua,dict(case,unit='uA'))
 
 
 from link_model import campaign as link_campaign,complex_noise,link,model,pulse
@@ -129,8 +146,14 @@ from link_model import campaign as link_campaign,complex_noise,link,model,pulse
 @pytest.mark.long
 @pytest.mark.limit('LK-1',partial=True)
 def test_link(design,result):
-    for c in (CARRIERS[:1] if design.quick else CARRIERS):
-        for g in GAINS:
-            link_campaign(design,result,c,g)
+    from core import parallel
+    def measure(job):
+        c,g=job
+        local=dict(worst=None)
+        link_campaign(design,local,c,g)
+        return local
+    for row in parallel(measure,itertools.product(TX[:1] if design.quick else TX,GAINS)):
+        result.setdefault('models',[]).extend(row['models'])
+        track(result,row['margin'],row['worst'],row['case'])
     result['completed']=not design.quick
     assert result['margin']>=0,result

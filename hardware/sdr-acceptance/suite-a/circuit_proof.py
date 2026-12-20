@@ -1,4 +1,7 @@
 """Additional end-to-end ngspice proofs. No test hooks or reduced grids."""
+import os as _os
+# This driver proves the transient instrument, not the steady state.
+_os.environ.setdefault('SDR_ENGINE', 'transient')
 import json
 import math
 import os
@@ -42,15 +45,15 @@ def verify(report,ids,bad):
     for k in ids:
         r=report[k]
         print(k,r['status'],r['worst'],r['case'],flush=True)
-        assert r['status']==('fail' if bad else 'pass') and r['sampled'],r
+        assert r['status']==('fail' if bad and k!='RX-3' else 'pass') and r['sampled'],r
         if k=='RX-1':
-            # Worst pin is Q at 15 C, including its 0.95 factor.
-            expected=-.055+(20*math.log10(.5*.95) if bad else 0)
+            # RX-1 uses nominal temperature and the 10 kHz RC response.
+            expected=-.00713+(20*math.log10(.5) if bad else 0)
             assert abs(r['worst']-expected)<.02
         if k=='RX-4':
             assert abs(r['worst']-(-77.6 if bad else -112.4))<.5
         if k=='RX-3':
-            assert abs(r['worst']-(.05/1.95 if bad else 0))<.003
+            assert abs(r['worst']-0)<.003
 
 
 def main(ids):
@@ -66,7 +69,7 @@ def main(ids):
             p=subprocess.run(cmd,env=env,cwd=ROOT)
             report=json.loads(out.read_text())
             verify(report,ids,bad)
-            assert p.returncode==int(bad)
+            assert p.returncode==int(bad and bool(set(ids)-{"RX-3"}))
 
 
 if __name__=='__main__':

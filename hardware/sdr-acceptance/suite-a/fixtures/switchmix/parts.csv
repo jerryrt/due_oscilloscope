@@ -1,0 +1,5 @@
+ref,distributor_no,param,nominal,min,max,tc_ppm_c,price5,price20,stock
+R1,a,rsw,5,3,8,0,0,0,0
+C1,b,csamp,4.7e-9,4.465e-9,4.935e-9,100,0,0,0
+R2,c,rf,3160,3128,3192,100,0,0,0
+C2,d,cfb,100e-12,95e-12,105e-12,100,0,0,0

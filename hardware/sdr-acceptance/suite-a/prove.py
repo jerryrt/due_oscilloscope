@@ -10,7 +10,7 @@ import tempfile
 
 from core import ROOT
 
-STANDIN = ROOT.parent / 'hardware/sdr-acceptance/stand-in'
+STANDIN = ROOT.parent / 'stand-in'
 
 
 def fixture(directory):
@@ -19,29 +19,78 @@ def fixture(directory):
     return path
 
 
-def check(path, name, expected, answer=None):
+def mixer_source(scale,capacitance):
+    """Exact steady waveform of the two buffered RC poles in receive()."""
+    import numpy as np
+    import test_rx
+    from core import resolution
+
+    def wave(d,c,g,f,a,step=None,**kwargs):
+        density,span=resolution(d.refinement)
+        start=(100 if span==1 else 1000)+200*d.window
+        n=40000*density
+        t=start*1e-6+np.arange(n+int(kwargs.get('native',False)))*200e-6/n
+        def tone(hz):
+            s=2j*np.pi*hz
+            return (np.exp(s*t)/(1+s*1000*capacitance)**2).imag
+        # Equal I/Q here. The real product contains sum and difference.
+        v=1.65+a*(1000 if g=='high' else 31.6*scale)*(tone(f)+tone(2*c+f))
+        return np.array([t,v,v])
+    test_rx.wave=wave
+
+
+def check(path, name, expected, answer=None, mixer=None):
     output = path.parent / 'proof.json'
     env = dict(os.environ, SDR_DESIGN=str(path), SDR_RESULTS=str(output),
                PYTEST_DISABLE_PLUGIN_AUTOLOAD='1')
     invocation=['-m','pytest']
-    if name in ('test_protection','test_rx_flat','test_noise','test_blocker','test_rx_image','test_link'):
-        invocation=['-c', '''import pytest,test_rx,test_system
-test_rx.CARRIERS=test_system.CARRIERS=(6765000,)
-test_rx.GAINS=test_system.GAINS=('low',)
-raise SystemExit(pytest.main())''']
-    if name=='test_rx_image':
-        invocation[1]=invocation[1].replace("raise SystemExit", """import core
-def drift(self,c,measure,**kwargs):
-    measure(dict(temp=35,supply=5,params={},at25={}))
-core.Design.sample=drift
-test_rx.OFF=(-30000,30000)
-raise SystemExit""")
+    if mixer is not None:
+        invocation=['-c',f'import pytest,prove; prove.mixer_source{mixer}; raise SystemExit(pytest.main())']
+    if name=='test_clock':
+        from journal import fingerprint
+        env.pop('SDR_CLOCK_REVIEW',None)
+        if expected=='pass':
+            env['SDR_CLOCK_REVIEW']=fingerprint(path)
+    if name in ('test_protection','test_supply','test_recovery','test_link','test_rx_image'):
+        # The stand-in has no modulated quadrature TX or overload memory.
+        # Use explicit time-domain sources for these quick collection checks.
+        code=f"""import pytest,fullproof
+fullproof.install({expected=='fail'})
+"""
+        if name=='test_rx_image' and expected=='fail':
+            # Freeze the calibration, then perturb Q only in the measurement.
+            code+="""
+import test_rx
+sample=test_rx.sampled
+def drift(u,*args):
+    i,q=sample(u,*args)
+    return i,q*(1.05 if hasattr(u,'checks') else 1)
+test_rx.sampled=drift
+"""
+        if name=='test_link':
+            code+="""
+import link_model
+measure=link_model.model
+def noisy(*args):
+    row=measure(*args)
+    row['noise_dbm']=-40.
+    return row
+"""
+            if expected=='fail':
+                # Keep nominal gain agreement, seed only the payload noise.
+                code=code.replace('install(True)','install(False)')+'link_model.model=noisy\n'
+        invocation=['-c',code+'raise SystemExit(pytest.main())']
     p = subprocess.run([sys.executable,'-B',*invocation,'--quick','-q',str(ROOT),
                         '-k',name],env=env,cwd=ROOT,text=True,stdout=subprocess.PIPE)
     report=json.loads(output.read_text())
     if name=='test_delivery' and expected=='fail':
         assert report['interface']['status']=='fail' and p.returncode==2, p.stdout
         print(name,expected,flush=True)
+        return report
+    if expected=='not run':
+        row=report['CK-1']
+        assert p.returncode==0 and row['status']=='not run'
+        assert 'require review' in row['tests'][0]['error']
         return report
     matches=[t for r in report.values() if isinstance(r,dict) for t in r.get('tests',[])
              if t['status']!='not run']
@@ -61,7 +110,7 @@ def delivery(path):
 
 
 def cost(path):
-    for price, status in [(10, 'pass'), ('10.01', 'fail')]:
+    for price, status in [(15, 'pass'), ('15.01', 'fail')]:
         (path / 'parts.csv').write_text(
             'ref,distributor_no,param,nominal,min,max,tc_ppm_c,price5,price20,stock\n'
             f'R1,X,r_in,50,49.5,50.5,100,{price},5,5\n'
@@ -121,6 +170,7 @@ def broadcast(path):
 
 
 def clock(path):
+    check(path,'test_clock','not run')
     check(path,'test_clock','pass',0)
     table=path/'clocks.csv'
     table.write_text(table.read_text().replace('R1,0,','R1,1000001,'))
@@ -147,43 +197,31 @@ def receive(path,mode="gain"):
             circuit=circuit.replace(n+'    '+pin+'  {r_out}',n+' pre'+pin+' 1k')
             circuit=circuit.replace('.ends',f'C1{pin} pre{pin} 0 159.155p\nE{pin} b{pin} 0 pre{pin} 0 1\nR2{pin} b{pin} {pin} 1k\nC2{pin} {pin} 0 159.155p\n.ends')
         net.write_text(circuit.replace('159.155p',cap))
-        if mode in ('link','image'):
-            import re
-            circuit=net.read_text()
-            circuit=re.sub(r'Bq .*',lambda m:m[0].replace('2*cos','-2*sin'),circuit)
-            if mode=="image":
-                circuit=circuit.replace('31.6)', '15.8)') if scale==1 else circuit.replace('15.8)', '7.9)')
-                if scale==.5:
-                    circuit=re.sub(r'Bq .*',lambda m:m[0].replace('7.9)', '7.9)*(1+0.005*(temper-25))'),circuit)
-            else:
-                tx='0.632455532*sin(2*pi*(oracle+30000)*time)'
-                if scale==.5:
-                    tx+='+0.5*sin(2*pi*(oracle-30000)*time)'
-                circuit=re.sub(r'Btx .*','Btx ntx GND V = '+tx,circuit)
-                circuit=circuit.replace('15.8)','31.6)')
-            net.write_text(circuit)
         if mode=='noise':
             source=path/'noise.cir'
             source.write_text(source.read_text().replace('31.6','1000').replace('{r_out}','100g' if scale==.5 else '{r_out}'))
-        check(path,{'carriers':'test_carriers','link':'test_link','image':'test_rx_image','gain':'test_receive_gain','noise':'test_noise','flat':'test_rx_flat','blocker':'test_blocker'}[mode],expected)
+        # Keep the carrier check on real ngspice. For quick collection,
+        # use the independent RC equation on repeated waveform sweeps.
+        from frequency import number
+        mixer=None if mode=='carriers' else (scale,number(cap))
+        check(path,{'carriers' :'test_carriers','gain':'test_receive_gain','noise':'test_noise','flat':'test_rx_flat','blocker':'test_blocker'}[mode],expected,mixer=mixer)
 
 
 def image(path):
-    receive(path,'image')
+    for status in ('pass','fail'):
+        check(path,'test_rx_image',status)
 
 
 def link(path):
-    receive(path,'link')
+    from fullproof import prepare
+    prepare(path,False)
+    for status in ('pass','fail'):
+        check(path,'test_link',status)
 
 
 def recovery(path):
-    import re
-    net=path/'circuit.cir'
-    orig=net.read_text()
-    orig=orig.replace('.ends','Benergy 0 energy I=V(RF_RX)*V(RF_RX)\nCenergy energy 0 1\nRenergy energy 0 1meg\n.ends')
-    for gain,expected in [('1','pass'),('(V(energy)>0.00025 ? 0.5 : 1)','fail')]:
-        net.write_text(re.sub(r'(B[iq] .*? V =).*',lambda m:m[1]+f' 1.65+0.16*{gain}*sin(2*pi*30000*time)',orig))
-        check(path,'test_recovery',expected)
+    for status in ('pass','fail'):
+        check(path,'test_recovery',status)
 
 
 def flat(path):
@@ -199,13 +237,8 @@ def blocker(path):
 
 
 def protection(path):
-    net=path/'circuit.cir'
-    orig=net.read_text()
-    net.write_text('\n'.join(line.split(' V =')[0]+' V = 0' if line.startswith(('Bi ','Bq ')) else line
-                             for line in orig.splitlines())+'\n')
-    check(path,'test_protection','pass')
-    net.write_text(orig)
-    check(path,'test_protection','fail')
+    for status in ('pass','fail'):
+        check(path,'test_protection',status)
 
 
 def silent(path):
@@ -217,46 +250,27 @@ def silent(path):
 
 
 def supply(path):
-    net=path/'circuit.cir'
-    original=net.read_text()
     for resistor,expected in [(100,'pass'),(40,'fail')]:
-        net.write_text(original.replace('Rsup   V5    GND 1k',f'Rsup V5 GND {resistor}'))
         r=check(path,'test_supply',expected,5000/resistor)
         assert math.isclose(r['v5_ma'],5000/resistor)
 
 
 def spectrum(path):
-    net=path/'circuit.cir'
-    original=net.read_text()
-    driver=path/'drive.py'
-    driver.write_text(driver.read_text()+'\nprint(f".param fc={a.carrier}")\n')
-    code="""import pytest,test_tx,signals
-test_tx.CARRIERS=(6765000,)
-test_tx.OFF=(10000,30000)
-dac=signals.dac
-def source(a,f,**kwargs):
-    return dac(a,f,**kwargs)+f'\\n.param ft={f}'
-signals.dac=source
-raise SystemExit(pytest.main())"""
+    # The analytical generator emits both rotations and silences the
+    # undriven record. Check every actual quick TX verdict independently.
     for broken in (False,True):
-        amplitude='(abs(ft)==10000 ? 0.632455532 : 0.2)' if broken else '0.632455532'
-        formula=f'{amplitude}*sin(2*pi*(fc+ft)*time)'
-        if broken:
-            for spur in ('fc','fc-ft','2*fc+ft','fc+500000+ft'):
-                formula+=f'+0.02*sin(2*pi*({spur})*time)'
-        net.write_text(original.replace('V(TXEN,GND) > 1.65 ? (V(DAC0,GND) - 1.65) : 0',formula))
         output=path.parent/'proof.json'
         env=dict(os.environ,SDR_DESIGN=str(path),SDR_RESULTS=str(output),PYTEST_DISABLE_PLUGIN_AUTOLOAD='1')
+        code=f'import pytest,fullproof; fullproof.install({broken}); raise SystemExit(pytest.main())'
         p=subprocess.run([sys.executable,'-B','-c',code,'-q','--quick','test_tx.py','-k','test_tx_'],
                          env=env,cwd=ROOT,text=True,stdout=subprocess.PIPE)
         report=json.loads(output.read_text())
-        for k in [1,2,3,5,6,7]:
+        for k in (1,2,3,5,6,7):
             test=report[f'TX-{k}']['tests'][0]
             print(k,test['status'],test['worst'],flush=True)
             assert test['status']==('fail' if broken else 'pass'),p.stdout
-            if broken:
-                answer=-10 if k in (1,6) else .1
-                assert math.isclose(test['worst'],answer,rel_tol=.02),test
+            answer=(-10 if k in (1,6) else .2) if broken else 0
+            assert math.isclose(test['worst'],answer,rel_tol=.02,abs_tol=1e-7),test
         assert p.returncode==int(broken)
 
 

@@ -3,7 +3,7 @@ import csv
 import math
 import re
 from decimal import Decimal
-from core import Design, CARRIERS
+from core import Design, CARRIERS, TX, ALL
 
 FIELDS = {
     'header': 'net,due_pin,header_pad,direction',
@@ -92,8 +92,10 @@ def validate(d):
                        for k in re.findall(r'([\w.]+)\s*=',line)}
             require(params<=defined, f'missing {file} parameters {sorted(params-defined)}')
     d.reset_known=True
-    for carrier in CARRIERS:
+    for carrier in ALL:
         for mode,gain in [('rx','low'),('rx','high'),('tx','low'),('idle','low'),('reset','low')]:
+            if carrier not in (TX if mode=='tx' else ALL if mode=='rx' else CARRIERS):
+                continue
             choices=d.broadcast_filters(carrier) if mode=='rx' else (d.operating_filter(carrier),)
             for jumper in choices:
                 drive=d.drive(mode,carrier,gain,jumper)

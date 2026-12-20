@@ -1,0 +1,7 @@
+net,due_pin,header_pad,direction
+TXEN,D22,unused,out
+GAIN,D23,unused,out
+CLK0,D24,unused,out
+CLK1,D25,unused,out
+CLK2,D26,unused,out
+CLK3,D27,unused,out

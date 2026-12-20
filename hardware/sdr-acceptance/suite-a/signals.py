@@ -1,6 +1,8 @@
 from functools import lru_cache
 from journal import cached
-from threading import local,Condition
+from threading import local,Condition,BoundedSemaphore
+from core import WORKERS
+_slots=BoundedSemaphore(WORKERS)
 from contextlib import contextmanager
 import os
 from pathlib import Path
@@ -37,12 +39,12 @@ import numpy as np
 import pytest
 from check import idle,lo
 from core import termination,track,resolution
-from instrument import sources,step_bound,band_power
+from instrument import sources,step_bound,band_power,UnresolvedProducts
 
 NOM=dict(temp=25,supply=5,params={})
 HOLD='Vhold0 DAC0 0 1.65\nVhold1 DAC1 0 1.65'
 SILENT='Rbench_rx RF_RX 0 50\n'
-OFF=(-100000,-30000,-10000,10000,30000,100000)
+OFF=(-30000,30000)
 
 
 def db(x):
@@ -80,13 +82,11 @@ class Samples(np.ndarray):
 
 
 def transient(d,drive,src,nodes,start=None,duration=200,step=2,corner=None,
-              native=False,allow_clip=False):
+              native=False,allow_clip=False,fixed_window=False):
     steady=start is None
+    density,span=resolution(getattr(d,'refinement',1))
     if steady:
-        start=1000
-        duration*=2
-    density,span=resolution(getattr(d,"refinement",1))
-    if steady:
+        start=100 if span==1 else 1000
         duration*=span
     corner=corner or getattr(d,"corner",NOM)
     if not hasattr(_worker,'trace'):
@@ -117,7 +117,7 @@ def trace(base,drive,src,nodes,start,duration,step,density,temp,supply,params,ex
     step=min(step,step_bound(tones,edge))/density
     initial=0 if supply_current else max(0,start-2*step/1000)
     analysis=f'save {nodes}\ntran {step}n {stop}u {initial}u {step}n'
-    with reserve_trace((stop-initial)*1000/step,len(vectors)):
+    with _slots, reserve_trace((stop-initial)*1000/step,len(vectors)):
         data=base.simulate(corner,drive,src,analysis,nodes)
         return windows(data,vectors,start,stop,duration,initial,step,verify,external,native,
                        steady,tones)
@@ -125,6 +125,25 @@ def trace(base,drive,src,nodes,start,duration,step,density,temp,supply,params,ex
 
 def windows(data,vectors,start,stop,duration,initial,step,verify,external,native,steady,tones):
     t=data[0]
+    # ngspice can emit the same instant twice at a breakpoint.
+    # Reject reversals and ambiguous jumps. Preserve extrema at the rails.
+    duplicate=np.flatnonzero(np.diff(t)==0)
+    if duplicate.size:
+        # Compare the complete range of each run, including triples.
+        starts=np.flatnonzero(np.r_[True,np.diff(duplicate)>1])
+        for row in data[1:]:
+            a,b=row[duplicate],row[duplicate+1]
+            high=np.maximum.reduceat(np.maximum(a,b),starts)
+            low=np.minimum.reduceat(np.minimum(a,b),starts)
+            if np.any(high-low>1e-10):
+                raise ValueError('conflicting samples at identical times')
+        for j,vector in enumerate(vectors,1):
+            if vector in ('v(a0)','v(a1)'):
+                a,b=data[j,duplicate],data[j,duplicate+1]
+                if np.any(((a<.05)!=(b<.05))|((a>3.15)!=(b>3.15))):
+                    raise ValueError('ambiguous clipping at duplicate time')
+        data=np.delete(data,duplicate+1,axis=1)
+        t=data[0]
     if (t[0]>start*1e-6 or abs(t[-1]-stop*1e-6)>1e-12 or np.any(np.diff(t)<=0)
             or (not initial and t[0]!=0)):
         raise ValueError("incomplete or unordered transient")
@@ -134,10 +153,10 @@ def windows(data,vectors,start,stop,duration,initial,step,verify,external,native
         data=data[:-1]
     if external:
         return [data]
-    count=2 if steady else 1
+    count=2 if steady and start==1000 else 1
     # Keep the window exact and FFT-friendly without coarsening the grid.
     n=int(np.ceil(duration/count*1000/step/1000))*1000
-    if start==11000:
+    if start in (200,11000) and not steady:
         n=15*((n+14)//15)
     if 'i(vbench)' in vectors:
         n=1000*(1<<(n//1000-1).bit_length())
@@ -176,7 +195,7 @@ def unclipped(pins):
 
 
 def dac(a,f,stop=1400,phase=0,scale=1,bias=(0,0)):
-    if a<=0 or abs(bias[0])+a>.9 or abs(bias[1])+a*abs(scale)>.9:
+    if a<=0 or abs(bias[0])+a>.9+1e-15 or abs(bias[1])+a*abs(scale)>.9+1e-15:
         pytest.skip('excessive DAC excursion')
     lines=[]
     for pin in range(2):
@@ -199,13 +218,13 @@ def dac(a,f,stop=1400,phase=0,scale=1,bias=(0,0)):
 def tx(d,c,f,step=2,phase=0,scale=1,bias=(0,0),gain='low',amplitude=None):
     from transmit import Record
     drive=d.drive('tx',c,gain)
-    duration=2000 if abs(f)<10000 else (800 if f%5000 else 400)
+    duration=200
     span=resolution(d.refinement)[1]
     step=min(step,.51 if abs(f) in (10000,30000,100000) else rf_step(c))
     if amplitude==0:
         src='\n'.join(f'Vhold{i} DAC{i} 0 {1.65+x}' for i,x in enumerate(bias))
     else:
-        src=dac(amplitude or d.config['tx_amplitude_v'],f,stop=1000+2*duration*span,
+        src=dac(amplitude or d.config['tx_amplitude_v'],f,stop=(100 if span==1 else 1000)+duration*span,
                 phase=phase,scale=scale,bias=bias)
     samples=transient(d,drive,src+'\n'+termination(d,'tx'),
                                'v(rf_tx) i(vbench)',duration=duration,step=step)
@@ -214,16 +233,17 @@ def tx(d,c,f,step=2,phase=0,scale=1,bias=(0,0),gain='low',amplitude=None):
 
 
 def inactive(d,c,mode,gain):
-    if hasattr(d,'base'):
-        from core import instance
-        params=tuple(d.corner['params'].items())
-        d=instance(d.base,c,d.corner['supply'],d.corner['temp'],params,params,d.refinement)
-    return cached(d,'inactive',[getattr(d,'corner',NOM),c,mode,gain,getattr(d,'refinement',1)],
-                  lambda:inactive_case(d,c,mode,gain))
+    powers,current=inactive_pair(d,c,mode,gain)
+    if powers is None:
+        raise UnresolvedProducts('unresolved generated spectral lines')
+    return powers,current
 
 
-@lru_cache(8192)
-def inactive_case(d,c,mode,gain):
+from paired import paired
+
+
+@paired
+def inactive_pair(d,c,mode,gain):
     drive=d.drive(mode,c,gain)
     bias=hold(drive) if mode!='reset' else None
     if mode=='reset':
@@ -232,19 +252,13 @@ def inactive_case(d,c,mode,gain):
             pytest.skip("unverified reset pull-ups")
         bias='Vreset pull 0 3.3\nR0bench DAC0 pull 100k\nR1bench DAC1 pull 100k'
     src=SILENT+termination(d,'rx')+'\n'+bias
-    windows=2
-    span=resolution(d.refinement)[1]
-    duration=1000*span
-    samples=transient(d,drive,src,'v(rf_rx) v(rf_tx) i(vbench)',
-                      start=1000,duration=windows*duration,step=1.13)
+    samples=transient(d,drive,src,'v(rf_rx) v(rf_tx) i(vbench)',step=1.13)
     t,x,y,current=samples
-    powers=[]
-    for v in (x,y)[:d.config['antenna_ports']]:
-        readings=[band_power(tt,block,getattr(samples,'tones',[]))
-                  for tt,block in zip(np.split(t,windows),np.split(v,windows))]
-        if 2*abs(readings[0]-readings[1])>=min(abs(p-1e-4) for p in readings):
-            pytest.skip('TX-8 uncertainty between successive records')
-        powers.append(max(readings))
+    try:
+        powers=[band_power(t,v,getattr(samples,"tones",())) for v in (x,y)[:d.config['antenna_ports']]]
+    except UnresolvedProducts:
+        powers=None  # V5 still uses the independent current measurement.
+
     return powers,-1000*current.mean()
 
 

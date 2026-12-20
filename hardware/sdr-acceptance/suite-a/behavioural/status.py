@@ -29,44 +29,25 @@ with sqlite3.connect(path.as_uri()+'?mode=ro',uri=True) as db:
     # Each entry is one reduced window, not a completed corner.
     groups=Counter()
     for data, in db.execute("select data from cases where kind='window'"):
-        case=json.loads(data)[0]['case']
+        case=json.loads(data)['case']
         groups[case.get('carrier'),case.get('unit')]+=1
     for group,n in sorted(groups.items(),key=str):
         print(n,'window records',group)
-    # Recreate RX-1's nominal and individual screen inputs in sampler order.
-    # Only count journal hits, never schedule a simulation or change a record.
+    # Recreate the nominal RX-1 keys without launching a simulation.
     import hashlib
-    import os
-    from core import CARRIERS, Design
+    from core import CARRIERS,rows,windows
     from journal import dumps
-    os.environ['SDR_DESIGN']=str(here/'seeded')
-    os.environ.pop('SDR_JOURNAL',None)
-    design=Design()
-    design.quick=False
-    found=set()
-    class Stop(Exception):
-        pass
-    class Immediate:
-        def submit(self,fn,corner):
-            if not ('screen' in corner or 'nominal' in corner):
-                raise Stop
-            fn(corner)
-            return self
-        def result(self):
-            return [0.]
-    def inspect(corner):
+    params={r['param']:float(r['nominal']) for r in rows(here/'seeded'/'parts.csv') if r['param']}
+    corner=dict(temp=25,supply=5,params=params,at25=params,nominal=True)
+    found=0
+    for c in CARRIERS:
         hits=[]
-        for scale in [1,2,(1,2),(2,2)]:
-            for w in (0,1):
-                token=hashlib.sha256(dumps(['window',['test_carriers',False,c,corner,scale,w,None]]).encode()).hexdigest()
+        for scale in (1,2,(1,2),(2,2)):
+            for w in windows(scale):
+                token=hashlib.sha256(dumps(['window',['test_carriers',False,c,corner,scale,w]]).encode()).hexdigest()
                 if db.execute('select 1 from cases where token=?',(token,)).fetchone():
                     hits.append((scale,w))
-                    found.add(token)
         if hits:
-            print('RX-1',c,corner,'windows',len(hits),hits if len(hits)<8 else '')
-    for c in CARRIERS:
-        try:
-            design._sample(Immediate(),c,inspect,False,False)
-        except Stop:
-            pass
-    print('Other window records',counts.get('window',0)-len(found))
+            print('RX-1',c,corner,'windows',len(hits),hits)
+            found+=len(hits)
+    print('Other window records',counts.get('window',0)-found)

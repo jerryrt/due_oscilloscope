@@ -1,0 +1,6 @@
+net,due_pin,header_pad,direction
+P0,D0,X.0,out
+P1,D1,X.1,out
+P2,D2,X.2,out
+P3,D3,X.3,out
+GAIN,D4,X.4,out

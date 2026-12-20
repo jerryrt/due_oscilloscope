@@ -1,0 +1,6 @@
+net,ref,freq_hz,rated_min_hz,rated_max_hz,source
+P0,U1,29700000,0,100000000,fixture
+P1,U1,29700000,0,100000000,fixture
+P2,U1,29700000,0,100000000,fixture
+P3,U1,29700000,0,100000000,fixture
+GAIN,U1,0,0,100000000,fixture

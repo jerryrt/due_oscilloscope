@@ -7,6 +7,6 @@ Vres n GND sin(0 .08 200meg)
 Vq A0 GND sin(1.65 1.6 100k)''')
 d=design('pinfit')
 for s in [1,2,4,8]:
-    for w in [0,1]:
+    for w in windows(s):
         u=unit(d,s=s,w=w)
         print('ns',10/s,'window',w,full_scale(u,6765000,'high',1,.0016)[0])

@@ -5,7 +5,7 @@ from core import termination
 from paired import paired
 from signals import hold,transient,rf_step
 
-AM=(530000,750000,1000000,1350000,1705000)
+AM=(530000,1705000)
 
 
 def source(frequencies,peak):

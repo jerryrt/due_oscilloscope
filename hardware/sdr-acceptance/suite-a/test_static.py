@@ -1,5 +1,5 @@
 import re
-from core import campaign,symmetric
+from core import campaign,symmetric,TX,parallel
 from decimal import Decimal
 import pytest
 from concurrent.futures import ThreadPoolExecutor
@@ -57,7 +57,7 @@ def test_clock(design,result):
     rates={}
     uncertain=[]
     for mode,gain in (('rx','low'),('rx','high'),('tx','low'),('idle','low')):
-        text=re.sub(r'\n[ \t]*\+', ' ',design.drive(mode,CARRIERS[-1],gain))
+        text=re.sub(r'\n[ \t]*\+', ' ',design.drive(mode,(TX if mode=="tx" else CARRIERS)[-1],gain))
         for line in text.lower().splitlines():
             fields=re.split('[;$]',line)[0].split()
             if len(fields)<3 or fields[0][0] in '*.':
@@ -118,9 +118,11 @@ def test_clock(design,result):
 @pytest.mark.limit('RX-1',partial=True)
 @campaign
 def test_carriers(design,result):
-    from test_rx import response,GAINS
+    from test_rx import response,GAINS,pin_line,level
     from signals import db
     for c in design.carriers:
+        jobs=[(g,f) for g in GAINS for f in (0,10000,-10000)]
+        parallel(lambda job:pin_line(design,c,job[0],job[1] or 10000,level(job[0]) if job[1] else 0),jobs)
         for g in GAINS:
             error=abs(lo(design.drive('rx',c,g))-c)
             track(result,500-error,error,dict(carrier=c,gain=g,unit='Hz'))
@@ -152,3 +154,33 @@ def test_tuning(design,result):
                     track(result,1000-step,step,dict(**case,metric='step'))
                 prev=actual
     assert result['margin']>=0
+
+
+@pytest.mark.long
+@pytest.mark.limit('diagnostic',partial=True)
+def test_diagnostic(design,result):
+    from core import instance
+    from test_rx import pin_line,level,response,sampled
+    from transmit import raw,IDENTITY,tx_quiet_lines,spectra
+    from signals import inactive
+    params=tuple((r['param'],float(r['nominal'])) for r in design.parts if r['param'])
+    c,t=CARRIERS[0],TX[0]
+    rx,tx=[instance(design,hz,5,25,params,params,1) for hz in (c,t)]
+    def receive(g,f):
+        return pin_line(rx,c,g,f or 10000,level(g) if f else 0)
+    def batch(g,extra):
+        tasks=[lambda f=f:receive(g,f) for f in (0,10000,30000,-30000)]
+        parallel(lambda job:job(),tasks+extra)
+        result[g]={str(f):abs(response(rx,c,g,f)).tolist() for f in (10000,30000,-30000)}
+    mid=instance(design,TX[1],5,25,params,params,1)
+    result.update(rx_hz=c,tx_hz=t,inactive_hz=TX[1])
+    batch('low',[lambda:spectra(tx,t,30000,'low',IDENTITY),
+                 lambda:spectra(tx,t,-30000,'low',IDENTITY),
+                 lambda:tx_quiet_lines(tx,t,'low',IDENTITY[:2]),
+                 lambda:inactive(mid,TX[1],'idle','low')])
+    batch('high',[lambda:sampled(rx,c,'low',30000),lambda:sampled(rx,c,'low',-30000),
+                  lambda:raw(tx,t,100000),lambda:inactive(mid,TX[1],'reset','low')])
+    result['raw_tx_v']={str(f):list(map(abs,raw(tx,t,f)[:2])) for f in (30000,-30000,100000)}
+    result['inactive_mw']={mode:inactive(mid,TX[1],mode,'low')[0] for mode in ('reset','idle')}
+    result['low_aperture_v']={str(f):list(map(abs,sampled(rx,c,'low',f))) for f in (30000,-30000)}
+    result['completed']=True

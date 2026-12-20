@@ -1,0 +1,10 @@
+* placeholder: the fixture is for the transient comparison
+.param jumper=0 carrier=13.56meg
+.subckt sdr_noise RF_RX A1 A0 V5 GND P0 P1 P2 P3 GAIN
+.param rsw=5 csamp=4.6999999999999999e-09 rf=3160 cfb=1e-10
+Rin RF_RX 0 50
+Ei a 0 RF_RX 0 31.6
+Ri a A1 1k
+Rq a A0 1k
+Rsup V5 0 500
+.ends sdr_noise

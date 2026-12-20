@@ -1,0 +1,329 @@
+* switched mixer instrument, not a shield
+.param lrxh=4.7e-06
+.param lol1=5.6e-07
+.param loc1=2.2e-10
+.param lol2=5.6e-07
+.param loc2=2.2e-10
+.param lol3=2.8e-07
+.param hil1=2.7e-07
+.param hic1=1.1e-10
+.param hil2=2.7e-07
+.param hic2=1.1e-10
+.param hil3=1.35e-07
+.param bal1=8.2e-07
+.param bac1=3.3e-10
+.param bal2=8.2e-07
+.param bac2=3.3e-10
+.param bal3=4.1e-07
+.param rfilt=50
+.param rsw=47
+.param ch0=4.7e-09
+.param ch1=4.7e-09
+.param ch2=4.7e-09
+.param ch3=4.7e-09
+.param rgi=1000
+.param rli=1000
+.param rli0=100
+.param cli0=2.2e-10
+.param rli1=100
+.param cli1=2.2e-10
+.param rli2=100
+.param cli2=2.2e-10
+.param rli3=100
+.param cli3=2.2e-10
+.param rli4=100
+.param cli4=2.2e-10
+.param rli5=100
+.param cli5=2.2e-10
+.param rli6=100
+.param cli6=2.2e-10
+.param rli7=100
+.param cli7=2.2e-10
+.param rli8=100
+.param cli8=2.2e-10
+.param rli9=100
+.param cli9=2.2e-10
+.param rli10=100
+.param cli10=2.2e-10
+.param rli11=100
+.param cli11=2.2e-10
+.param roi=100
+.param rgq=1000
+.param rlq=1000
+.param rlq0=100
+.param clq0=2.2e-10
+.param rlq1=100
+.param clq1=2.2e-10
+.param rlq2=100
+.param clq2=2.2e-10
+.param rlq3=100
+.param clq3=2.2e-10
+.param rlq4=100
+.param clq4=2.2e-10
+.param rlq5=100
+.param clq5=2.2e-10
+.param rlq6=100
+.param clq6=2.2e-10
+.param rlq7=100
+.param clq7=2.2e-10
+.param rlq8=100
+.param clq8=2.2e-10
+.param rlq9=100
+.param clq9=2.2e-10
+.param rlq10=100
+.param clq10=2.2e-10
+.param rlq11=100
+.param clq11=2.2e-10
+.param roq=100
+.param rt1i=5600
+.param ct1i=4.7e-11
+.param rt1q=5600
+.param ct1q=4.7e-11
+.param rtb=10000
+.param rsdrv=50
+.param txl1=4.5e-07
+.param txc1=1.6e-10
+.param txl2=4.5e-07
+.param txc2=1.6e-10
+.param txl3=2.25e-07
+.param rsup=100
+.param rdec0=10
+.param rdec1=10
+.param rdec2=10
+.param rdec3=10
+.param rdec4=10
+.param rdec5=10
+.param rdec6=10
+.param rdec7=10
+.param rdec8=10
+.param rdec9=10
+.param rdec10=10
+.param rdec11=10
+.param rdec12=10
+.param rdec13=10
+.param rdec14=10
+.param rdec15=10
+.param rdec16=10
+.param rdec17=10
+.param rdec18=10
+.param rdec19=10
+.param rdec20=10
+.param rdec21=10
+.param rdec22=10
+.param rdec23=10
+.param rdec24=10
+.param rdec25=10
+.param rdec26=10
+.param rdec27=10
+.param rdec28=10
+.param rdec29=10
+.subckt sdr RF_RX RF_TX FILT A1 A0 DAC0 DAC1 V5 GND TXEN GAIN CLK0 CLK1 CLK2 CLK3 jumper=0
+Crxin RF_RX rxh 1n
+Lrxh rxh 0 {lrxh}
+Rjilo rxh loi {jumper==0 ? 0.05 : 1e8}
+Llo1 loi loa {lol1}
+Clo1 loa 0 {loc1}
+Llo2 loa lob {lol2}
+Clo2 lob 0 {loc2}
+Llo3 lob loo {lol3}
+Rlod loo 0 100k
+Rjolo loo FILT {jumper==0 ? 0.05 : 1e8}
+Rjihi rxh hii {jumper==1 ? 0.05 : 1e8}
+Lhi1 hii hia {hil1}
+Chi1 hia 0 {hic1}
+Lhi2 hia hib {hil2}
+Chi2 hib 0 {hic2}
+Lhi3 hib hio {hil3}
+Rhid hio 0 100k
+Rjohi hio FILT {jumper==1 ? 0.05 : 1e8}
+Rjiba rxh bai {jumper==2 ? 0.05 : 1e8}
+Lba1 bai baa {bal1}
+Cba1 baa 0 {bac1}
+Lba2 baa bab {bal2}
+Cba2 bab 0 {bac2}
+Lba3 bab bao {bal3}
+Rbad bao 0 100k
+Rjoba bao FILT {jumper==2 ? 0.05 : 1e8}
+Rfilt FILT 0 {rfilt}
+Elna lna 0 FILT 0 4
+Rlna lna mix {rsw}
+S0 mix h0 CLK0 0 swm
+Chold0 h0 0 {ch0}
+Rhold0 h0 0 100k
+S1 mix h1 CLK1 0 swm
+Chold1 h1 0 {ch1}
+Rhold1 h1 0 100k
+S2 mix h2 CLK2 0 swm
+Chold2 h2 0 {ch2}
+Rhold2 h2 0 100k
+S3 mix h3 CLK3 0 swm
+Chold3 h3 0 {ch3}
+Rhold3 h3 0 100k
+.model swm SW(Vt=1.65 Vh=0 Ron=8 Roff=1e8)
+Edi di 0 h0 h2 1
+Rgi di gi {rgi}
+Rfilo gi 0 {rli}
+Sgi gi ggi GAIN 0 swg
+Rggi ggi 0 1meg
+Eopi oi 0 di 0 1
+Eai ai0 0 oi 0 8
+Rli0 ai0 ai1 {rli0}
+Cli0 ai1 0 {cli0}
+Rli1 ai1 ai2 {rli1}
+Cli1 ai2 0 {cli1}
+Rli2 ai2 ai3 {rli2}
+Cli2 ai3 0 {cli2}
+Rli3 ai3 ai4 {rli3}
+Cli3 ai4 0 {cli3}
+Rli4 ai4 ai5 {rli4}
+Cli4 ai5 0 {cli4}
+Rli5 ai5 ai6 {rli5}
+Cli5 ai6 0 {cli5}
+Rli6 ai6 ai7 {rli6}
+Cli6 ai7 0 {cli6}
+Rli7 ai7 ai8 {rli7}
+Cli7 ai8 0 {cli7}
+Rli8 ai8 ai9 {rli8}
+Cli8 ai9 0 {cli8}
+Rli9 ai9 ai10 {rli9}
+Cli9 ai10 0 {cli9}
+Rli10 ai10 ai11 {rli10}
+Cli10 ai11 0 {cli10}
+Rli11 ai11 ai12 {rli11}
+Cli11 ai12 0 {cli11}
+Ebi bi 0 ai12 0 1
+Roi bi A1 {roi}
+Vbiasi vbi 0 1.65
+Rbiasi vbi A1 10k
+Dcip A1 vcc dclamp
+Dcin 0 A1 dclamp
+Edq dq 0 h1 h3 1
+Rgq dq gq {rgq}
+Rfqlo gq 0 {rlq}
+Sgq gq ggq GAIN 0 swg
+Rggq ggq 0 1meg
+Eopq oq 0 dq 0 1
+Eaq aq0 0 oq 0 8
+Rlq0 aq0 aq1 {rlq0}
+Clq0 aq1 0 {clq0}
+Rlq1 aq1 aq2 {rlq1}
+Clq1 aq2 0 {clq1}
+Rlq2 aq2 aq3 {rlq2}
+Clq2 aq3 0 {clq2}
+Rlq3 aq3 aq4 {rlq3}
+Clq3 aq4 0 {clq3}
+Rlq4 aq4 aq5 {rlq4}
+Clq4 aq5 0 {clq4}
+Rlq5 aq5 aq6 {rlq5}
+Clq5 aq6 0 {clq5}
+Rlq6 aq6 aq7 {rlq6}
+Clq6 aq7 0 {clq6}
+Rlq7 aq7 aq8 {rlq7}
+Clq7 aq8 0 {clq7}
+Rlq8 aq8 aq9 {rlq8}
+Clq8 aq9 0 {clq8}
+Rlq9 aq9 aq10 {rlq9}
+Clq9 aq10 0 {clq9}
+Rlq10 aq10 aq11 {rlq10}
+Clq10 aq11 0 {clq10}
+Rlq11 aq11 aq12 {rlq11}
+Clq11 aq12 0 {clq11}
+Ebq bq 0 aq12 0 1
+Roq bq A0 {roq}
+Vbiasq vbq 0 1.65
+Rbiasq vbq A0 10k
+Dcqp A0 vcc dclamp
+Dcqn 0 A0 dclamp
+.model swg SW(Vt=1.65 Vh=0 Ron=10 Roff=1e9)
+.model dclamp D(IS=1e-14 CJO=4p)
+Vcc vcc 0 3.6
+Rti1 DAC0 ti1 {rt1i}
+Cti1 ti1 0 {ct1i}
+Etip tip tiref ti1 0 1
+Vtiref tiref 0 0
+Etin tin 0 value={3.3-V(ti1)}
+Rtq1 DAC1 tq1 {rt1q}
+Ctq1 tq1 0 {ct1q}
+Etqp tqp tqref tq1 0 1
+Vtqref tqref 0 0
+Etqn tqn 0 value={3.3-V(tq1)}
+St0 tip tsum CLK0 0 swm
+St1 tqp tsum CLK1 0 swm
+St2 tin tsum CLK2 0 swm
+St3 tqn tsum CLK3 0 swm
+Ctb tsum tac 100n
+Rtb tac 0 {rtb}
+Edrv drv 0 tac 0 1.6
+Rsdrv drv txi {rsdrv}
+Ltx1 txi txa {txl1}
+Ctx1 txa 0 {txc1}
+Ltx2 txa txb {txl2}
+Ctx2 txb 0 {txc2}
+Ltx3 txb txo {txl3}
+Rtxd txo 0 100k
+Rtxsw txo RF_TX 1
+Rtxg RF_TX 0 1meg
+RinDAC0 DAC0 0 100k
+RinDAC1 DAC1 0 100k
+Rsup V5 0 {rsup}
+Rdec0 V5 dec0 {rdec0}
+Cdec0 dec0 0 100n
+Rdec1 V5 dec1 {rdec1}
+Cdec1 dec1 0 100n
+Rdec2 V5 dec2 {rdec2}
+Cdec2 dec2 0 100n
+Rdec3 V5 dec3 {rdec3}
+Cdec3 dec3 0 100n
+Rdec4 V5 dec4 {rdec4}
+Cdec4 dec4 0 100n
+Rdec5 V5 dec5 {rdec5}
+Cdec5 dec5 0 100n
+Rdec6 V5 dec6 {rdec6}
+Cdec6 dec6 0 100n
+Rdec7 V5 dec7 {rdec7}
+Cdec7 dec7 0 100n
+Rdec8 V5 dec8 {rdec8}
+Cdec8 dec8 0 100n
+Rdec9 V5 dec9 {rdec9}
+Cdec9 dec9 0 100n
+Rdec10 V5 dec10 {rdec10}
+Cdec10 dec10 0 100n
+Rdec11 V5 dec11 {rdec11}
+Cdec11 dec11 0 100n
+Rdec12 V5 dec12 {rdec12}
+Cdec12 dec12 0 100n
+Rdec13 V5 dec13 {rdec13}
+Cdec13 dec13 0 100n
+Rdec14 V5 dec14 {rdec14}
+Cdec14 dec14 0 100n
+Rdec15 V5 dec15 {rdec15}
+Cdec15 dec15 0 100n
+Rdec16 V5 dec16 {rdec16}
+Cdec16 dec16 0 100n
+Rdec17 V5 dec17 {rdec17}
+Cdec17 dec17 0 100n
+Rdec18 V5 dec18 {rdec18}
+Cdec18 dec18 0 100n
+Rdec19 V5 dec19 {rdec19}
+Cdec19 dec19 0 100n
+Rdec20 V5 dec20 {rdec20}
+Cdec20 dec20 0 100n
+Rdec21 V5 dec21 {rdec21}
+Cdec21 dec21 0 100n
+Rdec22 V5 dec22 {rdec22}
+Cdec22 dec22 0 100n
+Rdec23 V5 dec23 {rdec23}
+Cdec23 dec23 0 100n
+Rdec24 V5 dec24 {rdec24}
+Cdec24 dec24 0 100n
+Rdec25 V5 dec25 {rdec25}
+Cdec25 dec25 0 100n
+Rdec26 V5 dec26 {rdec26}
+Cdec26 dec26 0 100n
+Rdec27 V5 dec27 {rdec27}
+Cdec27 dec27 0 100n
+Rdec28 V5 dec28 {rdec28}
+Cdec28 dec28 0 100n
+Rdec29 V5 dec29 {rdec29}
+Cdec29 dec29 0 100n
+.ends sdr

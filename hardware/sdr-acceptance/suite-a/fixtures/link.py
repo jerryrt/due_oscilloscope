@@ -22,4 +22,4 @@ if __name__=='__main__':
             d.link_noise[c]=(prior,dict(draw=1))
         r=start()
         m.campaign(d,r,c,'high')
-        print('prior',prior,'models',len(r['models']),'max errors',r['worst'],'worst floor',r['models'][1]['noise_dbm'])
+        print('prior',prior,'models',len(r['models']),'max errors',r['worst'],'worst floor',r['models'][0]['signed'][0]['noise_dbm'])

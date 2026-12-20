@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from check import checked
-from core import ROOT, CARRIERS
+from core import ROOT, CARRIERS, TX
 from test_limits import test_broadcast, test_dac_load
 import test_limits
 from test_tx import test_tx_harmonics
@@ -69,22 +69,22 @@ def exercise(folder):
         def amplitudes(board,c,drive,supply,temp,params,hz,scale):
             j=('LOW','HIGH','BASE')[int(drive.split('.param jumper=')[1][0])]
             seen.add((c,j))
-            ratio=.1 if j==fault and temp==15 else .01
+            ratio=.1 if j==fault and temp==25 else .01
             a=50e-6*(1 if hz==c else ratio*hz/1705000)
             return a,a
         with pytest.MonkeyPatch.context() as patch:
             patch.setattr(test_limits,'filter_pair',amplitudes)
             case=verdict(test_broadcast,d,bool(fault),.1 if fault else .01)
-            assert seen=={(C,'LOW'),(C,'BASE'),(CARRIERS[1],'HIGH'),(CARRIERS[2],'HIGH')}
+            assert seen=={(C,'LOW'),(C,'BASE'),(CARRIERS[2],'HIGH')}
             if fault:
-                assert case['jumper']==fault and case['temp']==15 and case['carrier']==C
+                assert case['jumper']==fault and case['temp']==25 and case['carrier']==C
 
     # A 2nd harmonic only on BASE. Use the actual TX power denominator,
     # sign convention and harmonic verdict with known spectral coefficients.
     for fault in (False,True):
         def spectrum(unit,c,f,gain,x):
             base='.param jumper=2\n' in unit.drive('tx',c,gain)
-            ratio=.02 if base and fault and unit.corner['temp']==15 else .005
+            ratio=.02 if base and fault and unit.corner['temp']==25 else .005
             record=transmit.Spectrum.restore([(c+f,.3),(c-f,0),(c,0)],[(2*c,.3*ratio)])
             return record,c,0
         with pytest.MonkeyPatch.context() as patch:
@@ -92,7 +92,7 @@ def exercise(folder):
             patch.setattr(transmit,'unmodulated',lambda *args:(0j,0j))
             case=verdict(test_tx_harmonics,d,fault,.02 if fault else .005)
             if fault:
-                assert case['carrier']==C and case['spur_hz']==2*C
+                assert case['carrier']==TX[0] and case['spur_hz']==2*TX[0]
 
 
 if __name__=='__main__':

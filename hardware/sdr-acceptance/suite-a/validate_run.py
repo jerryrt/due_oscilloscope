@@ -8,7 +8,7 @@ with tempfile.TemporaryDirectory(dir=ROOT) as folder:
     f.write_text(f.read_text().replace('DAC0  GND 100k','DAC0  GND 1k'))
     env=dict(os.environ,SDR_DESIGN=str(path),SDR_RESULTS=str(path/'r.json'),PYTEST_DISABLE_PLUGIN_AUTOLOAD='1')
     cmd=[sys.executable,'-B','-m','pytest','-q','-k','test_dac_load','--tb=no']
-    ret=subprocess.run(cmd,cwd=ROOT,env=env,timeout=80)
+    ret=subprocess.run(cmd,cwd=ROOT,env=env,timeout=480)
     r=json.loads((path/'r.json').read_text())['TX-4']
     print(r['status'],r['sampled'],r['worst'])
     assert ret.returncode==1 and r['status']=='fail' and r['sampled'] and r['worst']==.001

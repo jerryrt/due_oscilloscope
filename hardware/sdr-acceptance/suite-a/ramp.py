@@ -44,14 +44,21 @@ def scaled(drive,controls):
     return '\n'.join(lines),'+'.join(checks)
 
 
-def sequence(drive,pins,v5,first,early_off):
+def sequence(drive,pins,v5,first,early_off,long=True):
     text,checks=scaled(drive,tuple(x.lower() for x in pins))
-    def expected(a,b):
-        return f'max(0,min(1,min(time*1000-{a},{b}-time*1000)))'
-    due=expected(int(first),4+int(early_off))
-    rail=expected(int(not first),4+int(not early_off))
+    width,gap=(1000,0) if long else (50,100)
+    shift=width+gap
+    last=3*width if long else 2*shift
+    def channel(second,late):
+        a=int(second)*shift
+        b=last+int(late)*shift
+        wave=f'PWL({a}u 0 {a+width}u 1 {b}u 1 {b+width}u 0)'
+        expected=f'max(0,min(1,min((time*1e6-{a})/{width},({b+width}-time*1e6)/{width})))'
+        return wave,expected
+    due,dref=channel(first,early_off)
+    rail,rref=channel(not first,not early_off)
     return f"""{text}
-Vdue power_due 0 {envelope(not first,not early_off)}
-Vshield power_shield 0 {envelope(first,early_off)}
+Vdue power_due 0 {due}
+Vshield power_shield 0 {rail}
 Erail V5 0 power_shield 0 {v5}
-Bverify bench_check 0 V=abs(V(power_due)-{due})+abs(V(V5)-{v5}*{rail})+{checks}"""
+Bverify bench_check 0 V=abs(V(power_due)-{dref})+abs(V(V5)-{v5}*{rref})+{checks}"""

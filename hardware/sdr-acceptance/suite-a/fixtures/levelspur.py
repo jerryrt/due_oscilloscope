@@ -13,7 +13,7 @@ body='\n'.join(f'V{k} {("RF_TX" if not k else "n"+str(k))} {("GND" if k==len(lin
 make('levelspur',body)
 d=design('levelspur')
 for s in (1,2):
-    for w in (0,1):
+    for w in windows(s):
         rec,lo,ma=tx(unit(d,c,s,w),c,30000)
         def box(hz):
             return abs(2*np.mean(rec.v*np.exp(-2j*np.pi*hz*rec.t)))

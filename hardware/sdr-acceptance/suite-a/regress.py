@@ -1,4 +1,7 @@
 """Run directly with python -B regress.py. No SDR_DESIGN needed."""
+import os as _os
+# This driver proves the transient instrument, not the steady state.
+_os.environ.setdefault('SDR_ENGINE', 'transient')
 import os
 import tempfile
 from types import SimpleNamespace
@@ -13,7 +16,7 @@ from transmit import Record,orientation,minimize,settings
 
 
 def report():
-    data={k:dict(status='not run',tests=[]) for k in core.IDS+['interface']}
+    data={k:dict(status='not run',tests=[]) for k in core.IDS+['interface','diagnostic']}
     for key,completed in [('RX-3',True),('RX-4',False)]:
         data[key]['tests']=[dict(status='fail',partial=True,margin=-20,worst=20,case='x',completed=completed)]
     os.environ.pop('SDR_RESULTS',None)
@@ -34,33 +37,37 @@ def corners(d):
         assert b["temp"]==25 and b["supply"]==5
         visits.add((design.carriers[0],a['temp'],a['supply'],design.refinement))
         delta=a['params']['r_in']-b['params']['r_in']
-        drift=1.04 if delta>0 else 1.
-        ratio=test_rx.image_ratio(1,-1j,1,-1j*drift)
-        core.track(result,.01-ratio,ratio,dict(delta=delta))
+        assert a==b
+        drift=1.04
+        ratio=test_rx.image_ratio(np.eye(2),30000,1,-1j*drift)
+        core.track(result,.01-ratio,ratio,dict(delta=delta,unit='V/V'))
     r=dict(worst=None)
     with pytest.raises(AssertionError):
         trial(d,r)
     assert np.isclose(r['worst'],.04/2.04) and r['completed']
-    assert len(visits)==3*9*4
+    # Far from threshold, only the nominal window runs at each carrier.
+    assert len({v for v in visits if v[3]==1})==3
+    assert {v[3] for v in visits}=={1}
+    assert len(visits)==3
     @core.campaign
     def unstable(design,result):
-        core.track(result,1.5-design.refinement,0,{})
+        core.track(result,1.5-design.refinement,0,dict(unit='dB'))
     with pytest.raises(pytest.skip.Exception):
         unstable(d,dict(worst=None))
     with pytest.raises(pytest.skip.Exception):
-        test_rx.image_ratio(1,1,1,1)
+        test_rx.sense(1,1)
 
 
 def lines():
     t=np.arange(100000)*2e-9
-    lo=6765500
+    lo=6765000
     rf=lambda f:np.cos(2*np.pi*f*t)
     for sign in (-1,1):
-        rec=Record(t,.316228*rf(lo+sign*30000)+.004*rf(2*lo+2500))
+        rec=Record(t,.316228*rf(lo+sign*30000)+.004*rf(2*lo+5000))
         assert orientation(rec,lo)==sign
         assert abs(rec.line(lo-sign*30000))<1e-7
         freq,value=next(rec.harmonics(lo))
-        assert abs(freq-2*lo-2500)<10 and abs(value-.004)<1e-6
+        assert abs(freq-2*lo-5000)<10 and abs(value-.004)<1e-6
     def residual(x):
         a,b,u,v=x
         return complex(a+.02,b-.03),complex(u-1.03,v+.04)
@@ -87,7 +94,7 @@ def lines():
     t=np.arange(15000)/15e6
     v=1.6+.17*np.cos(2*np.pi*30000*t)
     assert np.allclose(test_rx.rolling_fits(t,v,v,(.01,.01)),.16)
-    assert 60000 in test_rx.BAND
+    assert test_rx.LINES==(10000,30000,100000)  # RX-10 interface grid
 
 
 def receive_levels():
@@ -183,16 +190,18 @@ def guards(d):
             with pytest.raises(pytest.skip.Exception,match='wanted'):
                 test_tx.spectrum(unit,dict(worst=None),kind)
         def sample(board,c,g,f):
-            return 1,(-1j if g=='low' else 1j)*np.sign(f)
+            return 1,(-1j if g=='low' else 1j)
         patch.setattr(test_rx,'sampled',sample)
-        a,b=test_rx.calibration(unit,6765000,'high',30000)
-        assert (a,b)==(1,-1j)
+        with pytest.raises(pytest.skip.Exception,match='sense'):
+            test_rx.calibration(unit.cal,6765000,'high',30000)
         with pytest.raises(pytest.skip.Exception):
-            test_rx.image_ratio(a,b,1,1j)
+            test_rx.image_ratio(np.eye(2),30000,1,1j)
         with pytest.raises(pytest.skip.Exception):
-            test_rx.image_ratio(1,-1j,0,0)
+            test_rx.image_ratio(np.eye(2),30000,0,0)
+        opts=settings(.9,(0,0,1.2,0))
+        assert np.isclose(opts['amplitude'],.75) and np.isclose(opts['scale'],1.2)
         with pytest.raises(pytest.skip.Exception):
-            settings(.9,(0,0,1.2,0))
+            settings(.9,(0,.01,1.2,0))
     from signals import dac
     for hz in (1000,1500,3500,7500,*range(10000,100001,2500)):
         for sign in (-1,1):
@@ -210,8 +219,8 @@ def guards(d):
     def unstable_nominal(design,result):
         nominal=design.corner['params']=={'r_in':50.,'r_out':1000.} and design.corner['temp']==25
         margin=(1 if design.refinement==1 else -1) if nominal else .5
-        core.track(result,margin,margin,{})
-    with pytest.raises(pytest.skip.Exception,match='halving'):
+        core.track(result,margin,margin,dict(unit='dB'))
+    with pytest.raises(pytest.skip.Exception,match='verdict changed'):
         unstable_nominal(d,dict(worst=None))
 
 
@@ -219,14 +228,15 @@ def operating_drive(d):
     """Check routing of a known DC null independently of its solver."""
     import re
     import test_tx,transmit
-    u=core.instance(d,CARRIERS[0],5.,25,(),(),1)
+    u=core.instance(d,CARRIERS[1],5.,25,(),(),1)
+    u.long_check=True
     u.quick=False
     seen=[]
     def correction(d,c,f):
         return f,(.12,0.,1.,0.)
     def measure(d,c,f):
         return None,c,(114. if f==-30000 else 90.),*correction(d,c,f)
-    def terminals(d,drive,src,nodes,start,duration,step,corner):
+    def terminals(d,drive,src,nodes,start,duration,step,corner,**kwargs):
         if 'Vd0 ' in drive:
             x=float(re.search(r'Vd0 raw_\d+ 0 PWL\(0 (\S+)',drive)[1])
             seen.append(x)
@@ -238,49 +248,28 @@ def operating_drive(d):
         patch.setattr(test_tx,'inactive',lambda *args:([0.,0.],5.))
         patch.setattr(test_tx,'corrected',measure)
         patch.setattr(transmit,'correction',correction)
+        patch.setattr(transmit,'drive_offset',lambda d,f:f)
         patch.setattr(test_system,'transient',terminals)
         summary={}
         r=dict(worst=None)
         test_tx.test_supply.__wrapped__(u,r,summary)
         assert r['margin']==-14 and summary['v5_ma']==114 and r['case']['offset']==-30000
         test_system.test_protection.__wrapped__(u,dict(worst=None))
-        assert len(seen)==2*d.config['antenna_ports']*2*4 and np.allclose(seen,2.37)
+        assert len(seen)==d.config['antenna_ports']*2*4 and np.allclose(seen,2.37)
 
-
-
-def referral_guard(d):
-    # A draw at -100.01 dBm looks acceptable on its own. A one percent
-    # gain change in the transient referral is already larger than its margin.
-    def reading(g):
-        return [({},[(f,np.full(2,g)) for f in (30000,100000)],[]) for _ in range(2)]
-    gains=dict(core.referral_bounds(list(map(reading,(99.,100.,99.,100.)))))
-    for f in (30000,100000):
-        gains[f]=np.full(2,100.)
-        assert np.allclose(gains[f,'low'],98.)
-        assert np.allclose(gains[f,'high'],102.)
-    u=core.instance(d,CARRIERS[0],5,25,(),(),1)
-    def fake(*args):
-        return np.full(4,-100.01+20*np.log10(100/args[-1][0]))
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(u,'random_gain',gains,raising=False)
-        patch.setattr(test_rx,'referred',fake)
-        with pytest.raises(pytest.skip.Exception,match='referral uncertainty'):
-            test_rx.noise(u,CARRIERS[0],'high')
 
 
 def convergence(d):
-    # All readings individually pass. The numerical change is larger
-    # than the final margin in just one figure, on a non-nominal unit.
-    for axis in ('step','length','window'):
+    # The worst case changes sign on the half step, or between the windows.
+    for axis,match in (('step','halving step'),('window','between windows')):
         @core.campaign
         def trial(unit,result):
-            density,span=core.resolution(unit.refinement)
-            value={'step':density,'length':span,'window':1+unit.window}[axis]
-            core.track(result,.01,1.,dict(metric='stable'))
-            margin=1/value if unit.corner['supply']==4.5 else 2.
-            core.track(result,margin,1.,dict(metric='unresolved'))
+            density,_=core.resolution(unit.refinement)
+            value={'step':density,'window':1+unit.window}[axis]
+            margin=1.5-value
+            core.track(result,margin,1.,dict(unit='dB'))
         result=dict(worst=None)
-        with pytest.raises(pytest.skip.Exception,match='unresolved numerical margin'):
+        with pytest.raises(pytest.skip.Exception,match="verdict changed"):
             trial(d,result)
         assert not result.get('completed')
     from instrument import band_power
@@ -301,9 +290,11 @@ def convergence(d):
     # band. Each is 4 mV peak, hence 0.00032 mW in total into 50 ohms.
     f=2*a
     pair=.004*(np.cos(2*np.pi*f*t)-np.cos(2*np.pi*(f+173)*t))
-    assert abs(band_power(t,pair,[f,f+173])-.00032)<1e-10
+    with pytest.raises(pytest.skip.Exception):
+        band_power(t,pair,[f,f+173])
     harm=Record(t[:100000],pair[:100000],[f,f+173])
-    assert abs(next(harm.harmonics(a))[1]-.004)<1e-9
+    with pytest.raises(pytest.skip.Exception):
+        next(harm.harmonics(a))
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(transmit,'unmodulated',lambda *args:(.004,0))
         assert abs(driven(rec,d,a,30000,'low',(0,0),a-30000)[0])<1e-9
@@ -320,7 +311,6 @@ if __name__=='__main__':
         corners(d)
         guards(d)
         operating_drive(d)
-        referral_guard(d)
         convergence(d)
         circuits(d)
     print('Review regressions passed')

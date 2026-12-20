@@ -19,6 +19,16 @@ if __name__ == '__main__':
     def stop(*_):
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM,stop)
+    budget=int(os.getenv('SDR_RUN_SECONDS','0'))
+    if '--quick' in sys.argv:
+        budget=min(budget or 570,570)
+    if budget:
+        print(f'Run capped at {budget} s. Incomplete limits remain not run.',flush=True)
+        import core
+        import time
+        core.DEADLINE=time.monotonic()+budget-2
+        signal.signal(signal.SIGALRM,stop)
+        signal.alarm(budget)
     directory=Path(os.getenv('SDR_JOURNAL',ROOT/'.resume'))
     if '--fresh' in sys.argv:
         sys.argv.remove('--fresh')
@@ -26,7 +36,7 @@ if __name__ == '__main__':
         directory=Path(tempfile.mkdtemp(dir=directory))
     os.environ['SDR_JOURNAL']=str(directory)
     print(f'Case journal in {directory}',flush=True)
-    if "--estimate" in sys.argv or (len(sys.argv)==1):
+    if "--estimate" in sys.argv or not any(x in sys.argv for x in ("--long-check","--quick","-k","-m","--collect-only")):
         from check import checked
         from estimate import estimate
         estimate(checked())

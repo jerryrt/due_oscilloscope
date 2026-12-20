@@ -2,7 +2,7 @@ from pathlib import Path
 import shutil,math,os
 def make(name,body,extra='',amplitude=.6):
     root=Path(name)
-    shutil.copytree('../hardware/sdr-acceptance/stand-in',root,dirs_exist_ok=True)
+    shutil.copytree(Path(__file__).resolve().parents[2]/'stand-in',root,dirs_exist_ok=True)
     (root/'parts.csv').write_text((root/'parts.csv').read_text().splitlines()[0]+'\nU1,fake,,,,,,0,0,10\n')
     (root/'drive.py').write_text((root/'drive.py').read_text()+'\nprint(f".param fc={a.carrier}")\n'+extra+'\n')
     (root/'design.json').write_text((root/'design.json').read_text().replace('0.6',str(amplitude)))

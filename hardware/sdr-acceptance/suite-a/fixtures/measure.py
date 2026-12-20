@@ -1,5 +1,5 @@
 from make import make
-from core import Design,instance,CARRIERS
+from core import Design,instance,CARRIERS,windows
 import numpy as np, os, math
 from pathlib import Path
 from check import checked
@@ -11,7 +11,7 @@ def design(name):
     return d
 def unit(d,c=6765000,s=1,w=0):
     u=instance(d,c,5,25,(),(),s,w)
-    u.random_gain=None
+    u.long_check=False
     u.minima={}
     return u
 def start():

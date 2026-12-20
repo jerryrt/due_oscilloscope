@@ -79,13 +79,20 @@ def poles(lines,shift):
     return result
 
 
-def sweep(base,corner,drive,src,noise=None,pin=None,refine=1):
+def sweep(base,corner,drive,src,noise=None,pin=None,refine=1,modes=None):
     top=10e6 if noise else 250e3
-    deck=base.simulate(corner,drive,src,'listing e','',noise=noise)
-    modes=poles(deck,top/10)
+    if modes is None:
+        deck=base.simulate(corner,drive,src,'listing e','',noise=noise)
+        modes=poles(deck,top/10)
     # Nested grids with at least 32 intervals per half width. Grow the
     # wings geometrically until the background grid resolves the slope.
     regions=[(1000.,top,int(top/1000-1)*4)]
+    if noise:
+        # The union of all four bands spans 10 to 100 kHz. Preserve
+        # every 250 Hz knot in each translated copy, including both ends.
+        regions=[(a,a+90000.,360) for k in range(21)
+                 for a in (500000.*k+10000,500000.*k-100000)
+                 if 0<a<top]
     for center,width in modes:
         if width>=8000 or center+8000<1000 or center-8000>top:
             continue
@@ -123,15 +130,54 @@ def sweep(base,corner,drive,src,noise=None,pin=None,refine=1):
     return grid(2),grid(1)
 
 
+def figures(grid):
+    f,x,y=grid
+    for values,limit in ((-x,1/5000),(-y/(2*np.pi*f),50e-12)):
+        if limit==1/5000 and np.any(values<0):
+            pytest.skip('active negative conductance')
+        yield np.where(abs(values-limit)<=4*np.spacing(limit),limit,values),limit
+
+
+def refine_peaks(base,corner,drive,src,grid):
+    # A common maximizer on two nested grids is not convergence. Bracket
+    # both metrics independently, including maxima just inside either edge.
+    f=grid[0]
+    brackets=set()
+    for v,limit in figures(grid):
+        if np.ptp(v)<=16*np.spacing(limit):
+            continue
+        left,right=np.diff(v)[:-1],np.diff(v)[1:]
+        candidates=np.flatnonzero((left>=0)&(right<=0)&
+                                  (left-right>8*np.spacing(limit)))+1
+        for k in candidates:
+            brackets.add((f[k-1],f[k+1]))
+        if v[0]>v[1]:
+            brackets.add((f[0],f[1]))
+        if v[-1]>v[-2]:
+            brackets.add((f[-2],f[-1]))
+    if not brackets:
+        return grid
+    if len(brackets)>256:
+        pytest.skip('too many unresolved admittance extrema')
+    commands=['set appendwrite']
+    grids=[]
+    for a,b in sorted(brackets):
+        grids.append(np.linspace(a,b,257))
+        commands.extend([f'ac lin 257 {a:.17g} {b:.17g}','@export','destroy all'])
+    data=base.simulate(corner,drive,src,'\n'.join(commands),'i(Vprobe)')
+    expected=np.concatenate(grids)
+    if data.shape[1]!=len(expected) or not np.allclose(data[0],expected,rtol=1e-10,atol=1e-7):
+        pytest.skip('incomplete peak refinement')
+    data[0]=expected
+    merged=np.hstack((grid,data))
+    return merged[:,np.unique(merged[0],return_index=True)[1]]
+
+
 def admittance(base,corner,drive,src):
     def reduce(grid):
-        f,x,y=grid
+        f=grid[0]
         out=[]
-        for values,limit in ((-x,1/5000),(-y/(2*np.pi*f),50e-12)):
-            if limit==1/5000 and np.any(values<0):
-                pytest.skip('active negative conductance')
-            values=np.where(abs(values-limit)<=4*np.spacing(limit),limit,values)
-            # One aligned maximum per kHz cell, plus the original grid.
+        for values,limit in figures(grid):
             cell=np.minimum(f.astype(int)//1000-1,248)
             peaks=np.full(249,-np.inf)
             np.maximum.at(peaks,cell,values)
@@ -139,13 +185,27 @@ def admittance(base,corner,drive,src):
             out.append((scores,values.max(),f[values.argmax()]))
         return out
     for density in (1,2,4,8):
-        coarse,fine=map(reduce,sweep(base,corner,drive,src,refine=density))
-        if all(np.all((x==y)|(2*abs(x-y)<abs(y))) for (x,*_), (y,*_) in zip(coarse,fine)):
-            return fine
+        _,grid=sweep(base,corner,drive,src,refine=density)
+        fine=refine_peaks(base,corner,drive,src,grid)
+        for _ in range(4):
+            resolved=True
+            for values,limit in figures(fine):
+                if values.max()>limit:
+                    continue
+                # Use both adjacent drops as a conservative interpolation
+                # allowance at every local maximum, even for a tied pair.
+                v=values[1:-1]
+                drop=np.maximum(v-values[:-2],v-values[2:])
+                peaks=(v>=values[:-2])&(v>=values[2:])&(drop>0)
+                if np.any(v[peaks]+2*drop[peaks]>=limit):
+                    resolved=False
+            if resolved:
+                return reduce(fine)
+            fine=refine_peaks(base,corner,drive,src,fine)
     pytest.skip('DAC admittance unresolved at limit')
 
 
-def variance(base,c,drive,corner,src,pin,refine):
+def variance(base,c,drive,corner,src,pin,refine,modes=None):
     def integrate(grid):
         f,y=grid
         p=y*y
@@ -160,7 +220,7 @@ def variance(base,c,drive,corner,src,pin,refine):
             bands.append(terms)
         return np.array(bands)
     for density in (refine,2*refine,4*refine):
-        coarse,fine=map(integrate,sweep(base,corner,drive,src,c,pin,density))
+        coarse,fine=map(integrate,sweep(base,corner,drive,src,c,pin,density,modes))
         # Sum absolute changes so opposite errors in aliases cannot cancel.
         total=fine.sum(axis=1)+.00038**2
         error=abs(fine-coarse).sum(axis=1)

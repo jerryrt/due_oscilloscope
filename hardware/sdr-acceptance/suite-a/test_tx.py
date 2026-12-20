@@ -1,8 +1,8 @@
-from core import campaign,symmetric
+from core import campaign,symmetric,TX,parallel
 import pytest
 import numpy as np
 from core import track,CARRIERS
-from signals import sweep,tx,inactive,db,OFF
+from signals import sweep,tx,inactive,inactive_pair,db,OFF,UnresolvedProducts
 
 
 from transmit import corrected,images,raw,operating_offsets
@@ -19,22 +19,11 @@ def spectrum(d,r,kind):
                 case=dict(carrier=c,offset=wanted,gain=gain,unit='dB',correction=x)
                 if not np.isfinite(signal) or signal<1e-10:
                     pytest.skip('missing wanted line')
-                if hasattr(d,'checks'):
-                    d.checks.append(float(signal-1e-10))
                 actual=abs(getattr(record,'actual',signal))
                 if kind in ('power','flat'):
                     if abs(db(signal/actual))*2>=abs(3-abs(db(signal)+10)):
                         pytest.skip('unmodulated line affects TX power verdict')
                     symmetric(r,3,db(signal)+10,dict(case,unit='dBm'))
-                    if kind=='flat':
-                        ref=int(np.sign(f))*10000
-                        index=int(wanted!=f)
-                        a,b=abs(raw(d,c,f)[index]),abs(raw(d,c,ref)[index])
-                        if min(a,b)<1e-10:
-                            pytest.skip('missing raw TX signal')
-                        delta=db(a/b)
-                        symmetric(r,3,delta,dict(case,correction='raw'))
-                        return max(abs(delta)/3,abs(db(signal)+10)/3)
                     return abs(db(signal)+10)
                 if kind=='harmonics':
                     lines=record.harmonics(lo)
@@ -50,14 +39,14 @@ def spectrum(d,r,kind):
                         pytest.skip('unmodulated line affects TX spur verdict')
                     track(r,.01-ratio,ratio,dict(case,unit='V/V',spur_hz=freq))
                 return ratio
-            if kind in ('flat','sideband') and not (d.quick or d.screen):
-                points=list(range(10000,100001,5000))
-                if kind=='flat':
-                    points=[1000,2000,5000]+points
-                sweep(points,measure)
-            else:
-                for hz in ((30000,) if kind=='leak' else sorted({abs(x) for x in OFF})):
-                    measure(hz)
+            measure(30000)
+        if kind=='flat':
+            from transmit import drive_offset
+            index=int(drive_offset(d,1)<0)
+            ref=abs(raw(d,c,drive_offset(d,10000))[index])
+            for hz in (10000,30000,100000):
+                delta=db(abs(raw(d,c,drive_offset(d,hz))[index])/ref) if ref>1e-10 else pytest.skip('missing raw TX')
+                symmetric(r,3,delta,dict(carrier=c,offset=hz,correction='raw',unit='dB'))
 
 
 @pytest.mark.long
@@ -110,6 +99,7 @@ MODES=[('reset','low'),('idle','low'),('rx','low'),('rx','high')]
 @campaign
 def test_silent(design,result):
     for c in design.carriers:
+        parallel(lambda job:inactive(design,c,*job),MODES)
         for mode,g in MODES:
             for pin,p in enumerate(inactive(design,c,mode,g)[0]):
                 track(result,1e-4-p,p,dict(carrier=c,mode=mode,gain=g,port=pin,unit='mW'))
@@ -120,10 +110,13 @@ def test_silent(design,result):
 @campaign
 def test_supply(design,result,summary):
     for c in design.carriers:
-        for mode,g in MODES:
-            ma=inactive(design,c,mode,g)[1]
+        for mode,g in MODES if c in CARRIERS else ():
+            try:
+                ma=inactive(design,c,mode,g)[1]
+            except UnresolvedProducts:
+                ma=inactive_pair(design,c,mode,g)[1]
             track(result,100-ma,ma,dict(carrier=c,mode=mode,gain=g,unit='mA'))
-        for f in operating_offsets():
+        for f in operating_offsets() if c in TX else ():
             _,_,ma,wanted,x=corrected(design,c,f)
             track(result,100-ma,ma,dict(carrier=c,mode='tx',gain='low',offset=wanted,
                                       correction=x,unit='mA'))

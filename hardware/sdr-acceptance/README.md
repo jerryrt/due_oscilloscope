@@ -10,5 +10,4 @@ been run through this one.
 | `suite-b/` | a second suite, not maintained |
 | `reviews/` | the independent reviews, by date |
 
-What stands between it and a freeze: a full run on circuit simulations is
-projected at over 2,000 hours, and [its limits](suite-a/problems.md).
+What stands between it and a freeze: [its known limits](suite-a/known-limits.md).
