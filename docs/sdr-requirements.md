@@ -80,8 +80,9 @@ covers a carrier, the design states which one it uses there.
 
 | ID | Requirement | Source | Status |
 |---|---|---|---|
-| SY-23 | A verdict comes from the sample the [interface](sdr-interface.md) lists, and says it was sampled. Before any order of boards, the design passes the longer check the interface lists, run once on the final design | SD-29 | live |
-| SY-24 | Every limit holds from 15 to 35 degrees C ambient, with parts at their datasheet and tolerance extremes. A correction measured on a unit at 25 degrees C holds across that range | SD-5 | live |
+| SY-23 | A radio limit, meaning RX-1 to RX-10, TX-1 to TX-3, TX-5 to TX-8 and LK-1, passes with every part typical and with any one part alone at its extremes, all of that part's values included. RX-4 keeps its datasheet worst-case noise figures. All parts at their worst together is reported as a warning, not a failure. PR-1, SY-16, TX-4, CK-1, CO-1 and the board rules of SY-9 still hold at the worst combination of values. A verdict comes from the sample the [interface](sdr-interface.md) lists, and says it was sampled. Before any order of boards, the design passes the longer check the interface lists, run once on the final design | SD-29, SD-32 | live |
+| SY-24 | Every limit holds from 15 to 35 degrees C ambient, with parts taken as SY-23 says. A correction measured on a unit at 25 degrees C holds across that range | SD-5, SD-32 | live |
+| SY-25 | The first 5 boards are prototypes: their radio limits are measured on the bench as far as its equipment reaches, and what is not measured is listed | SD-32 | live |
 
 Two notes for a designer. At 6.765 MHz the second harmonic lies inside the LOW
 filter's passband; TX-3 is to be met there by the circuit, or with the help of
