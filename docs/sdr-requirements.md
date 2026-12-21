@@ -25,7 +25,7 @@ RX-5 and RX-6 (SD-23).
 | SY-5 | Two fixed filters chosen by jumpers, 6.765 to 14.35 and 13.553 to 29.7 MHz, each for both directions and each blocking the AM broadcast band | SD-1 | live |
 | SY-6 | A design may add a third filter, used from 6.765 to 6.795 MHz, if circuit changes alone cannot meet TX-3 there. It does not change the carrier ranges | SD-12 | live |
 | SY-7 | Mixers are bought parts; no home-built mixer. The switch chip of [design A](../hardware/sdr-design/a/architecture.md), the SN74CBTLV3253, may serve as the mixer | SD-1, SD-15 | live |
-| SY-9 | The board rules are these rows of [afe.md](afe.md), read for this shield: MC-1, MC-3 to MC-6, MC-9, MC-10, MC-12; PW-1, PW-2 where a rail is made, PW-4 to PW-6; LR-1, LR-2, LR-4, LR-9 to LR-11, LR-13, LR-14. SMA ports and filter jumpers replace the AFE's connector and option rows | SD-1, SD-5 | live |
+| SY-9 | The board rules are these rows of [afe.md](afe.md), read for this shield: MC-1, MC-3 to MC-6, MC-9, MC-10, MC-12; PW-1, PW-2 where a rail is made, PW-4 to PW-6; LR-1, LR-2, LR-4, LR-9 to LR-11, LR-13, LR-14. SMA ports and filter jumpers replace the AFE's connector and option rows. The Due's 6-pin SPI header is left unconnected and is not passed through | SD-1, SD-5, SD-37 | live |
 | SY-10 | The shield rests on the stacking headers. MC-1's standoff requirement does not apply. The shield has no mounting holes | SD-8 | live |
 | SY-11 | The Due runs at 90 MHz MCK, above the chip's 84 MHz rating | SD-5 | live |
 | SY-12 | One or two SMA antenna ports, each designer's choice | SD-5, SD-6 | live |
