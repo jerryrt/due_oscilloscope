@@ -55,6 +55,8 @@ def test_clock(design,result):
     required={p for p,v in directions.items() if v in ('out','inout')}
     from frequency import number
     rates={}
+    slowest={}
+    at_listed={}
     uncertain=[]
     for mode,gain in (('rx','low'),('rx','high'),('tx','low'),('idle','low')):
         text=re.sub(r'\n[ \t]*\+', ' ',design.drive(mode,(TX if mode=="tx" else CARRIERS)[-1],gain))
@@ -88,6 +90,11 @@ def test_clock(design,result):
                     number(value.removeprefix('dc '))
                     hz=0.
                 rates[pin]=max(rates.get(pin,0),hz)
+                if hz:
+                    slowest[pin]=min(slowest.get(pin,hz),hz)
+                    # The listed frequency is the one at the 29.7 MHz carrier.
+                    if mode!='tx':
+                        at_listed.setdefault(pin,set()).add(hz)
     missing=required-listed
     assert not missing, f'missing clock ratings for {sorted(missing)}'
     for row in rows(design.path/'clocks.csv'):
@@ -97,9 +104,15 @@ def test_clock(design,result):
             limit=float(row['rated_max_hz'])
             declared=float(row['freq_hz'])
             track(result,limit-actual,actual,dict(**row,measured=True,unit='Hz'))
-            if not np.isclose(actual,declared,rtol=1e-12,atol=0):
-                track(result,-abs(actual-declared),max(actual,declared),
-                      dict(**row,observed_hz=actual,contradiction=True,unit='Hz'))
+            if pin in slowest:
+                low=float(row['rated_min_hz'])
+                track(result,slowest[pin]-low,slowest[pin],dict(**row,measured=True,unit='Hz'))
+            # Every rate at the listed carrier and the fastest of all must be
+            # the listed one. The interface defines no bus that may be still.
+            for hz in sorted(at_listed.get(pin,set())|{actual}):
+                if not np.isclose(hz,declared,rtol=1e-12,atol=0):
+                    track(result,-abs(hz-declared),max(hz,declared),
+                          dict(**row,observed_hz=hz,contradiction=True,unit='Hz'))
     if uncertain and (result.get('margin') or 0)>=0:
         pytest.skip(f'unresolved control timing {uncertain}')
     if result['worst'] is None:

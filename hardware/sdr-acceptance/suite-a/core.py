@@ -34,8 +34,12 @@ def bounded_timeout(seconds):
     return min(seconds,remaining)
 
 
-WORKERS=max(1,min(8,int(os.getenv("SDR_WORKERS","8"))))
+WORKERS=max(1,int(os.getenv("SDR_WORKERS","8")))
 ROOT = Path(__file__).resolve().parent
+# ngspice prints a "doAnalyses:" line when it abandons an analysis, with or
+# without saying "aborted", and may still exit 0 and export what it has. Such
+# an analysis gives no figure and is not solved another way.
+ABORT=re.compile(r'(?mi)^\s*doanalyses:')
 SCRATCH = ROOT
 IDS = ('RX-1 RX-3 RX-4 RX-5 RX-6 RX-7 RX-8 RX-9 RX-10 TX-1 TX-2 TX-3 '
        'TX-4 TX-5 TX-6 TX-7 TX-8 CO-1 CK-1 PR-1 LK-1 V5').split()
@@ -244,7 +248,7 @@ quit
                 proc = subprocess.run(['/usr/bin/ngspice', '-n', '-b', str(net)],
                                       cwd=self.path, stdout=subprocess.PIPE,
                                       stderr=subprocess.STDOUT, text=True,
-                                      timeout=bounded_timeout(getattr(self,'timeout',float(os.getenv('SDR_TIMEOUT','600')))))
+                                      timeout=bounded_timeout(getattr(self,'timeout',float(os.getenv('SDR_TIMEOUT','7200')))))
             except subprocess.TimeoutExpired:
                 timed_out=True
                 raise
@@ -256,9 +260,10 @@ quit
                         stats['attempts']+=1
                         stats['seconds']+=time.monotonic()-started
                         stats['timeouts']+=int(timed_out)
-            if analysis=='listing e' and not proc.returncode and 'error:' not in proc.stdout.lower():
+            if (analysis=='listing e' and not proc.returncode and 'error:' not in proc.stdout.lower()
+                    and not ABORT.search(proc.stdout)):
                 return re.findall(r'(?m)^\s*\d+ : (.+)$',proc.stdout.lower())[1:]
-            if (proc.returncode or not out.exists() or
+            if (proc.returncode or not out.exists() or ABORT.search(proc.stdout) or
                     any(x in proc.stdout.lower() for x in ('error:', 'aborted', 'fatal', 'non-increasing pwl','non-increasing time'))):
                 raise RuntimeError(f'{corner}\n{proc.stdout[-2000:]}')
             if noise_plots:

@@ -25,7 +25,10 @@ S=hardware/sdr-acceptance/suite-a
 |---|---|
 | `results.json` | written to `suite-a/`, or to `SDR_RESULTS`, a path relative to `suite-a/`; a skipped or unfinished limit is `not run`, whatever the exit status says |
 | resuming | run the same command again; finished cases are kept in `SDR_JOURNAL`, by default `suite-a/.resume`; `--fresh` starts over |
-| `SDR_WORKERS`, `SDR_TIMEOUT` | parallel cases, at most 8; seconds for one ngspice run, 600 by default |
+| an abandoned analysis | a `doAnalyses:` line such as `Timestep too small` leaves its limit `not run`; nothing solves it another way |
+| CK-1, rates | every rate a drive shows at the listed carrier, and the fastest of all, equals the listed one; no net is excused |
+| TX-4, RX-4 knots | the resonance bound reads linear elements only: a bench with energy storage and a B, S, D, Q, M or XSPICE element is `not run`; see `known-limits.md` |
+| `SDR_WORKERS`, `SDR_TIMEOUT` | parallel cases, 8 by default; under a 20 GB memory limit use at most 8, or 12 if no near-limit transmit repeat runs (give the container as many CPUs); seconds for one ngspice run, 7200 by default: a 200 µs transmit record of a switched design can take an hour |
 | CK-1 | `not run` until a reviewer has read the clock list and set `SDR_CLOCK_REVIEW` to the token the skip prints |
 
 ## Proofs that a check can fail
