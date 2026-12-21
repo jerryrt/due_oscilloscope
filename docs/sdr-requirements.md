@@ -60,7 +60,7 @@ covers a carrier, the design states which one it uses there.
 | RX-6 | A tone from 400 kHz to 5 MHz from the LO, at the level a 10 kHz tone needs to reach full scale, reaches the ADC at least 40 dB below full scale, at both gains | SD-5 | live |
 | RX-7 | After a 0 dBm tone at 20 kHz from the LO has been on for 10 ms and stops, a tone 20 dB below full scale is within 1 dB of its settled level within 1 ms | SD-5 | live |
 | RX-8 | The AM broadcast band, 0.53 to 1.705 MHz, at least 30 dB below the carrier's level at the filter's output, with each filter | SD-5 | live |
-| RX-9 | The LO can be set anywhere in the carrier range in steps of 1 kHz or finer | SD-5 | live |
+| RX-9 | The LO can be set anywhere in the carrier range in steps of 1 kHz or finer. The clock's frequency error is judged after a trim of each board against a receiver, stored and applied by the Due or the host; drift with temperature or age is corrected by repeating the trim | SD-5, SD-38 | live |
 | RX-10 | Before correction, the level in band is within 3 dB of the level at 10 kHz | SD-5 | live |
 | TX-9 | Transmit carriers lie in the ISM bands 6.765 to 6.795, 13.553 to 13.567 and 26.957 to 27.283 MHz. TX-1 to TX-7 and LK-1 hold there and are judged at 6.78, 13.56 and 27.12 MHz. Receive, and TX-8 while receiving, keep RX-1's range. It limits the carrier, not the width of the signal (SD-30) | SD-28 | live |
 | TX-1 | 0 dBm, within 3 dB, into 50 ohm | SD-15 | live |
