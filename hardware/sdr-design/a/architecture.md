@@ -1,123 +1,130 @@
-# SDR shield: architecture, revision 3 (step 5)
+# SDR shield: architecture, revision 9 (gate clamp)
 
-Written for a 20 USD ceiling and TX-1 within 2 dB. The
-[requirements](../../../docs/sdr-requirements.md) now allow 25 USD and 3 dB and
-let the switch chip be the mixer, with a derived select-pin rating, which
-answers questions 1, 2 and 5 at the end. Nothing below is revised for that.
+No board is built. Figures marked sim come from the scripts in `sim/`, which use simplified part models and
+no board layout. `results.md` holds every figure and what was not run; `delivery/` is the design.
 
-No board is built. Figures marked "sim" come from the scripts in `sim/`, which use ideal or simplified part models and no board layout; the rest are calculations or *(check)*. Prices are USD each from search snapshots of 2026-12-14, not live quotes.
-
-**Idea.** One bought switch chip is the mixer both ways. The receive half charges four capacitors in turn at the LO rate; the transmit half picks four DAC-derived voltages in turn. **Three jumper-selected filters** (the third only for 6.765 MHz), one SMA, no RF relay, no hand-wound part. It depends on final-decision question 1.
-
-## Blocks
+**Idea.** One bought switch chip is the mixer both ways. Receive charges capacitors in turn at the LO rate;
+transmit picks four DAC-derived voltages in turn. Three jumper-selected filters, one SMA, no RF relay, no
+hand-wound part.
 
 ```mermaid
 flowchart LR
-  ANT[SMA + clamp] --- J1[jumper] --- F["BASE, LOW or HIGH<br/>filter"] --- J2[jumper] --- M["switch mixer<br/>2 x 4:1"]
-  M -->|RX half| D[difference amps] --> G[30/60 dB] --> AA[low-pass] --> SW[isolation switch] --> ADC[A1 = I, A0 = Q]
-  DAC[DAC0, DAC1] --> R["low-pass, inverters"] -->|TX half| M
-  X[25 MHz] --> S[Si5351A] -->|4 x LO| FF["74LVC74: divide by 4"] -->|S0, S1| M
-  S -.->|test tone| ANT
-  ANT -.->|envelope detector| SW2[buffer, switch] -.-> A2
-  V5 --> LDO[3.3 V, enabled by a Due pin]
+  ANT[SMA + clamp] --- J2[jumper] --- F["BASE, LOW or HIGH filter"] --- J1[jumper] --- M["SN74CBTLV3253<br/>mixer"]
+  M -->|RX| D[TIAs + difference amps] --> G["30/60 dB (74HC4053)"] --> AA[low-pass] --> ISO[series FETs] --> ADC[A1 = I, A0 = Q]
+  DAC[DAC0, DAC1] --> R["low-pass, inverters"] -->|TX| M
+  X[25 MHz] --> S[Si5351A] -->|CLK0, CLK1 in quadrature| M
+  V5 --> LDO["3.3 V rail, enabled by D2 high and D8 low"]
+  CTL[D3-D7] --> FET["FETs, gate only"] --> M
 ```
 
-| Block | Part, price, stock, source |
+## Receive gain calibration: once per board (needed at 29.7 MHz)
+
+The mixer's four channels switch with delays the datasheet bounds only one by one, so I and Q can differ by
+6 dB at 29.7 MHz. Moving CLK1 (the Si5351A phase register) makes I's two time slots longer and Q's shorter,
+or the reverse. One code step at 29.7 MHz is 0.30 ns, about 0.6 dB. Receive gain (RX-5, RX-1) is judged after this.
+
+- **Who and when:** the host, once for each board, after assembly (again only if the mixer or Si5351A is replaced).
+  No instrument. HIGH jumpers fitted, nothing on the antenna port (the expected levels assume it open).
+- **Set-up:** carrier 29.7 MHz, receive, **low gain**. PLLA 831.6 MHz divided by 28 (CLK0/CLK1), MS_INT clear on
+  both; CLK2 on from PLLB, 831.88 MHz / 28 = LO + 10 kHz (AN619 registers 165 to 170 (check)). D7 is released on
+  every ninth clock (the part answers there).
+- **After every code write:** reset PLLA (register 177 bit 5), wait 1 ms, then take readings until two in a row
+  agree within 0.1 dB in I/Q; ten without agreement fails the board. SDA is write-only, so lock cannot be read.
+- **One reading:** A1 (I) and A0 (Q) at 500 ksps a channel over **200 whole cycles** of 10 kHz (10,000 samples,
+  20 ms), each fitted at 10 kHz. The reading is **rejected**, and the board fails after three, if any sample is
+  outside 0.05..3.15 V (clipped) or either line is under 20 mV peak (weak; 45 to 101 mV expected).
+- **Search** (`delivery/calib.py`, the one copy that host, `drive.py` and the simulation use): start at code
+  28 - round(1.6 x signed I/Q in dB) held to 19..37, step while |I/Q| falls. Only the codes 19..37 are used: at
+  an end the best legal code is kept, whatever lies beyond. Two codes within 0.1 dB of each other: the one
+  nearer 28. The result's neighbours inside 19..37 (at an end, the inward one only) must differ from it by
+  0.3 to 0.9 dB, signed, which shows the writes arrive; else the board fails. CLK2 off.
+- **What is stored:** the signed time shift t = (best code - 28) x 0.30 ns, in the host's record for that board.
+- **Who applies it:** at every tune in receive the host computes code = N + round(t x 4 x N x LO), held to
+  N-9..min(N+9, 127); the Due firmware writes CLK1's phase register (7 bits) and resets the PLL. In transmit:
+  code N, CLK2 off. N is the even output divider, at most 118 (so N+9 fits the register). Image correction comes after.
+
+Simulated over the mixer's 2048 delay corners with this procedure (tone's fundamental only; no ADC noise,
+harmonics or clock drift): -2.09..-0.41, -0.75..+1.36 and -1.66..+1.87 dB at 6.765, 13.56 and 29.7 MHz
+(`sim/s15/calgain.py`; 160 cases end at code 19 or 37,
+none fails the write check, up to 1.94 dB of I/Q is left in such a unit). Assumed, to check on the bench: the delay difference stays after calibration (15 to
+35 C, supply) and the Si5351A's offset repeats after a PLL reset. TX-8 during the calibration tone was not
+judged (nothing is connected then). `delivery/drive.py --cal` and `--trim CODE` model it; no host or firmware
+code is written.
+
+## Shutdown and the supply
+
+47 k from each of D3 to D7 to ground: a pin the Due has released is not driven below ground by its FET's gate-drain
+capacitance while the rail falls. In reset the Due's pull-ups then hold those pins near 1 V with the rail off (D2
+low). Firmware drives D3 to D7 before it raises D2. The regulator is modelled as a source only, with every 100 nF
+supply capacitor in the circuit. The rail is not always dead in reset: while V5 ramps first it reaches up to 1.9 V
+for a moment. Bench checks: an actual power-off, and D2's level with the gate fed at full swing (residue was
+-29 dBc at D2 3.2 V, under the 3.3 V the interface specifies, against -35 at 3.3 V).
+
+## 5 V current (100 mA)
+
+| Mode | Model: resistive loads | Amplifier output current | Chips | Total |
+|---|---|---|---|---|
+| reset (rail off) | 0.5 | 0 | 0 | 0.5 mA |
+| idle | 5.1 | 0.1 | 68.0 | 73.2 mA |
+| receive, low gain | 5.7 | 1.3 | 68.0 | 75.0 mA |
+| receive, high gain | 5.4 | 0.8 | 68.0 | 74.2 mA |
+| transmit | 5.4 | 3.9 | 68.0 | 77.3 mA |
+| calibration | 5.7 | 0.1 | 68.0 | 73.8 mA |
+
+Chips at their datasheet maxima: Si5351A 35 mA plus 3 outputs x 5.6 mA, 20 TLV9064 channels x 0.8 mA, 0.2 mA for
+the regulator and the logic. The first two columns are simulated (`sim/s15/supply.py`, nominal parts, 5 V, 100 us
+windows, the model's lumped 55 mA removed, amplifier outputs' sourced current added).
+
+## Physical circuit
+
+`delivery/netlist.csv` is the frozen circuit: every part, pin number, pin name and net, including the ten 100 nF
+decoupling capacitors (one per supply pin), the SMA, the two 2x3 jumper headers and eight stacking headers: every
+Due pin passes through (MC-9), `delivery/pin_map.csv`. `sim/netlist.py` writes it from `circuit.cir` and `parts.csv`. Footprints are not drawn.
+
+## Blocks
+
+| Block | Part |
 |---|---|
-| Synthesizer | Si5351A-B-GTR (C504891); 1.27; 4,000-20,000; [LCSC](https://www.lcsc.com/product-detail/C504891.html) |
-| Crystal, with two capacitors to reach 12 pF | X322525MOB4SI 25 MHz (C9006); 0.07; 80,000+; [LCSC](https://www.lcsc.com/product-detail/C9006.html) |
-| Quadrature | SN74LVC74APWR (C350561); 0.33; 312-2,100; [LCSC](https://www.lcsc.com/product-detail/C350561.html), [datasheet](https://www.ti.com/lit/ds/symlink/sn74lvc74a.pdf) |
-| Mixer, biased at 1.15 V; 220 ohm in each RX leg, 39 ohm in each TX leg | SN74CBTLV3253DR (C543079); 0.56; 1,986; [LCSC](https://www.lcsc.com/product-detail/C543079.html), [datasheet](https://www.ti.com/lit/ds/symlink/sn74cbtlv3253.pdf) |
-| Filters and amplifiers: 4 quad op amps | TLV9064IPWR (C779410); 0.40; 28,000+; [LCSC](https://www.lcsc.com/product-detail/C779410.html) |
-| Gain and ADC-isolation switches, 2 | 74HC4053D (C5647); 0.21; 8,000+; [LCSC](https://www.lcsc.com/product-detail/C5647.html) |
-| 3.3 V rail | ME6211C33M5G-N (C82942); 0.05; 100,000+; [LCSC](https://www.lcsc.com/product-detail/C82942.html) |
-| All filter inductors: **one value**, 560 nH, 15 per board | Sunlord SDWL2012CR56JSTF (C279898); 0.088; **JLC shows 53, 75 needed for 5 boards**; [JLC](https://jlcpcb.com/partdetail/Sunlord-SDWL2012CR56JSTF/C279898). A second 560 nH 0805 must be picked before layout *(check)* |
-| Clamp: two 1N4148W to ground at the SMA | 0.02 *(check)* |
-| Port | KH-SMA-KE-Z (C504007); 0.45; 2,300+; [LCSC](https://www.lcsc.com/product-detail/C504007.html) |
+| Quadrature LO | Si5351A, CLK1 offset by a quarter period in its phase registers (no flip-flop). The offset holds only after a PLL reset, so firmware resets the PLL after every retune; idle and reset: clock outputs disabled low and mixer disabled |
+| Mixer | SN74CBTLV3253DR (C543079); 33 + 10 ohm in each receive and transmit leg; biased at 1.245 V |
+| Op amps | 5 x TLV9064IDR (C388176, SOIC-14) |
+| Filters | high-pass plus 5th-order elliptic low-pass, C0G, one inductor value: 560 nH, Fenghua FHW0805UCR56JGT (C139264), 16 a board. BASE for carriers below 8 MHz, LOW to 14.35 MHz, HIGH above |
+| Due pin isolation | one DMG1012T-7 (C20512) in series with each of A1, A0, A2, source at the Due pin; gates fed by an AO3401A (C15127) that a fourth DMG1012T drives from D2, clamped to D2 + 0.8 V (below). DAC0, DAC1 have no switch: 47 k, then 150 k to ground and 33 k to the input |
+| Controls | D3 RXEN, D4 TXEN, D5 GAINL (high = low gain), D6 SCLN, D7 SDAN drive a 2N7002 gate only (D7 through 4.7 k); its drain pulls the shield node low against 10 k to the rail, so these five are inverted. SDA is not read back; D9 is not used |
+| Rail enable | three 2N7002: LDO enable is high with D2 (PWR_EN) high and D8 (PWR_OFF) low |
+| Rail | ME6211C33, 4.7 uF |
 
-**Filters** (sim). Each is a high-pass (C, L, C) and a 5th-order elliptic low-pass, serving both directions. Capacitors are C0G in only six values (10, 22, 47, 100, 220, 330 pF, in parallel). BASE passes 6.765 and stops 13.53 MHz; LOW serves 13.56; HIGH serves 29.7. Over all tolerance corners (L, C 5 %): loss 2.9 dB at most, AM broadcast 34 dB down or more. Values: `sim/filt.json`.
+## Parts and assembly
 
-**Receive** gain 60 / 30 dB after the filter and mixer losses; AC coupling 300 Hz; 5th-order low-pass near 125 kHz; 1 kOhm and switch to A1, A0. **Transmit:** 4th-order low-pass near 140 kHz, 10 kOhm input, about 1.0 V peak into the mixer, set by the chain's gain (the DAC drive stays under 0.9 V). **Controls** D22-D27: SCL, SDA (bit-banged, pulled up to the shield rail), RXEN#, TXEN#, GAIN, PWR_EN. **Clock:** LO = carrier; the Si5351 makes 4 x LO; PLL steps of 1 kHz or finer.
+`delivery/bom_jlc.csv` lists every placed part with its factory number, class and stock (JLCPCB parts search,
+2026-12-19). 290 placements, 13 extended part types. Values the factory has only as extended parts are made from
+two to four basic ones (for example 43 = 33 + 10 ohm, 470 pF = 220 + 220 + 30 pF). The crystal is a 10 pF
+load part (TKD SX32Y025000BA1T001, C20612972), matched to the Si5351A's internal 10 pF (register 183, its reset
+value); no external load capacitors. Frequency pull from board stray capacitance is not calculated.
+Board area with 49 more 0603 parts is not
+checked (no layout). Solder by hand: SMA, jumper headers, stacking headers (`delivery/netlist.csv`).
 
-## Requirements
+## Power and pin safety
 
-| ID | State | How, or why |
-|---|---|---|
-| RX-1, RX-5, RX-6, RX-9, RX-10 | met expected | switch overlap costs under 1 dB with the leg resistors (sim); 29.7 MHz needs a fuller switch model |
-| RX-3, RX-7, TX-2, TX-7 | met expected | host correction; overload tail moves the reading 0.25 dB |
-| RX-4 | met expected | about 4 dB margin |
-| RX-8 | met (sim) | all three filters |
-| TX-1, TX-6 | **not met on the combined worst case**, by 0.5 dB | with the drive centred, -2.5 to +2.5 dBm against 0 +-2 (sim); nominal is within 0.5 dB of centre at all three carriers |
-| **TX-3** | **met (sim)**, datasheet worst case, three carriers, to 200 MHz | table below |
-| TX-4, TX-5 | met expected | 10 kOhm input; images about 49 dB down |
-| TX-8 | at risk receiving | LO leak estimate -51 dBm from amplifier offsets; leak from select pins unknown |
-| CO-1 | **met: 17.4** | below |
-| CK-1 | **at risk** | switch select pins have no rated frequency (question 2); flip-flop 8.2 ns in 8.42 |
-| PR-1 | met (behavioural sim) | switch opens A0, A1, A2 before the rail falls |
-| LK-1, V5 100 mA | met expected | about 81 mA worst |
+**Gate clamp.** The switch gates go to the Due's D2 level plus about 0.8 V (SS8550 with its base on D2, one junction of a BAT54C (C37704, pins 1 to 3), fed through 680 ohm, 680 ohm to the gates, 100 k pull-down), not to V5: while the Due's 3.3 V falls, no op amp can push current through a switch into the Due.
 
-**TX-3, worst line found**, all lines within 2 MHz of every harmonic up to 200 MHz (`sim/full.py`, transient: worst flip-flop 1-5.2 ns, switch enable 1-4, disable 1-5.5, on-resistance 5-15 ohm, worst filter tolerance, inductor Q 25 and self-resonance):
+No shield source connects to a control pin: D2 to D8 see only FET gates. A1, A0 and A2 meet a series FET
+whose gate is at 0 V unless D2 is high. With the Due unpowered D2 is 0 V, so the switches are off
+whatever V5 does; this rests on datasheet figures that do not depend on any supply (IDSS 100 nA, gate
+threshold at least 0.5 V, at 25 C), not on a chip's behaviour with its supply partly up. DAC0 and DAC1
+have only resistors and op-amp inputs behind them: 47 k, with 150 k to ground and 33 k to the input. Even with that input
+stuck at the rail, a pin of an unpowered Due takes under 38 uA, so the PR-1 bound uses no op-amp figure.
 
-| Carrier, filter | nominal | worst corner | limit |
-|---|---|---|---|
-| 6.765, BASE | -64 dBc | -62 dBc | -40 |
-| 13.56, LOW | -55 dBc | -50 dBc | -40 |
-| 29.7, HIGH | -74 dBc | -54 dBc | -40 |
+In reset the Due's pull-ups hold D8 high; D2 is pulled down by 4.7 k (at most 0.28 V against a 50 k
+pull-up, below the 0.5 V minimum threshold): rail off, switches off. Firmware sets the other controls
+first, then drives D8 low and D2 high, and waits 10 ms or more (Si5351A power-up, TRDY max). I2C is
+bit-banged, inverted and write-only: there is no ACK check. At start-up, in receive, firmware sets CLK2 to the LO +
+30 kHz and the host must see that line at 30 kHz; without it the clock chip or the receive path is not working.
 
-The same 6.765 MHz corner through LOW gives -18 dBc.
+## Choices changed by the review
 
-## Cost, one board of 5
-
-| Item | USD | Source |
-|---|---|---|
-| Chips and diodes | 4.34 | table above |
-| 15 inductors | 1.32 | JLC, above |
-| About 180 capacitors and resistors | 0.61 | [100 pF C0G 0.0052](https://www.lcsc.com/product-detail/C14858.html), [1 k 0.0006-0.0016](https://www.lcsc.com/product-detail/C21190.html); count estimated |
-| Extended-part fees, 7 types x 3.07 / 5 | 4.30 | [JLC fees](https://jlcpcb.com/help/article/pcb-assembly-price) |
-| Setup 8.18, stencil 1.53, / 5; about 700 joints x 0.0016 | 3.07 | same page |
-| Bare 2-layer board | 0.40 | [JLC 2 USD for 5](https://jlcpcb.com/features/pcb-prototyping-promotion) *(check: prices changed in 2026)* |
-| SMA 0.45; two 2x3 headers 0.05; two shunts 0.02 | 0.52 | above; [header](https://lcsc.com/datasheet/lcsc_datasheet_2409302330_HanElectricity-2541WV-2x03P_C5383104.pdf), [shunt](https://www.lcsc.com/product-detail/C100114.html) |
-| Stacking headers: long-pin 1x40 strips, 15 for 5 boards | 2.80 | [two 10-packs at 6.99](https://www.ebay.com/itm/172798484305) |
-| **Total** (ceiling 20) | **17.4** | |
-| Self-calibration, extra | +0.08 | below |
-
-With the reviewer's 4.79 header set: 19.4. A 3.49 switch chip I could not reproduce: the [listing](https://www.lcsc.com/product-detail/C543079.html) shows 0.56; at 3.49 and 4.79 together the total would be 22.3. Needs JLC **Economic** assembly; the fee page's "pre-reflow 0.016 per joint" is taken as a typo *(check)*. At 20 boards about 12.
-
-## Self-calibration (wanted, not a limit)
-
-- **Receive test tone:** Si5351's second output at carrier + offset, through about 100 kOhm to the antenna node; about -56 dBm, under TX-8's -40 while on; off otherwise. Two resistors.
-- **Transmit detector:** 100 pF, biased diode, 47 k with 47 pF at the antenna node; a spare op amp buffers it to A2 through the spare section of the isolation switch, so it is protected like A0 and A1. Three resistors, two capacitors, one diode. LO leak shows as a line at the tone offset, the unwanted sideband at twice the offset; the host nulls each.
-- **Can it see a fault 40 dB down? Yes** (sim, `sim/det.py`): such a fault gives a 1.3-1.4 mV line against 0.02 mV or less with no fault, at 6.765 and 29.7 MHz. Averaged over 0.1 s, the stated ADC noise leaves about 0.008 mV. It gives size, not phase (enough for nulling), and does not see harmonics. Not proven: leak reaching the diode through the board rather than the port.
-- Cost +0.08 (diode as a basic part *(check)*; 0.7 if extended).
-
-## Board and house rules
-
-2 layers, parts on one side, unbroken bottom ground. Outline 100 x 62.34 mm (MC-1), 4.5 mm name bands on both long edges, nothing over the Due's USB and power jack, about 15 mm overhang at the other end for the SMA. **You solder:** stacking headers, SMA, two 2x3 jumper headers; put both shunts on the same filter name.
-
-```
- USB/jack end          . band: pin names, no top copper .
- (not covered)  [digital header: unused pins pass through]
-               | LDO     | RX amps, ADC switch | LO | MIX |D| jumper, BASE,  |
-               |         | TX filters (DAC0/1) |    |     |2| LOW, HIGH,    SMA
-               [power header]  [A0 A1 A2 ..]  [DAC0 DAC1]    jumper, detector
-                       . band: pin names, no top copper .
-```
-
-LR and PW rows: as layout rules (blocks and labels, test points, zones, short op-amp loops, control lines on edges); 3V3 and AREF untouched; no switching converter; no Due change; works at 4.50 V. **PW-4 unproven** until measured. Part types: about 30, 7 extended *(estimate)*.
-
-## Answers
-
-**Round 3.**
-1. **TX-3: circuit changes first.** (a) Better-matched logic: each datasheet gives one delay window for both edges, so no rise/fall match within the needed 0.6 ns is promised. (b) Si5351 driving the switch directly: its 45-55 % duty is worse than the flip-flop. (c) A second switch half and transformer: shared select timing, nothing cancels; two chips on inverted selects rest on unpromised matching between packages. (d) Select-line trim: the fixed host correction cannot set it. (e) A trap in LOW: LOW must pass 13.56 +-0.1 MHz, 30 kHz above 13.53. So the **third filter** is used; the table above is the result.
-2. **CO-1: met**, mainly because all inductors are one value (fees fell from 11 types to 7, paying for the third filter).
-3. **Still open:** TX-1 (question 5), CK-1, TX-8 receiving, PW-4, the switch and filter models (no layout, ideal drivers), inductor stock.
-
-**Round 2.** PR-1 fixed (`sim/pr1.py`: under 1 uA with the Due off or falling). Bias fixed (1.15 V, signals 0.13-2.17 V with the raised drive). Switch overlap fixed (leg resistors; it cost 15 dB at 29.7 MHz without them). Flip-flop margin rejected (both datasheet limits, met). Second harmonic: now met, above. Fallback without the switch ruling: SA612-type mixer chips, not designed, over cost at the NXP price. Full scale rejected (under 0.01 dB loss). Crystal, AM, overload recovery, SMA position, LR-9, MC-12 and mixer gain fixed or shown.
-
-## For the final decision
-
-1. **Changes the outcome.** Is a bought switch chip used as the mixer a "bought part", not a "home-built mixer"? *Recommend yes:* nothing is wound or matched.
-2. **Changes the outcome.** CK-1: accept a select-pin rating derived from switching times, 1 / (2 x 5.5 ns) = 91 MHz? *Recommend yes,* marked derived, confirmed on the bench.
-3. **Confirmation only.** TX-3 is shown at the three judged carriers. BASE works to about 7.3 MHz and LOW from about 10 MHz; **between them a worst-case chip would exceed -40 dBc** (LOW barely cuts twice the carrier). Typical chips should pass. *Recommend accept,* and measure.
-4. **Confirmation only.** One SMA, LOW for 13.56 MHz, BASE for 6.765 MHz. *Recommend yes.*
-5. **Changes the outcome.** TX-1: with every switch delay and filter part at its worst, the level spread is 5.0 dB where 4 is allowed (-4.1 to +0.9 dBm at 0.85 V into the mixer; 1.6 dB more gain centres it). The largest part is the switch's enable and disable times in an 8.4 ns slot at 29.7 MHz. Other leg resistors or a capacitor at the mixer did not close it (`sim/level.py`, `sim/lv29.py`). *Recommend* go on and measure; the design review shows TX-1 as not passed.
+- Receive low-pass retuned (`sim/bbopt.py`): RX-6 and RX-10 are both met with the same op amps.
+- Transmit: DAC divider and gain reset for a held, staggered drive; bias raised from 1.15 to 1.245 V.
+- The host corrects I and Q together, so a fixed quadrature or gain error is nulled; only its drift from 25 C counts.
+- Receive gain is judged after the one-time calibration above; 29.7 MHz needs it.
+- TX-9 limits transmit to the ISM bands, so the filters' gaps between bands no longer carry transmit.

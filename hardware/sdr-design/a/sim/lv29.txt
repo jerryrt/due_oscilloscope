@@ -1,6 +1,0 @@
-Ccom 33 pF leg 39: -4.91 .. 0.68 dBm, spread 5.59 dB
-Ccom 68 pF leg 39: -6.05 .. 0.36 dBm, spread 6.41 dB
-Ccom 120 pF leg 39: -7.76 .. -0.25 dBm, spread 7.51 dB
-Ccom 0 pF leg 82: -7.34 .. -1.65 dBm, spread 5.69 dB
-Ccom 68 pF leg 22: -3.78 .. 1.83 dBm, spread 5.60 dB
-Ccom 0 pF leg 22: -2.48 .. 2.15 dBm, spread 4.62 dB

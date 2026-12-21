@@ -1,3 +1,0 @@
-Ccom 0 pF leg 10: -1.17 .. 3.23 dBm, spread 4.41 dB
-Ccom 0 pF leg 2: -0.18 .. 4.05 dBm, spread 4.24 dB
-Ccom 33 pF leg 10: -1.34 .. 3.13 dBm, spread 4.47 dB

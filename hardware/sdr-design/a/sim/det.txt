@@ -1,6 +1,0 @@
-6.765 clean line at f 0.021 mV, at 2f 0.021 mV
-6.765 LO leak -40 dB line at f 1.278 mV, at 2f 0.025 mV
-6.765 sideband -40 dB line at f 0.022 mV, at 2f 1.374 mV
-29.7 clean line at f 0.003 mV, at 2f 0.003 mV
-29.7 LO leak -40 dB line at f 1.290 mV, at 2f 0.007 mV
-29.7 sideband -40 dB line at f 0.009 mV, at 2f 1.395 mV

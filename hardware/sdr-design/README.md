@@ -7,12 +7,12 @@ the designer's own, from simplified models; nothing is built.
 
 | Directory | Is | Now |
 |---|---|---|
-| `a/` | switch-chip mixer, three filters | going on to circuit design, reviews split between go on with changes and stop; design work paused |
+| `a/` | switch-chip mixer, three filters; circuit in `a/delivery/`, figures in `a/results.md` | circuit passed a last review on sampled checks; not yet run on the acceptance suite; no layout |
 | `b/` | four bought mixer chips | stopped and archived |
 | `reviews/` | the independent reviews of step 5 | |
 
-`a/` and the reviews were written against 20 USD and TX-1 within 2 dB; the
-requirements now say 30 USD and 3 dB. `b/` fails on its author's own
-unreviewed figures: transmit level up to 6.59 dB off, 111 mA against PW-1's
-100, and receive clipping. Each directory's scripts are
+The reviews in `reviews/` and `b/` were written against 20 USD and TX-1
+within 2 dB; the requirements now say 30 USD and 3 dB. `b/` fails on its
+author's own unreviewed figures: transmit level up to 6.59 dB off, 111 mA
+against PW-1's 100, and receive clipping. Each directory's scripts are
 as their author left them, and links in `b/` point into its author's workspace.

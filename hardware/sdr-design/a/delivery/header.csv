@@ -1,0 +1,9 @@
+net,due_pin,header_pad,direction
+PWR_EN,D2,PWML0.3,out
+RXEN,D3,PWML0.4,out
+TXEN,D4,PWML0.5,out
+GAINL,D5,PWML0.6,out
+SCLN,D6,PWML0.7,out
+SDAN,D7,PWML0.8,out
+PWR_OFF,D8,PWMH0.1,out
+DET,A2,ADCL0.3,in

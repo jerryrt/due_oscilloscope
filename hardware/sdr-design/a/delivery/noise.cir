@@ -1,0 +1,1075 @@
+* Receive path, linear. Filter and mixer input are evaluated at .param carrier.
+.param jumper=0 carrier=13.56e6
+.param c_cnia=1.8e-09
+.param r_rfia=1200
+.param c_cfia=3.3e-10
+.param c_cfiap=3.3e-10
+.param c_cfiaq=2e-11
+.param c_cnib=1.8e-09
+.param r_rfib=1200
+.param c_cfib=3.3e-10
+.param c_cfibp=3.3e-10
+.param c_cfibq=2e-11
+.param r_rd1i=3300
+.param r_rd2i=10000
+.param r_rd2ib=3300
+.param c_cd2i=2.7e-11
+.param r_rd3i=3300
+.param r_rd4i=10000
+.param r_rd4ib=3300
+.param c_cd4i=2.7e-11
+.param c_caci=2.2e-08
+.param r_raci=10000
+.param r_rpfi=182000
+.param r_rpgi=5760
+.param r_r1ai=4700
+.param r_r2ai=4700
+.param c_c1ai=3.3e-10
+.param c_c2ai=1e-10
+.param c_c2aip=1e-10
+.param c_c2aiq=6.8e-11
+.param r_r1bi=4700
+.param r_r2bi=4700
+.param c_c1bi=3.3e-10
+.param c_c1bip=3.3e-10
+.param c_c1biq=2.2e-10
+.param c_c1bir=3e-11
+.param c_c2bi=4.7e-11
+.param c_c2bip=2.2e-11
+.param c_c2biq=2.2e-11
+.param r_roi=1000
+.param c_cpini=2.2e-10
+.param c_cpinip=2.2e-10
+.param c_cpiniq=3e-11
+.param c_cnqa=1.8e-09
+.param r_rfqa=1200
+.param c_cfqa=3.3e-10
+.param c_cfqap=3.3e-10
+.param c_cfqaq=2e-11
+.param c_cnqb=1.8e-09
+.param r_rfqb=1200
+.param c_cfqb=3.3e-10
+.param c_cfqbp=3.3e-10
+.param c_cfqbq=2e-11
+.param r_rd1q=3300
+.param r_rd2q=10000
+.param r_rd2qb=3300
+.param c_cd2q=2.7e-11
+.param r_rd3q=3300
+.param r_rd4q=10000
+.param r_rd4qb=3300
+.param c_cd4q=2.7e-11
+.param c_cacq=2.2e-08
+.param r_racq=10000
+.param r_rpfq=182000
+.param r_rpgq=5760
+.param r_r1aq=4700
+.param r_r2aq=4700
+.param c_c1aq=3.3e-10
+.param c_c2aq=1e-10
+.param c_c2aqp=1e-10
+.param c_c2aqq=6.8e-11
+.param r_r1bq=4700
+.param r_r2bq=4700
+.param c_c1bq=3.3e-10
+.param c_c1bqp=3.3e-10
+.param c_c1bqq=2.2e-10
+.param c_c1bqr=3e-11
+.param c_c2bq=4.7e-11
+.param c_c2bqp=2.2e-11
+.param c_c2bqq=2.2e-11
+.param r_roq=1000
+.param c_cpinq=2.2e-10
+.param c_cpinqp=2.2e-10
+.param c_cpinqq=3e-11
+.param r_rai=47000
+.param r_rbi=150000
+.param r_r2ti=33000
+.param c_c1ti=2.7e-11
+.param c_c1tip=1.2e-11
+.param c_c2ti=2.7e-11
+.param r_r3ti=5600
+.param r_r4ti=5600
+.param c_c3ti=2.2e-10
+.param c_c3tip=2e-11
+.param c_c4ti=1e-10
+.param c_c4tip=3e-11
+.param c_c4tiq=3e-11
+.param r_rk1i=5100
+.param r_rk1ib=120
+.param r_rk2i=10000
+.param c_cki=1e-10
+.param r_risip=47
+.param c_ctip=2.2e-09
+.param r_rii=4700
+.param r_rfii=4700
+.param c_cfii=1e-10
+.param r_risin=47
+.param c_ctin=2.2e-09
+.param r_raq=47000
+.param r_rbq=150000
+.param r_r2tq=33000
+.param c_c1tq=2.7e-11
+.param c_c1tqp=1.2e-11
+.param c_c2tq=2.7e-11
+.param r_r3tq=5600
+.param r_r4tq=5600
+.param c_c3tq=2.2e-10
+.param c_c3tqp=2e-11
+.param c_c4tq=1e-10
+.param c_c4tqp=3e-11
+.param c_c4tqq=3e-11
+.param r_rk1q=5100
+.param r_rk1qb=120
+.param r_rk2q=10000
+.param c_ckq=1e-10
+.param r_risqp=47
+.param c_ctqp=2.2e-09
+.param r_riq=4700
+.param r_rfiq=4700
+.param c_cfiq=1e-10
+.param r_risqn=47
+.param c_ctqn=2.2e-09
+.param r_rm1=10000
+.param r_rm2=10000
+.param c_cm=1e-07
+.param r_rv1=15000
+.param r_rv1b=1500
+.param r_rv2=10000
+.param c_cv=1e-07
+.param r_rlr0=33
+.param r_rlr0b=10
+.param r_rlt0=33
+.param r_rlt0b=10
+.param r_rlr1=33
+.param r_rlr1b=10
+.param r_rlt1=33
+.param r_rlt1b=10
+.param r_rlr2=33
+.param r_rlr2b=10
+.param r_rlt2=33
+.param r_rlt2b=10
+.param r_rlr3=33
+.param r_rlr3b=10
+.param r_rlt3=33
+.param r_rlt3b=10
+.param r_rfb=100000
+.param c_cabsa=1e-10
+.param c_cabsb=2.2e-10
+.param l_l1bs0=5.6e-07
+.param rdc_l1bs0=1.9
+.param q_l1bs0=23
+.param l_l1bs1=5.6e-07
+.param rdc_l1bs1=1.9
+.param q_l1bs1=23
+.param c_cbbsa=1e-11
+.param c_cbbsb=2.2e-11
+.param c_cbbsc=2.2e-10
+.param c_ccbsa=4.7e-11
+.param l_l2bs0=5.6e-07
+.param rdc_l2bs0=1.9
+.param q_l2bs0=23
+.param l_l2bs1=5.6e-07
+.param rdc_l2bs1=1.9
+.param q_l2bs1=23
+.param c_cdbsa=2.2e-11
+.param c_cdbsb=4.7e-11
+.param c_cdbsc=4.7e-11
+.param c_cebsa=2.2e-11
+.param c_cebsb=2.2e-10
+.param c_cebsc=3.3e-10
+.param l_l3bs0=5.6e-07
+.param rdc_l3bs0=1.9
+.param q_l3bs0=23
+.param l_l3bs1=5.6e-07
+.param rdc_l3bs1=1.9
+.param q_l3bs1=23
+.param c_cgbsa=2.2e-11
+.param c_cgbsb=2.2e-11
+.param c_chbsa=4.7e-11
+.param c_chbsb=4.7e-11
+.param c_chbsc=2.2e-10
+.param c_cala=1e-10
+.param c_calb=1e-10
+.param l_l1l0=5.6e-07
+.param rdc_l1l0=1.9
+.param q_l1l0=23
+.param l_l1l1=5.6e-07
+.param rdc_l1l1=1.9
+.param q_l1l1=23
+.param c_cbla=1e-11
+.param c_cblb=3.3e-10
+.param c_ccla=2.2e-11
+.param c_cclb=4.7e-11
+.param c_cclc=1e-10
+.param l_l2l0=5.6e-07
+.param rdc_l2l0=1.9
+.param q_l2l0=23
+.param c_cdla=2.2e-11
+.param c_cela=1e-10
+.param c_celb=2.2e-10
+.param l_l3l0=5.6e-07
+.param rdc_l3l0=1.9
+.param q_l3l0=23
+.param l_l3l1=5.6e-07
+.param rdc_l3l1=1.9
+.param q_l3l1=23
+.param c_cgla=4.7e-11
+.param c_cglb=4.7e-11
+.param c_cglc=4.7e-11
+.param c_chla=4.7e-11
+.param c_chlb=1e-10
+.param c_chlc=1e-10
+.param c_caha=1e-11
+.param c_cahb=3.3e-10
+.param l_l1h0=5.6e-07
+.param rdc_l1h0=1.9
+.param q_l1h0=23
+.param c_cbha=3.3e-10
+.param c_ccha=1e-11
+.param c_cchb=1e-11
+.param c_cchc=4.7e-11
+.param l_l2h0=5.6e-07
+.param rdc_l2h0=1.9
+.param q_l2h0=23
+.param l_l2h1=5.6e-07
+.param rdc_l2h1=1.9
+.param q_l2h1=23
+.param c_cdha=1e-11
+.param c_cdhb=2.2e-11
+.param c_ceha=2.2e-11
+.param c_cehb=4.7e-11
+.param c_cehc=1e-10
+.param l_l3h0=5.6e-07
+.param rdc_l3h0=1.9
+.param q_l3h0=23
+.param l_l3h1=5.6e-07
+.param rdc_l3h1=1.9
+.param q_l3h1=23
+.param c_cgha=2.2e-11
+.param c_chha=1e-11
+.param c_chhb=1e-10
+.param r_rant=100000
+.param c_cdet=1e-10
+.param r_rdx=100000
+.param r_rdb1=12000
+.param r_rdb2=1000
+.param c_cdb=1e-07
+.param c_cdy=4.7e-11
+.param r_rdy=47000
+.param r_rdo=1000
+.param c_cad=2.2e-09
+.param r_rtt=47000
+.param c_ctt=1e-10
+.param r_rpe=4700
+.param r_rpo=1000000
+.param r_rce=10000
+.param r_rnx=100000
+.param r_rpurxen=10000
+.param r_rputxen=10000
+.param r_rpugainl=10000
+.param r_rpuscln=10000
+.param r_rpusdan=10000
+.param r_rsda=4700
+.param r_rpdrxen=47000
+.param r_rpdtxen=47000
+.param r_rpdgainl=47000
+.param r_rpdscln=47000
+.param r_rpdsdan=47000
+.param r_rpg=1500
+.param r_rgf=680
+.param r_rgg=680
+.param r_rswg=100000
+.param c_csw=2.2e-10
+.param c_cswp=2.2e-10
+.param c_cswq=3e-11
+.param c_crl=4.7e-06
+.param gbw1=10000000
+.param sr1=6500000
+.param vos_tiaia=0
+.param vos_tiaib=0
+.param vos_difi=0
+.param vos_pgai=0
+.param gbw2=10000000
+.param sr2=6500000
+.param vos_skai=0
+.param vos_skbi=0
+.param vos_tiaqa=0
+.param vos_tiaqb=0
+.param gbw3=10000000
+.param sr3=6500000
+.param vos_difq=0
+.param vos_pgaq=0
+.param vos_skaq=0
+.param vos_skbq=0
+.param gbw4=10000000
+.param sr4=6500000
+.param vos_txai=0
+.param vos_txbi=0
+.param vos_invi=0
+.param vos_txaq=0
+.param gbw5=10000000
+.param sr5=6500000
+.param vos_txbq=0
+.param vos_invq=0
+.param vos_bufm=0
+.param vos_bufb=0
+.param ron=7
+.param cio_a=2.05e-11
+.param cio_b=5.5e-12
+.param ten_r0=2.5e-09
+.param tdis_r0=3e-09
+.param ten_r1=2.5e-09
+.param tdis_r1=3e-09
+.param ten_r2=2.5e-09
+.param tdis_r2=3e-09
+.param ten_r3=2.5e-09
+.param tdis_r3=3e-09
+.param ten_t0=2.5e-09
+.param tdis_t0=3e-09
+.param ten_t1=2.5e-09
+.param tdis_t1=3e-09
+.param ten_t2=2.5e-09
+.param tdis_t2=3e-09
+.param ten_t3=2.5e-09
+.param tdis_t3=3e-09
+.param duty0=0.5
+.param duty1=0.5
+.param skew=0
+.param vth_sw=0.75
+.param vth_p=0.9
+.param ron_g=200
+.param vldo=3.3
+.param en_th=0.7
+.param i_fixed=0.055
+.param vth_q=1.6
+.param c_cdc=1e-07
+.param esl=0.8n
+.param is_bat=4.5e-8 is_pnp=2e-14
+.param w={6.283185307*carrier}
+.param zr1={1}
+.param zi1={0}
+.param zr2={1/(r_rlr0+r_rlr0b+ron)}
+.param zi2={w*(2*cio_a)}
+.param zr3={0}
+.param zi3={w*esl-1/(w*c_cabsa)}
+.param zr4={zr3/(zr3*zr3+zi3*zi3)}
+.param zi4={-(zi3)/(zr3*zr3+zi3*zi3)}
+.param zr5={0}
+.param zi5={w*esl-1/(w*c_cabsb)}
+.param zr6={zr5/(zr5*zr5+zi5*zi5)}
+.param zi6={-(zi5)/(zr5*zr5+zi5*zi5)}
+.param zr7={zr4+zr6}
+.param zi7={zi4+zi6}
+.param zr8={zr7/(zr7*zr7+zi7*zi7)}
+.param zi8={-(zi7)/(zr7*zr7+zi7*zi7)}
+.param zr9={zr2*zr8-zi2*zi8}
+.param zi9={zr2*zi8+zi2*zr8}
+.param zr10={zr1+zr9}
+.param zi10={zi1+zi9}
+.param zr11={rdc_l1bs0+w*l_l1bs0/q_l1bs0}
+.param zi11={w*l_l1bs0}
+.param zr12={rdc_l1bs1+w*l_l1bs1/q_l1bs1}
+.param zi12={w*l_l1bs1}
+.param zr13={zr11+zr12}
+.param zi13={zi11+zi12}
+.param zr14={zr13/(zr13*zr13+zi13*zi13)}
+.param zi14={-(zi13)/(zr13*zr13+zi13*zi13)}
+.param zr15={zr10*zr14-zi10*zi14}
+.param zi15={zr10*zi14+zi10*zr14}
+.param zr16={zr2+zr15}
+.param zi16={zi2+zi15}
+.param zr17={0}
+.param zi17={w*esl-1/(w*c_cbbsa)}
+.param zr18={zr17/(zr17*zr17+zi17*zi17)}
+.param zi18={-(zi17)/(zr17*zr17+zi17*zi17)}
+.param zr19={0}
+.param zi19={w*esl-1/(w*c_cbbsb)}
+.param zr20={zr19/(zr19*zr19+zi19*zi19)}
+.param zi20={-(zi19)/(zr19*zr19+zi19*zi19)}
+.param zr21={zr18+zr20}
+.param zi21={zi18+zi20}
+.param zr22={0}
+.param zi22={w*esl-1/(w*c_cbbsc)}
+.param zr23={zr22/(zr22*zr22+zi22*zi22)}
+.param zi23={-(zi22)/(zr22*zr22+zi22*zi22)}
+.param zr24={zr21+zr23}
+.param zi24={zi21+zi23}
+.param zr25={zr24/(zr24*zr24+zi24*zi24)}
+.param zi25={-(zi24)/(zr24*zr24+zi24*zi24)}
+.param zr26={zr16*zr25-zi16*zi25}
+.param zi26={zr16*zi25+zi16*zr25}
+.param zr27={zr10+zr26}
+.param zi27={zi10+zi26}
+.param zr28={0}
+.param zi28={w*esl-1/(w*c_ccbsa)}
+.param zr29={zr28/(zr28*zr28+zi28*zi28)}
+.param zi29={-(zi28)/(zr28*zr28+zi28*zi28)}
+.param zr30={zr27*zr29-zi27*zi29}
+.param zi30={zr27*zi29+zi27*zr29}
+.param zr31={zr16+zr30}
+.param zi31={zi16+zi30}
+.param zr32={rdc_l2bs0+w*l_l2bs0/q_l2bs0}
+.param zi32={w*l_l2bs0}
+.param zr33={rdc_l2bs1+w*l_l2bs1/q_l2bs1}
+.param zi33={w*l_l2bs1}
+.param zr34={zr32+zr33}
+.param zi34={zi32+zi33}
+.param zr35={zr34/(zr34*zr34+zi34*zi34)}
+.param zi35={-(zi34)/(zr34*zr34+zi34*zi34)}
+.param zr36={0}
+.param zi36={w*esl-1/(w*c_cdbsa)}
+.param zr37={zr36/(zr36*zr36+zi36*zi36)}
+.param zi37={-(zi36)/(zr36*zr36+zi36*zi36)}
+.param zr38={0}
+.param zi38={w*esl-1/(w*c_cdbsb)}
+.param zr39={zr38/(zr38*zr38+zi38*zi38)}
+.param zi39={-(zi38)/(zr38*zr38+zi38*zi38)}
+.param zr40={zr37+zr39}
+.param zi40={zi37+zi39}
+.param zr41={0}
+.param zi41={w*esl-1/(w*c_cdbsc)}
+.param zr42={zr41/(zr41*zr41+zi41*zi41)}
+.param zi42={-(zi41)/(zr41*zr41+zi41*zi41)}
+.param zr43={zr40+zr42}
+.param zi43={zi40+zi42}
+.param zr44={zr35+zr43}
+.param zi44={zi35+zi43}
+.param zr45={zr44/(zr44*zr44+zi44*zi44)}
+.param zi45={-(zi44)/(zr44*zr44+zi44*zi44)}
+.param zr46={zr31*zr45-zi31*zi45}
+.param zi46={zr31*zi45+zi31*zr45}
+.param zr47={zr27+zr46}
+.param zi47={zi27+zi46}
+.param zr48={0}
+.param zi48={w*esl-1/(w*c_cebsa)}
+.param zr49={zr48/(zr48*zr48+zi48*zi48)}
+.param zi49={-(zi48)/(zr48*zr48+zi48*zi48)}
+.param zr50={0}
+.param zi50={w*esl-1/(w*c_cebsb)}
+.param zr51={zr50/(zr50*zr50+zi50*zi50)}
+.param zi51={-(zi50)/(zr50*zr50+zi50*zi50)}
+.param zr52={zr49+zr51}
+.param zi52={zi49+zi51}
+.param zr53={0}
+.param zi53={w*esl-1/(w*c_cebsc)}
+.param zr54={zr53/(zr53*zr53+zi53*zi53)}
+.param zi54={-(zi53)/(zr53*zr53+zi53*zi53)}
+.param zr55={zr52+zr54}
+.param zi55={zi52+zi54}
+.param zr56={zr47*zr55-zi47*zi55}
+.param zi56={zr47*zi55+zi47*zr55}
+.param zr57={zr31+zr56}
+.param zi57={zi31+zi56}
+.param zr58={rdc_l3bs0+w*l_l3bs0/q_l3bs0}
+.param zi58={w*l_l3bs0}
+.param zr59={rdc_l3bs1+w*l_l3bs1/q_l3bs1}
+.param zi59={w*l_l3bs1}
+.param zr60={zr58+zr59}
+.param zi60={zi58+zi59}
+.param zr61={zr60/(zr60*zr60+zi60*zi60)}
+.param zi61={-(zi60)/(zr60*zr60+zi60*zi60)}
+.param zr62={0}
+.param zi62={w*esl-1/(w*c_cgbsa)}
+.param zr63={zr62/(zr62*zr62+zi62*zi62)}
+.param zi63={-(zi62)/(zr62*zr62+zi62*zi62)}
+.param zr64={0}
+.param zi64={w*esl-1/(w*c_cgbsb)}
+.param zr65={zr64/(zr64*zr64+zi64*zi64)}
+.param zi65={-(zi64)/(zr64*zr64+zi64*zi64)}
+.param zr66={zr63+zr65}
+.param zi66={zi63+zi65}
+.param zr67={zr61+zr66}
+.param zi67={zi61+zi66}
+.param zr68={zr67/(zr67*zr67+zi67*zi67)}
+.param zi68={-(zi67)/(zr67*zr67+zi67*zi67)}
+.param zr69={zr57*zr68-zi57*zi68}
+.param zi69={zr57*zi68+zi57*zr68}
+.param zr70={zr47+zr69}
+.param zi70={zi47+zi69}
+.param zr71={0}
+.param zi71={w*esl-1/(w*c_chbsa)}
+.param zr72={zr71/(zr71*zr71+zi71*zi71)}
+.param zi72={-(zi71)/(zr71*zr71+zi71*zi71)}
+.param zr73={0}
+.param zi73={w*esl-1/(w*c_chbsb)}
+.param zr74={zr73/(zr73*zr73+zi73*zi73)}
+.param zi74={-(zi73)/(zr73*zr73+zi73*zi73)}
+.param zr75={zr72+zr74}
+.param zi75={zi72+zi74}
+.param zr76={0}
+.param zi76={w*esl-1/(w*c_chbsc)}
+.param zr77={zr76/(zr76*zr76+zi76*zi76)}
+.param zi77={-(zi76)/(zr76*zr76+zi76*zi76)}
+.param zr78={zr75+zr77}
+.param zi78={zi75+zi77}
+.param zr79={zr70*zr78-zi70*zi78}
+.param zi79={zr70*zi78+zi70*zr78}
+.param zr80={zr57+zr79}
+.param zi80={zi57+zi79}
+.param zr81={0.5}
+.param zi81={0}
+.param zr82={zr70*zr81-zi70*zi81}
+.param zi82={zr70*zi81+zi70*zr81}
+.param zr83={25}
+.param zi83={0}
+.param zr84={zr80*zr83-zi80*zi83}
+.param zi84={zr80*zi83+zi80*zr83}
+.param zr85={zr82+zr84}
+.param zi85={zi82+zi84}
+.param tv_base={1/sqrt(zr85*zr85+zi85*zi85)}
+.param zr86={1}
+.param zi86={0}
+.param zr87={1/(r_rlr0+r_rlr0b+ron)}
+.param zi87={w*(2*cio_a)}
+.param zr88={0}
+.param zi88={w*esl-1/(w*c_cala)}
+.param zr89={zr88/(zr88*zr88+zi88*zi88)}
+.param zi89={-(zi88)/(zr88*zr88+zi88*zi88)}
+.param zr90={0}
+.param zi90={w*esl-1/(w*c_calb)}
+.param zr91={zr90/(zr90*zr90+zi90*zi90)}
+.param zi91={-(zi90)/(zr90*zr90+zi90*zi90)}
+.param zr92={zr89+zr91}
+.param zi92={zi89+zi91}
+.param zr93={zr92/(zr92*zr92+zi92*zi92)}
+.param zi93={-(zi92)/(zr92*zr92+zi92*zi92)}
+.param zr94={zr87*zr93-zi87*zi93}
+.param zi94={zr87*zi93+zi87*zr93}
+.param zr95={zr86+zr94}
+.param zi95={zi86+zi94}
+.param zr96={rdc_l1l0+w*l_l1l0/q_l1l0}
+.param zi96={w*l_l1l0}
+.param zr97={rdc_l1l1+w*l_l1l1/q_l1l1}
+.param zi97={w*l_l1l1}
+.param zr98={zr96+zr97}
+.param zi98={zi96+zi97}
+.param zr99={zr98/(zr98*zr98+zi98*zi98)}
+.param zi99={-(zi98)/(zr98*zr98+zi98*zi98)}
+.param zr100={zr95*zr99-zi95*zi99}
+.param zi100={zr95*zi99+zi95*zr99}
+.param zr101={zr87+zr100}
+.param zi101={zi87+zi100}
+.param zr102={0}
+.param zi102={w*esl-1/(w*c_cbla)}
+.param zr103={zr102/(zr102*zr102+zi102*zi102)}
+.param zi103={-(zi102)/(zr102*zr102+zi102*zi102)}
+.param zr104={0}
+.param zi104={w*esl-1/(w*c_cblb)}
+.param zr105={zr104/(zr104*zr104+zi104*zi104)}
+.param zi105={-(zi104)/(zr104*zr104+zi104*zi104)}
+.param zr106={zr103+zr105}
+.param zi106={zi103+zi105}
+.param zr107={zr106/(zr106*zr106+zi106*zi106)}
+.param zi107={-(zi106)/(zr106*zr106+zi106*zi106)}
+.param zr108={zr101*zr107-zi101*zi107}
+.param zi108={zr101*zi107+zi101*zr107}
+.param zr109={zr95+zr108}
+.param zi109={zi95+zi108}
+.param zr110={0}
+.param zi110={w*esl-1/(w*c_ccla)}
+.param zr111={zr110/(zr110*zr110+zi110*zi110)}
+.param zi111={-(zi110)/(zr110*zr110+zi110*zi110)}
+.param zr112={0}
+.param zi112={w*esl-1/(w*c_cclb)}
+.param zr113={zr112/(zr112*zr112+zi112*zi112)}
+.param zi113={-(zi112)/(zr112*zr112+zi112*zi112)}
+.param zr114={zr111+zr113}
+.param zi114={zi111+zi113}
+.param zr115={0}
+.param zi115={w*esl-1/(w*c_cclc)}
+.param zr116={zr115/(zr115*zr115+zi115*zi115)}
+.param zi116={-(zi115)/(zr115*zr115+zi115*zi115)}
+.param zr117={zr114+zr116}
+.param zi117={zi114+zi116}
+.param zr118={zr109*zr117-zi109*zi117}
+.param zi118={zr109*zi117+zi109*zr117}
+.param zr119={zr101+zr118}
+.param zi119={zi101+zi118}
+.param zr120={rdc_l2l0+w*l_l2l0/q_l2l0}
+.param zi120={w*l_l2l0}
+.param zr121={zr120/(zr120*zr120+zi120*zi120)}
+.param zi121={-(zi120)/(zr120*zr120+zi120*zi120)}
+.param zr122={0}
+.param zi122={w*esl-1/(w*c_cdla)}
+.param zr123={zr122/(zr122*zr122+zi122*zi122)}
+.param zi123={-(zi122)/(zr122*zr122+zi122*zi122)}
+.param zr124={zr121+zr123}
+.param zi124={zi121+zi123}
+.param zr125={zr124/(zr124*zr124+zi124*zi124)}
+.param zi125={-(zi124)/(zr124*zr124+zi124*zi124)}
+.param zr126={zr119*zr125-zi119*zi125}
+.param zi126={zr119*zi125+zi119*zr125}
+.param zr127={zr109+zr126}
+.param zi127={zi109+zi126}
+.param zr128={0}
+.param zi128={w*esl-1/(w*c_cela)}
+.param zr129={zr128/(zr128*zr128+zi128*zi128)}
+.param zi129={-(zi128)/(zr128*zr128+zi128*zi128)}
+.param zr130={0}
+.param zi130={w*esl-1/(w*c_celb)}
+.param zr131={zr130/(zr130*zr130+zi130*zi130)}
+.param zi131={-(zi130)/(zr130*zr130+zi130*zi130)}
+.param zr132={zr129+zr131}
+.param zi132={zi129+zi131}
+.param zr133={zr127*zr132-zi127*zi132}
+.param zi133={zr127*zi132+zi127*zr132}
+.param zr134={zr119+zr133}
+.param zi134={zi119+zi133}
+.param zr135={rdc_l3l0+w*l_l3l0/q_l3l0}
+.param zi135={w*l_l3l0}
+.param zr136={rdc_l3l1+w*l_l3l1/q_l3l1}
+.param zi136={w*l_l3l1}
+.param zr137={zr135/(zr135*zr135+zi135*zi135)}
+.param zi137={-(zi135)/(zr135*zr135+zi135*zi135)}
+.param zr138={zr136/(zr136*zr136+zi136*zi136)}
+.param zi138={-(zi136)/(zr136*zr136+zi136*zi136)}
+.param zr139={zr137+zr138}
+.param zi139={zi137+zi138}
+.param zr140={zr139/(zr139*zr139+zi139*zi139)}
+.param zi140={-(zi139)/(zr139*zr139+zi139*zi139)}
+.param zr141={zr140/(zr140*zr140+zi140*zi140)}
+.param zi141={-(zi140)/(zr140*zr140+zi140*zi140)}
+.param zr142={0}
+.param zi142={w*esl-1/(w*c_cgla)}
+.param zr143={zr142/(zr142*zr142+zi142*zi142)}
+.param zi143={-(zi142)/(zr142*zr142+zi142*zi142)}
+.param zr144={0}
+.param zi144={w*esl-1/(w*c_cglb)}
+.param zr145={zr144/(zr144*zr144+zi144*zi144)}
+.param zi145={-(zi144)/(zr144*zr144+zi144*zi144)}
+.param zr146={zr143+zr145}
+.param zi146={zi143+zi145}
+.param zr147={0}
+.param zi147={w*esl-1/(w*c_cglc)}
+.param zr148={zr147/(zr147*zr147+zi147*zi147)}
+.param zi148={-(zi147)/(zr147*zr147+zi147*zi147)}
+.param zr149={zr146+zr148}
+.param zi149={zi146+zi148}
+.param zr150={zr141+zr149}
+.param zi150={zi141+zi149}
+.param zr151={zr150/(zr150*zr150+zi150*zi150)}
+.param zi151={-(zi150)/(zr150*zr150+zi150*zi150)}
+.param zr152={zr134*zr151-zi134*zi151}
+.param zi152={zr134*zi151+zi134*zr151}
+.param zr153={zr127+zr152}
+.param zi153={zi127+zi152}
+.param zr154={0}
+.param zi154={w*esl-1/(w*c_chla)}
+.param zr155={zr154/(zr154*zr154+zi154*zi154)}
+.param zi155={-(zi154)/(zr154*zr154+zi154*zi154)}
+.param zr156={0}
+.param zi156={w*esl-1/(w*c_chlb)}
+.param zr157={zr156/(zr156*zr156+zi156*zi156)}
+.param zi157={-(zi156)/(zr156*zr156+zi156*zi156)}
+.param zr158={zr155+zr157}
+.param zi158={zi155+zi157}
+.param zr159={0}
+.param zi159={w*esl-1/(w*c_chlc)}
+.param zr160={zr159/(zr159*zr159+zi159*zi159)}
+.param zi160={-(zi159)/(zr159*zr159+zi159*zi159)}
+.param zr161={zr158+zr160}
+.param zi161={zi158+zi160}
+.param zr162={zr153*zr161-zi153*zi161}
+.param zi162={zr153*zi161+zi153*zr161}
+.param zr163={zr134+zr162}
+.param zi163={zi134+zi162}
+.param zr164={0.5}
+.param zi164={0}
+.param zr165={zr153*zr164-zi153*zi164}
+.param zi165={zr153*zi164+zi153*zr164}
+.param zr166={25}
+.param zi166={0}
+.param zr167={zr163*zr166-zi163*zi166}
+.param zi167={zr163*zi166+zi163*zr166}
+.param zr168={zr165+zr167}
+.param zi168={zi165+zi167}
+.param tv_low={1/sqrt(zr168*zr168+zi168*zi168)}
+.param zr169={1}
+.param zi169={0}
+.param zr170={1/(r_rlr0+r_rlr0b+ron)}
+.param zi170={w*(2*cio_a)}
+.param zr171={0}
+.param zi171={w*esl-1/(w*c_caha)}
+.param zr172={zr171/(zr171*zr171+zi171*zi171)}
+.param zi172={-(zi171)/(zr171*zr171+zi171*zi171)}
+.param zr173={0}
+.param zi173={w*esl-1/(w*c_cahb)}
+.param zr174={zr173/(zr173*zr173+zi173*zi173)}
+.param zi174={-(zi173)/(zr173*zr173+zi173*zi173)}
+.param zr175={zr172+zr174}
+.param zi175={zi172+zi174}
+.param zr176={zr175/(zr175*zr175+zi175*zi175)}
+.param zi176={-(zi175)/(zr175*zr175+zi175*zi175)}
+.param zr177={zr170*zr176-zi170*zi176}
+.param zi177={zr170*zi176+zi170*zr176}
+.param zr178={zr169+zr177}
+.param zi178={zi169+zi177}
+.param zr179={rdc_l1h0+w*l_l1h0/q_l1h0}
+.param zi179={w*l_l1h0}
+.param zr180={zr179/(zr179*zr179+zi179*zi179)}
+.param zi180={-(zi179)/(zr179*zr179+zi179*zi179)}
+.param zr181={zr178*zr180-zi178*zi180}
+.param zi181={zr178*zi180+zi178*zr180}
+.param zr182={zr170+zr181}
+.param zi182={zi170+zi181}
+.param zr183={0}
+.param zi183={w*esl-1/(w*c_cbha)}
+.param zr184={zr183/(zr183*zr183+zi183*zi183)}
+.param zi184={-(zi183)/(zr183*zr183+zi183*zi183)}
+.param zr185={zr184/(zr184*zr184+zi184*zi184)}
+.param zi185={-(zi184)/(zr184*zr184+zi184*zi184)}
+.param zr186={zr182*zr185-zi182*zi185}
+.param zi186={zr182*zi185+zi182*zr185}
+.param zr187={zr178+zr186}
+.param zi187={zi178+zi186}
+.param zr188={0}
+.param zi188={w*esl-1/(w*c_ccha)}
+.param zr189={zr188/(zr188*zr188+zi188*zi188)}
+.param zi189={-(zi188)/(zr188*zr188+zi188*zi188)}
+.param zr190={0}
+.param zi190={w*esl-1/(w*c_cchb)}
+.param zr191={zr190/(zr190*zr190+zi190*zi190)}
+.param zi191={-(zi190)/(zr190*zr190+zi190*zi190)}
+.param zr192={zr189+zr191}
+.param zi192={zi189+zi191}
+.param zr193={0}
+.param zi193={w*esl-1/(w*c_cchc)}
+.param zr194={zr193/(zr193*zr193+zi193*zi193)}
+.param zi194={-(zi193)/(zr193*zr193+zi193*zi193)}
+.param zr195={zr192+zr194}
+.param zi195={zi192+zi194}
+.param zr196={zr187*zr195-zi187*zi195}
+.param zi196={zr187*zi195+zi187*zr195}
+.param zr197={zr182+zr196}
+.param zi197={zi182+zi196}
+.param zr198={rdc_l2h0+w*l_l2h0/q_l2h0}
+.param zi198={w*l_l2h0}
+.param zr199={rdc_l2h1+w*l_l2h1/q_l2h1}
+.param zi199={w*l_l2h1}
+.param zr200={zr198/(zr198*zr198+zi198*zi198)}
+.param zi200={-(zi198)/(zr198*zr198+zi198*zi198)}
+.param zr201={zr199/(zr199*zr199+zi199*zi199)}
+.param zi201={-(zi199)/(zr199*zr199+zi199*zi199)}
+.param zr202={zr200+zr201}
+.param zi202={zi200+zi201}
+.param zr203={zr202/(zr202*zr202+zi202*zi202)}
+.param zi203={-(zi202)/(zr202*zr202+zi202*zi202)}
+.param zr204={zr203/(zr203*zr203+zi203*zi203)}
+.param zi204={-(zi203)/(zr203*zr203+zi203*zi203)}
+.param zr205={0}
+.param zi205={w*esl-1/(w*c_cdha)}
+.param zr206={zr205/(zr205*zr205+zi205*zi205)}
+.param zi206={-(zi205)/(zr205*zr205+zi205*zi205)}
+.param zr207={0}
+.param zi207={w*esl-1/(w*c_cdhb)}
+.param zr208={zr207/(zr207*zr207+zi207*zi207)}
+.param zi208={-(zi207)/(zr207*zr207+zi207*zi207)}
+.param zr209={zr206+zr208}
+.param zi209={zi206+zi208}
+.param zr210={zr204+zr209}
+.param zi210={zi204+zi209}
+.param zr211={zr210/(zr210*zr210+zi210*zi210)}
+.param zi211={-(zi210)/(zr210*zr210+zi210*zi210)}
+.param zr212={zr197*zr211-zi197*zi211}
+.param zi212={zr197*zi211+zi197*zr211}
+.param zr213={zr187+zr212}
+.param zi213={zi187+zi212}
+.param zr214={0}
+.param zi214={w*esl-1/(w*c_ceha)}
+.param zr215={zr214/(zr214*zr214+zi214*zi214)}
+.param zi215={-(zi214)/(zr214*zr214+zi214*zi214)}
+.param zr216={0}
+.param zi216={w*esl-1/(w*c_cehb)}
+.param zr217={zr216/(zr216*zr216+zi216*zi216)}
+.param zi217={-(zi216)/(zr216*zr216+zi216*zi216)}
+.param zr218={zr215+zr217}
+.param zi218={zi215+zi217}
+.param zr219={0}
+.param zi219={w*esl-1/(w*c_cehc)}
+.param zr220={zr219/(zr219*zr219+zi219*zi219)}
+.param zi220={-(zi219)/(zr219*zr219+zi219*zi219)}
+.param zr221={zr218+zr220}
+.param zi221={zi218+zi220}
+.param zr222={zr213*zr221-zi213*zi221}
+.param zi222={zr213*zi221+zi213*zr221}
+.param zr223={zr197+zr222}
+.param zi223={zi197+zi222}
+.param zr224={rdc_l3h0+w*l_l3h0/q_l3h0}
+.param zi224={w*l_l3h0}
+.param zr225={rdc_l3h1+w*l_l3h1/q_l3h1}
+.param zi225={w*l_l3h1}
+.param zr226={zr224/(zr224*zr224+zi224*zi224)}
+.param zi226={-(zi224)/(zr224*zr224+zi224*zi224)}
+.param zr227={zr225/(zr225*zr225+zi225*zi225)}
+.param zi227={-(zi225)/(zr225*zr225+zi225*zi225)}
+.param zr228={zr226+zr227}
+.param zi228={zi226+zi227}
+.param zr229={zr228/(zr228*zr228+zi228*zi228)}
+.param zi229={-(zi228)/(zr228*zr228+zi228*zi228)}
+.param zr230={zr229/(zr229*zr229+zi229*zi229)}
+.param zi230={-(zi229)/(zr229*zr229+zi229*zi229)}
+.param zr231={0}
+.param zi231={w*esl-1/(w*c_cgha)}
+.param zr232={zr231/(zr231*zr231+zi231*zi231)}
+.param zi232={-(zi231)/(zr231*zr231+zi231*zi231)}
+.param zr233={zr230+zr232}
+.param zi233={zi230+zi232}
+.param zr234={zr233/(zr233*zr233+zi233*zi233)}
+.param zi234={-(zi233)/(zr233*zr233+zi233*zi233)}
+.param zr235={zr223*zr234-zi223*zi234}
+.param zi235={zr223*zi234+zi223*zr234}
+.param zr236={zr213+zr235}
+.param zi236={zi213+zi235}
+.param zr237={0}
+.param zi237={w*esl-1/(w*c_chha)}
+.param zr238={zr237/(zr237*zr237+zi237*zi237)}
+.param zi238={-(zi237)/(zr237*zr237+zi237*zi237)}
+.param zr239={0}
+.param zi239={w*esl-1/(w*c_chhb)}
+.param zr240={zr239/(zr239*zr239+zi239*zi239)}
+.param zi240={-(zi239)/(zr239*zr239+zi239*zi239)}
+.param zr241={zr238+zr240}
+.param zi241={zi238+zi240}
+.param zr242={zr236*zr241-zi236*zi241}
+.param zi242={zr236*zi241+zi236*zr241}
+.param zr243={zr223+zr242}
+.param zi243={zi223+zi242}
+.param zr244={0.5}
+.param zi244={0}
+.param zr245={zr236*zr244-zi236*zi244}
+.param zi245={zr236*zi244+zi236*zr244}
+.param zr246={25}
+.param zi246={0}
+.param zr247={zr243*zr246-zi243*zi246}
+.param zi247={zr243*zi246+zi243*zr246}
+.param zr248={zr245+zr247}
+.param zi248={zi245+zi247}
+.param tv_high={1/sqrt(zr248*zr248+zi248*zi248)}
+.param tmix={jumper==0 ? tv_low : (jumper==1 ? tv_high : tv_base)}
+* mixer: baseband current 0.45*v(FILT)/(leg+ron), split +-0.225 to opposite nodes
+* folding of noise from odd LO harmonics: extra current noise in_mix at each node (see models/README.md)
+.param rnode={4*(r_rlr0+r_rlr0b+ron+50)} mixfold=1.5
+.param in_mix={sqrt(1.6568e-20*(mixfold-1)/rnode)}
+.subckt sdr_noise RF_RX A1 A0 V5 GND PWR_EN RXEN TXEN GAINL SCLN SDAN PWR_OFF DET
+Rgnd GND 0 1m
+Rin RF_RX 0 50
+Gm0 0 na0 RF_RX 0 {1*0.225*tmix/(r_rlr0+r_rlr0b+ron)}
+Rnd0 na0 vb {rnode} noisy=1
+Rnz0 nz0 0 1
+Gnz0 0 na0 nz0 0 {in_mix/1.2872e-10}
+Gm1 0 na1 RF_RX 0 {1*0.225*tmix/(r_rlr1+r_rlr1b+ron)}
+Rnd1 na1 vb {rnode} noisy=1
+Rnz1 nz1 0 1
+Gnz1 0 na1 nz1 0 {in_mix/1.2872e-10}
+Gm2 0 na2 RF_RX 0 {-1*0.225*tmix/(r_rlr2+r_rlr2b+ron)}
+Rnd2 na2 vb {rnode} noisy=1
+Rnz2 nz2 0 1
+Gnz2 0 na2 nz2 0 {in_mix/1.2872e-10}
+Gm3 0 na3 RF_RX 0 {-1*0.225*tmix/(r_rlr3+r_rlr3b+ron)}
+Rnd3 na3 vb {rnode} noisy=1
+Rnz3 nz3 0 1
+Gnz3 0 na3 nz3 0 {in_mix/1.2872e-10}
+Cnia na0 0 {c_cnia}
+Rfia na0 tia {r_rfia}
+Cfia na0 tia {c_cfia}
+Cfiap na0 tia {c_cfiap}
+Cfiaq na0 tia {c_cfiaq}
+Xtiaia vb na0 tia vr opa vos={vos_tiaia} gbw={gbw1} sr={sr1}
+Cnib na2 0 {c_cnib}
+Rfib na2 tib {r_rfib}
+Cfib na2 tib {c_cfib}
+Cfibp na2 tib {c_cfibp}
+Cfibq na2 tib {c_cfibq}
+Xtiaib vb na2 tib vr opa vos={vos_tiaib} gbw={gbw1} sr={sr1}
+Rd1i tia dni {r_rd1i}
+Rd2i dni Rd2i_m0 {r_rd2i}
+Rd2ib Rd2i_m0 doi {r_rd2ib}
+Cd2i dni doi {c_cd2i}
+Rd3i tib dpi {r_rd3i}
+Rd4i dpi Rd4i_m0 {r_rd4i}
+Rd4ib Rd4i_m0 vm {r_rd4ib}
+Cd4i dpi vm {c_cd4i}
+Xdifi dpi dni doi vr opa vos={vos_difi} gbw={gbw1} sr={sr1}
+Caci doi aci {c_caci}
+Raci aci vm {r_raci}
+Rpfi poi pni {r_rpfi}
+Rpgi pni pgi {r_rpgi}
+Xpgai aci pni poi vr opa vos={vos_pgai} gbw={gbw1} sr={sr1}
+Bsgi pgi vm I = V(pgi,vm)*(V(gsel)>0.5 ? 1/{ron_g} : 5e-9)
+R1ai poi s1i {r_r1ai}
+R2ai s1i s2i {r_r2ai}
+C1ai s1i f1i {c_c1ai}
+C2ai s2i 0 {c_c2ai}
+C2aip s2i 0 {c_c2aip}
+C2aiq s2i 0 {c_c2aiq}
+Xskai s2i f1i f1i vr opa vos={vos_skai} gbw={gbw2} sr={sr2}
+R1bi f1i s3i {r_r1bi}
+R2bi s3i s4i {r_r2bi}
+C1bi s3i f2i {c_c1bi}
+C1bip s3i f2i {c_c1bip}
+C1biq s3i f2i {c_c1biq}
+C1bir s3i f2i {c_c1bir}
+C2bi s4i 0 {c_c2bi}
+C2bip s4i 0 {c_c2bip}
+C2biq s4i 0 {c_c2biq}
+Xskbi s4i f2i f2i vr opa vos={vos_skbi} gbw={gbw2} sr={sr2}
+Roi f2i oi {r_roi}
+Xqsi oi swg A1 nsw
+Cpini A1 0 {c_cpini}
+Cpinip A1 0 {c_cpinip}
+Cpiniq A1 0 {c_cpiniq}
+Cnqa na1 0 {c_cnqa}
+Rfqa na1 tqa {r_rfqa}
+Cfqa na1 tqa {c_cfqa}
+Cfqap na1 tqa {c_cfqap}
+Cfqaq na1 tqa {c_cfqaq}
+Xtiaqa vb na1 tqa vr opa vos={vos_tiaqa} gbw={gbw2} sr={sr2}
+Cnqb na3 0 {c_cnqb}
+Rfqb na3 tqb {r_rfqb}
+Cfqb na3 tqb {c_cfqb}
+Cfqbp na3 tqb {c_cfqbp}
+Cfqbq na3 tqb {c_cfqbq}
+Xtiaqb vb na3 tqb vr opa vos={vos_tiaqb} gbw={gbw2} sr={sr2}
+Rd1q tqa dnq {r_rd1q}
+Rd2q dnq Rd2q_m0 {r_rd2q}
+Rd2qb Rd2q_m0 doq {r_rd2qb}
+Cd2q dnq doq {c_cd2q}
+Rd3q tqb dpq {r_rd3q}
+Rd4q dpq Rd4q_m0 {r_rd4q}
+Rd4qb Rd4q_m0 vm {r_rd4qb}
+Cd4q dpq vm {c_cd4q}
+Xdifq dpq dnq doq vr opa vos={vos_difq} gbw={gbw3} sr={sr3}
+Cacq doq acq {c_cacq}
+Racq acq vm {r_racq}
+Rpfq poq pnq {r_rpfq}
+Rpgq pnq pgq {r_rpgq}
+Xpgaq acq pnq poq vr opa vos={vos_pgaq} gbw={gbw3} sr={sr3}
+Bsgq pgq vm I = V(pgq,vm)*(V(gsel)>0.5 ? 1/{ron_g} : 5e-9)
+R1aq poq s1q {r_r1aq}
+R2aq s1q s2q {r_r2aq}
+C1aq s1q f1q {c_c1aq}
+C2aq s2q 0 {c_c2aq}
+C2aqp s2q 0 {c_c2aqp}
+C2aqq s2q 0 {c_c2aqq}
+Xskaq s2q f1q f1q vr opa vos={vos_skaq} gbw={gbw3} sr={sr3}
+R1bq f1q s3q {r_r1bq}
+R2bq s3q s4q {r_r2bq}
+C1bq s3q f2q {c_c1bq}
+C1bqp s3q f2q {c_c1bqp}
+C1bqq s3q f2q {c_c1bqq}
+C1bqr s3q f2q {c_c1bqr}
+C2bq s4q 0 {c_c2bq}
+C2bqp s4q 0 {c_c2bqp}
+C2bqq s4q 0 {c_c2bqq}
+Xskbq s4q f2q f2q vr opa vos={vos_skbq} gbw={gbw3} sr={sr3}
+Roq f2q oq {r_roq}
+Xqsq oq swg A0 nsw
+Cpinq A0 0 {c_cpinq}
+Cpinqp A0 0 {c_cpinqp}
+Cpinqq A0 0 {c_cpinqq}
+Rm1 vr vmd {r_rm1}
+Rm2 vmd 0 {r_rm2}
+Cm vmd 0 {c_cm}
+Xbufm vmd vm vm vr opa vos={vos_bufm} gbw={gbw5} sr={sr5}
+Rv1 vr Rv1_m0 {r_rv1}
+Rv1b Rv1_m0 vbd {r_rv1b}
+Rv2 vbd 0 {r_rv2}
+Cv vbd 0 {c_cv}
+Xbufb vbd vb vb vr opa vos={vos_bufb} gbw={gbw5} sr={sr5}
+Rpe PWR_EN 0 {r_rpe}
+Rpo PWR_OFF 0 {r_rpo}
+Rce V5 ce {r_rce}
+Rnx V5 nx {r_rnx}
+Xq1 nx PWR_EN 0 nfet
+Xq2 ce nx 0 nfet
+Xq3 ce PWR_OFF 0 nfet
+XqRXEN rxen_n_s RXEN 0 nfet
+RpuRXEN vr rxen_n_s {r_rpurxen}
+XqTXEN txen_n_s TXEN 0 nfet
+RpuTXEN vr txen_n_s {r_rputxen}
+XqGAINL gain_s GAINL 0 nfet
+RpuGAINL vr gain_s {r_rpugainl}
+XqSCLN scl_s SCLN 0 nfet
+RpuSCLN vr scl_s {r_rpuscln}
+XqSDAN sda_s sdag 0 nfet
+RpuSDAN vr sda_s {r_rpusdan}
+Rsda SDAN sdag {r_rsda}
+RpdRXEN RXEN 0 {r_rpdrxen}
+RpdTXEN TXEN 0 {r_rpdtxen}
+RpdGAINL GAINL 0 {r_rpdgainl}
+RpdSCLN SCLN 0 {r_rpdscln}
+RpdSDAN SDAN 0 {r_rpdsdan}
+Xqdrv pg PWR_EN 0 nsw
+Rpg V5 pg {r_rpg}
+Xqp swd pg V5 psw
+Rgf swd cl {r_rgf}
+Dk1 cl ke dbat
+Qk 0 PWR_EN ke qpnp
+Rgg cl swg {r_rgg}
+Rswg cl 0 {r_rswg}
+Csw swg 0 {c_csw}
+Cswp swg 0 {c_cswp}
+Cswq swg 0 {c_cswq}
+Crl vr 0 {c_crl}
+Ben enx 0 V = 0.5*(1+tanh((V(ce)-{en_th})/0.03))
+Braw raw 0 V = V(enx)*min(max(V(V5)-0.15,0),{vldo})
+Bldo 0 vr I = max(V(raw)-V(vr),0)/2
+Biv5 V5 0 I = max(V(raw)-V(vr),0)/2 + {i_fixed}*min(max(V(vr)/3.0,0),1) + 1e-6*V(V5)
+Bgs gsel 0 V = (V(vr)>2 && V(gain_s)>0.5*V(vr)) ? 1 : 0
+Dfm 0 FILT desd
+Cdc1 V5 0 {c_cdc}
+Cdc2 vr 0 {c_cdc}
+Cdc3 vr 0 {c_cdc}
+Cdc4 vr 0 {c_cdc}
+Cdc5 vr 0 {c_cdc}
+Cdc6 vr 0 {c_cdc}
+Cdc7 vr 0 {c_cdc}
+Cdc8 vr 0 {c_cdc}
+Cdc9 vr 0 {c_cdc}
+Cdc10 vr 0 {c_cdc}
+.model dbat D(IS={is_bat} N=1.05 RS=2 CJO=10p)
+.model qpnp PNP(IS={is_pnp} BF=100 CJE=20p CJC=10p)
+.model d4148 D(IS=4n N=1.9 RS=0.6 CJO=2p TT=4n BV=100)
+.model desd D(IS=1e-14 RS=10)
+.ends sdr_noise
+.subckt opa inp inn out vcc vos=0 gbw=10meg sr=6.5meg
+* TLV9064 behaviour: offset, 10 nV/rtHz input noise (Rn), GBW, slew, rail clamp, 100 ohm Zo
+Vos inp ia {vos}
+Rn ia ib 6.04k
+Ci ib 0 0.5p
+B1 0 x I = {sr*1n}*tanh({6.283185307*gbw*1n/(sr*1n)}*(V(ib)-V(inn)))
+Cc x 0 1n
+Rdc x 0 {1e5/(6.283185307*gbw*1n)}
+B2 x 0 I = 1*(max(V(x)-V(vcc),0) - max(-V(x),0))
+E1 y 0 x 0 1
+Ro y out 100
+.ends opa
+.subckt nfet d g s
+M1 d g s s mfet L=1u W=1u
+Db s d dbody
+Cg g s 30p
+Cgd g d 5p
+.ends nfet
+.model mfet NMOS(LEVEL=1 VTO={vth_q} KP=0.3 RD=0.5)
+.model dbody D(IS=1n N=1.5 RS=0.5 CJO=10p)
+* DMG1012T (Diodes DS31783): Vth 0.5..1.0 V, Ciss 61 pF, Coss 9.7 pF, Crss 5.4 pF, IDSS 100 nA max
+.subckt nsw d g s
+M1 d g s s mnsw L=1u W=1u
+Db s d dsw
+Cg g s 55p
+Cgd g d 5.4p
+Blk d s I = 100n*tanh(V(d,s)/0.1)
+.ends nsw
+.model mnsw NMOS(LEVEL=1 VTO={vth_sw} KP=1 RD=0.3)
+.model dsw D(IS=1n N=1.5 RS=0.5 CJO=4p)
+* AO3401A (AOS): Vth -0.5..-1.3 V, Ciss 645 pF, Coss 80 pF, Crss 55 pF, IDSS 1 uA max at 25 C
+.subckt psw d g s
+M1 d g s s mpsw L=1u W=1u
+Db d s dsw
+Cg g s 590p
+Cgd g d 55p
+Cds d s 25p
+Blk s d I = 1u*tanh(V(s,d)/0.1)
+.ends psw
+.model mpsw PMOS(LEVEL=1 VTO={-vth_p} KP=5 RD=0.05)
