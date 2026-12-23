@@ -10,7 +10,7 @@ circuit. [design-workflow.md](design-workflow.md) says who reads it.
 |---|---|---|
 | V5 | the Due's 5V pin, the only supply | 4.50 to 5.25 V; the shield draws at most 100 mA; the 3V3 and AREF pins are not loaded |
 | GND | the Due's ground | |
-| A1 | receive I, header pad `ADCL0.2`, converted first | full scale follows AREF, 3.2 to 3.3 V *(check)*; source impedance at the pin at most 5 kΩ |
+| A1 | receive I, header pad `ADCL0.2`, converted first | full scale follows AREF, 3.2 to 3.3 V *(check)*; source impedance at the pin at most 5 kΩ up to 3.0 V |
 | A0 | receive Q, header pad `ADCL0.1`, converted after A1 | the same |
 | DAC0 | transmit I | 0.55 to 2.75 V; load as TX-4 |
 | DAC1 | transmit Q | the same |
@@ -40,12 +40,12 @@ not loaded.
 
 | About | Reading |
 |---|---|
-| Full scale | 1.6 V peak about 1.65 V at an ADC pin |
+| Full scale | 1.35 V peak about 1.65 V at an ADC pin, so 0.3 to 3.0 V |
 | Gain, G | peak voltage at A1 or A0 over the peak voltage the source would put on a matched 50 Ω load |
 | Transmit drive | one amplitude the design states, at most 0.9 V peak about 1.65 V after correction |
 | I and Q | either sense of Q against I is allowed, found once per design from a nominal run, separately for receive and transmit, and used in every case |
 | Offsets | signals have a non-zero offset from the LO, except in LK-1 |
-| Clipping | a receive figure measured while A0 or A1 leaves 0.05 to 3.15 V is `not run`, except in RX-5 and RX-6; RX-7 is checked only in its measuring windows, not during the overload |
+| Clipping | a receive figure measured while A0 or A1 leaves 0.05 to 3.0 V is `not run`, except in RX-5 and RX-6; RX-7 is checked only in its measuring windows, not during the overload |
 | Modes | the drive file gives receive at each gain, transmit, idle and reset; in receive the DACs sit at their idle values |
 | Settling | a steady transient figure is taken over one window of at least 200 µs starting at least 100 µs after its state starts. Where it is near its limit, it is taken again over two windows starting at least 1 ms after; both must give the same verdict, or it is `not run`. RX-7 and PR-1 are judged continuously |
 | Near its limit | within 1 dB of a limit in dB, or within 10 % of any other. LK-1's error count is never near: its circuit figures are repeated where they are near their own limits |
