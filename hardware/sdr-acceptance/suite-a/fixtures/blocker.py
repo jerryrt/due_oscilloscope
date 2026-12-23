@@ -11,6 +11,6 @@ for s in (1,2):
     actual=21/(1+(2*np.pi*10000*3.98e-6)**2)
     ref,*baseline=wave(u,c,g,0,0,native=True,allow_clip=True)
     for level in [gain,actual]:
-        t,*v=wave(u,c,g,400000,1.35/level,native=True,allow_clip=True)
+        t,*v=wave(u,c,g,400000,1.1/level,native=True,allow_clip=True)
         peaks=[max(np.max(abs(a-np.interp(t,ref,b))),np.max(abs(b-np.interp(ref,t,a)))) for a,b in zip(v,baseline)]
         print('step',10/s,'gain',level,'peaks',peaks)

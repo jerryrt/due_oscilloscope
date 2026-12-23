@@ -31,8 +31,8 @@ class Instrument(Design):
         return super().simulate(corner,drive,stimulus,analysis,vectors,noise)
 
 
-POLY="""Bi A1 GND V=1.6+v(x)+0.05*(v(x)*v(x)*v(x)-3*v(x)*v(y)*v(y))/.455625
-Bq A0 GND V=1.6+v(y)+0.03*(3*v(x)*v(x)*v(y)-v(y)*v(y)*v(y))/.455625"""
+POLY="""Bi A1 GND V=1.6+v(x)+0.05*(v(x)*v(x)*v(x)-3*v(x)*v(y)*v(y))/.3025
+Bq A0 GND V=1.6+v(y)+0.03*(3*v(x)*v(x)*v(y)-v(y)*v(y)*v(y))/.3025"""
 
 
 def validate(path):
@@ -58,16 +58,16 @@ Btx RF_TX 0 V=modulated*sqrt(.1)*(cos(2*pi*(testlo+30000)*time)+.02*cos(2*pi*(te
         u.minima={}
         r=model(u,c,'high')
         print('ngspice model',scale,r,flush=True)
-        # At phase zero the I pin peaks at A + .05 A^3/.675^2 = .675.
-        a=.675
+        # At phase zero the I pin peaks at A + .05 A^3/.55^2 = .55.
+        a=.55
         for _ in range(20):
-            a=.675-.05*a**3/.455625
+            a=.55-.05*a**3/.3025
         assert np.isclose(r['rx_gain'],1000,rtol=1e-4)
         assert np.isclose(r['tx_peak'],np.sqrt(.1),rtol=.001)
         assert np.isclose(r['tx_third'],.02,rtol=.001)
         assert r['tx_image']<1e-5 and r['rx_image']<1e-5
         for k,value in [('rx_third',.04),('rx_reverse',.01)]:
-            assert np.isclose(r[k],value*(a/.675)**2,rtol=.001)
+            assert np.isclose(r[k],value*(a/.55)**2,rtol=.001)
             assert abs(r[k+'_rad'])<.001
         assert -113<r['noise_dbm']<-112
         return a,r
@@ -113,9 +113,9 @@ def baseband(path):
     c=CARRIERS[0]
     net=path/'circuit.cir'
     params=(('r_in',50.),('r_out',1000.))
-    a=.675
+    a=.55
     for _ in range(20):
-        a=.675-.05*a**3/.455625
+        a=.55-.05*a**3/.3025
     net.write_text(f'''.param r_in=50 r_out=1k
 .subckt sdr RF_RX RF_TX FILT A1 A0 DAC0 DAC1 V5 GND TXEN GAIN
 Rin RF_RX 0 {{r_in}}
@@ -133,7 +133,7 @@ By y 0 V=-{a}*cos(2*pi*30000*time)
         print('RX polynomial',step,row,flush=True)
         assert abs(values[0]-a)<1e-5 and row['rx_image']<1e-5
         for k,value in [('rx_third',.04),('rx_reverse',.01)]:
-            assert np.isclose(row[k],value*(a/.675)**2,rtol=.001)
+            assert np.isclose(row[k],value*(a/.55)**2,rtol=.001)
             assert abs(row[k+'_rad'])<.001
     validate_envelope(net,c,params,a,row)
 

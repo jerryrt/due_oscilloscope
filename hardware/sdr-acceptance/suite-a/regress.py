@@ -113,7 +113,7 @@ def receive_levels():
         d=core.Design.__new__(core.Design)
         d.quick=True
         test_limits.test_receive_gain.__wrapped__(core.instance(d,6765000,5,25,(),(),1),dict(worst=None))
-    assert np.isclose(seen,1.6875).any() and np.isclose(seen,1.35).any()
+    assert np.isclose(seen,1.375).any() and np.isclose(seen,1.1).any()
 
 
 def circuits(d):

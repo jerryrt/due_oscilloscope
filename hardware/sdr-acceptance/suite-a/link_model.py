@@ -76,7 +76,7 @@ def coefficients(row,stage):
         return row[name]*np.exp(1j*row[name+'_rad'])
     gain=row[stage+'_peak' if stage=='tx' else 'rx_gain']
     gain*=np.exp(1j*row.get(stage+'_rad',0.))
-    ref=row.get('drive_v',.675/row['rx_gain']) if stage=='rx' else 1.
+    ref=row.get('drive_v',.55/row['rx_gain']) if stage=='rx' else 1.
     return gain*np.array([1.,term('image'),term('third')/ref**2,term('reverse')/ref**2])
 
 
@@ -96,14 +96,14 @@ def attenuate(parts,rows):
           if 'pin_real' in row else co for row,co in zip(rows,corrected)]
     linear,cubic=components(parts,pins)
     # Solve at the pins, scaling the third order with input voltage cubed.
-    scale=min(1.,.675/max(peak(linear),1e-20))
+    scale=min(1.,.55/max(peak(linear),1e-20))
     for _ in range(40):
         level=peak(linear*scale+cubic*scale**3)
-        if abs(level-.675)<1e-10:
+        if abs(level-.55)<1e-10:
             break
-        if not np.isfinite(level) or level==0 or (level<.675 and scale==1):
+        if not np.isfinite(level) or level==0 or (level<.55 and scale==1):
             pytest.skip('link cannot reach half scale by attenuation')
-        scale=min(1.,scale*.675/level)
+        scale=min(1.,scale*.55/level)
     else:
         pytest.skip('unresolved link attenuation')
     a,b=components(parts,corrected)
@@ -217,16 +217,16 @@ def model(unit,c,g,offset=30000):
     gain=max(abs(response(unit,c,g,f)))
     if gain<1e-9:
         pytest.skip('missing link translation')
-    drive=.675/gain
+    drive=.55/gain
     for _ in range(10):
         t,i,q=wave(unit,c,g,f,drive)
         unclipped(np.array([i,q]))
         level=max(abs(i-i.mean()).max(),abs(q-q.mean()).max())
         if level<1e-10:
             pytest.skip('silent link input')
-        if np.isclose(level,.675,rtol=1e-5,atol=0):
+        if np.isclose(level,.55,rtol=1e-5,atol=0):
             break
-        drive*=.675/level
+        drive*=.55/level
     else:
         pytest.skip('link level did not converge to half scale')
     baseline,_=pin_line(unit,c,g,f,0)

@@ -79,8 +79,8 @@ def test_receive_gain(design,result):
                     if gain<1e-9:
                         pytest.skip('no translated 100 kHz gain')
                     quiet,_=pin_line(design,c,g,sign*100000,0)
-                    peak,ratio=full_scale(design,c,g,sign,1.35/gain,tuple(quiet))[k]
-                    symmetric(result,1,20*np.log10(abs(peak)/1.35),dict(case,pin=k,unit='dB compression'))
+                    peak,ratio=full_scale(design,c,g,sign,1.1/gain,tuple(quiet))[k]
+                    symmetric(result,1,20*np.log10(abs(peak)/1.1),dict(case,pin=k,unit='dB compression'))
                     track(result,10**(-30/20)-ratio,ratio,dict(case,pin=k,unit='residue V/V'))
 
 

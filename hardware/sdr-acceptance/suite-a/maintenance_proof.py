@@ -145,8 +145,8 @@ def link_check():
         lines={c+f:.316,c-f:0j,c+3*f:0j,c-3*f:0j}
         return tx.Spectrum.restore(lines.items(),[]),c,0,f,()
     unit=core.instance(Board(),C,5,25,(),(),1)
-    # The floor keeps the error counts' signal to noise at the 0.675 V level.
-    with (patch.object(lk,'noise',return_value=[-57.48]*4),
+    # The floor keeps the error counts' signal to noise at the 0.55 V level.
+    with (patch.object(lk,'noise',return_value=[-59.25]*4),
           patch.object(lk,'response',return_value=np.array([31.62,1.4*31.62])),
           patch.object(lk,'wave',wave),patch.object(lk,'corrected',corrected),
           patch.object(lk,'drive_offset',side_effect=lambda d,f:f),

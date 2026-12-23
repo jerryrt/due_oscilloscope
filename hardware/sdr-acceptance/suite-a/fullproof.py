@@ -147,7 +147,7 @@ def verify(report,bad,ids):
     assert report['long_check']==('--long-check' in sys.argv)
     answers={'CO-1':30.01 if bad else 30,'CK-1':1000001 if bad else 0,
              'RX-9':2500 if bad else 500,'TX-4':1/(990*.999) if bad else 25e-12,
-             'RX-3':0,'RX-6':.027 if bad else .00135,
+             'RX-3':0,'RX-6':.022 if bad else .0011,
              'RX-7':20*np.log10(.5) if bad else 0,'RX-8':.1 if bad else .01,
              'RX-10':20*np.log10(.5) if bad else 0,'TX-8':.001 if bad else 0,
              'V5':5000/(40 if bad else 100),'PR-1':3.65 if bad else 1}

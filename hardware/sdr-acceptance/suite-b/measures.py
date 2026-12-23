@@ -92,7 +92,7 @@ def rx7(d, c):
                 lv = []
                 for j in range(15):
                     k = T0+1e-3+j*66.7e-6+np.linspace(0, 66.7e-6, 1334); x = np.interp(k, t, v[n])
-                    if x.min() < .05 or x.max() > 3.0: raise NotRun("A0 or A1 clips in a measuring window")
+                    if x.min() < .05 or x.max() > 2.75: raise NotRun("A0 or A1 clips in a measuring window")
                     lv.append(abs(phasor(k, x, 30e3)))
                 levels[n] = np.array(lv)
             return levels

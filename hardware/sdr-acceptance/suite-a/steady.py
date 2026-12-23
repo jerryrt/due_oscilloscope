@@ -63,7 +63,7 @@ class Receiver:
         tone = self.tone(f)
         gain = tone.line(f) + tone.line(-f).conj()
         dc, swing = self.quiet, level * np.abs(tone.at(self.times))
-        clipped = bool((dc - swing).min() < .05 or (dc + swing).max() > 3.0)
+        clipped = bool((dc - swing).min() < .05 or (dc + swing).max() > 2.75)
         return gain, clipped
 
     def sampled(self, f, peak, window=0, span=1):
@@ -135,7 +135,7 @@ def check(d, c, g, f, found=None):
     found = found or _receiver(d.base, c, g, x['supply'], x['temp'], tuple(x['params'].items()))
     if found is None:
         return None
-    amplitude = .135 / 10 ** (1.5 if g == 'low' else 3)
+    amplitude = .11 / 10 ** (1.5 if g == 'low' else 3)
     steady = found.response(f, amplitude)[0]
     stepped = np.asarray(cached(d, 'oracle', [c, g, f, x],
                                 lambda: transient_line(d, c, g, f, amplitude)))

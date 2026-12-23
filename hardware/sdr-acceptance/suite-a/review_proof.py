@@ -104,11 +104,11 @@ def blocker():
     for scale in (1,2):
         u=unit(d,s=scale)
         g=max(abs(response(u,C,'low',10000,True)))
-        t,i,q=wave(u,C,'low',400000,1.35/g,native=True,allow_clip=True)
+        t,i,q=wave(u,C,'low',400000,1.1/g,native=True,allow_clip=True)
         ref,a,b=wave(u,C,'low',0,0,native=True,allow_clip=True)
         peak=np.max(abs(q-np.interp(t,ref,b)))
         show('RX-6',scale,g,peak)
-        assert .0135<peak<.0152
+        assert .011<peak<.0124
 
 
 def adc():
@@ -127,7 +127,7 @@ def residue():
     d=board('pinfit')
     for scale in (1,2):
         for w in windows(scale):
-            peak,ratio=full_scale(unit(d,s=scale,w=w),C,'high',1,.00135)[0]
+            peak,ratio=full_scale(unit(d,s=scale,w=w),C,'high',1,.0011)[0]
             show('RX-5',scale,w,peak,ratio)
             assert abs(ratio-.05)<1e-4
 

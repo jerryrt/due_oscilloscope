@@ -12,7 +12,7 @@ GAINS=('low','high')
 
 
 def level(g):
-    return .135/10**(1.5 if g=='low' else 3)
+    return .11/10**(1.5 if g=='low' else 3)
 
 
 def wave(d,c,g,f,a,step=None,*,native=False,allow_clip=False,adc=False):
@@ -32,7 +32,7 @@ def wave(d,c,g,f,a,step=None,*,native=False,allow_clip=False,adc=False):
 def response(d,c,g,f,exempt=False):
     values,clipped=responses(d,c,g,f)
     if clipped and not exempt:
-        pytest.skip('ADC outside 0.05 to 3.0 V')
+        pytest.skip('ADC outside 0.05 to 2.75 V')
     return values
 
 
@@ -77,7 +77,7 @@ def fit_line(samples,f):
     basis=np.column_stack((np.ones_like(t),np.cos(angle),np.sin(angle)))
     _,x,y=np.linalg.lstsq(basis,np.array(v).T,rcond=None)[0]
     pins=np.asarray(samples)[1:]
-    return x-1j*y,bool(getattr(samples,'clipped',False) or pins.min()<.05 or pins.max()>3.0)
+    return x-1j*y,bool(getattr(samples,'clipped',False) or pins.min()<.05 or pins.max()>2.75)
 
 
 def apertures(d,c,g,f,peak):
@@ -103,7 +103,7 @@ def stepped_sampled(d,c,g,f):
     gains=abs(response(first(d,c),c,g,f))
     if min(gains)<1e-9:
         pytest.skip('missing translated response')
-    measured=apertures(d,c,g,f,.135/max(gains))
+    measured=apertures(d,c,g,f,.11/max(gains))
     # Remove only the free-running *analogue fundamental*. A higher
     # frequency folding to the same ADC bin still contributes to the image.
     baseline,_=silence(d,c,g,f)
@@ -202,7 +202,7 @@ def blockers(base,c,g,supply,temp,params,scale):
             pytest.skip('no reference gain')
         for hz in (400000,):
             for w,d in enumerate(units):
-                t,*v=wave(d,c,g,hz*sign,1.35/gain,native=True,allow_clip=True)
+                t,*v=wave(d,c,g,hz*sign,1.1/gain,native=True,allow_clip=True)
                 ref,*baseline=quiet[w]
                 # The maximum of a piecewise linear difference is at a knot
                 # of either trace. The adaptive grids generally differ.
@@ -222,7 +222,7 @@ def test_blocker(design,result):
             pair=blockers(design.base,c,g,x['supply'],x['temp'],tuple(x['params'].items()),design.refinement)
             for f,peaks in pair[design.window]:
                 for pin,excursion in enumerate(peaks):
-                    track(result,.0135-excursion,excursion,dict(pin=pin,carrier=c,gain=g,offset=f,unit='V'))
+                    track(result,.011-excursion,excursion,dict(pin=pin,carrier=c,gain=g,offset=f,unit='V'))
 
 
 @pytest.mark.long
@@ -239,7 +239,7 @@ def test_recovery(design,result):
                 gain=max(abs(response(design,c,g,tone)))
                 if not np.isfinite(gain) or gain<1e-9:
                     pytest.skip('no measurable recovery reference')
-                peak=.135/gain
+                peak=.11/gain
                 def compare():
                     fits=[]
                     out=[]
