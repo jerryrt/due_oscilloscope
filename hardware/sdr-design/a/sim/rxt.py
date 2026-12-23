@@ -1,3 +1,4 @@
+FS = 1.1       # full scale at an ADC pin, peak about 1.65 V (SD-42; 1.35 under SD-41, 1.6 before)
 # Receive by transient on delivery/circuit.cir, nominal. usage: rxt.py JOB...  JOB = kind:carrier:gain:kHz
 #  g  = switched gain at an offset   f = 100 kHz at full scale (RX-5)   s = 400 kHz excursion (RX-6)
 import sys, math, numpy as np
@@ -35,19 +36,19 @@ def job(j):
         gi,gq=(20*math.log10(fit(t,y,off,T-1/off,T)[0]/Vm) for y in (a1,a0))
         return f"gain {fc/1e6:g} {gain} {off/1e3:g} kHz: I {gi-TGT[gain]:+.2f} Q {gq-TGT[gain]:+.2f} dB re {TGT[gain]}"
     if k=="f":
-        T=160e-6; t,a1,a0=sim(fc,gain,0.1*1.6/G,off,T,tag+"s")
-        Gm=[fit(t,y,off,100e-6,T)[0]/(0.1*1.6/G) for y in (a1,a0)]; Vm=1.6/max(Gm)
+        T=160e-6; t,a1,a0=sim(fc,gain,0.1*FS/G,off,T,tag+"s")
+        Gm=[fit(t,y,off,100e-6,T)[0]/(0.1*FS/G) for y in (a1,a0)]; Vm=FS/max(Gm)
         t,a1,a0=sim(fc,gain,Vm,off,T,tag)
         out=[]
         for y,g in zip((a1,a0),Gm):
             h,res,v=fit(t,y,off,100e-6,T); out.append((20*math.log10(h/Vm/g),20*math.log10(res/(h/math.sqrt(2))),v.min(),v.max()))
         return f"RX-5 {fc/1e6:g} {gain}: full-scale gain re small I {out[0][0]:+.2f} Q {out[1][0]:+.2f} dB, residue {max(o[1] for o in out):.1f} dBc, pins {min(o[2] for o in out):.2f}..{max(o[3] for o in out):.2f} V"
     if k=="s":
-        T=140e-6; Vm=1.6/G     # level a 10 kHz tone needs at the target gain
+        T=140e-6; Vm=FS/G     # level a 10 kHz tone needs at the target gain
         t,a1,a0=sim(fc,gain,Vm,off,T,tag); tq,q1,q0=sim(fc,gain,0,off,T,tag+"n")
         g=np.arange(80e-6,130e-6,5e-9)
         m=max(np.abs(np.interp(g,t,y)-np.interp(g,tq,z)).max() for y,z in ((a1,q1),(a0,q0)))
-        return f"RX-6 {fc/1e6:g} {gain} {off/1e3:+g} kHz: excursion {m*1e3:.1f} mV = {20*math.log10(m/1.6):.1f} dBFS"
+        return f"RX-6 {fc/1e6:g} {gain} {off/1e3:+g} kHz: excursion {m*1e3:.1f} mV = {20*math.log10(m/FS):.1f} dBFS"
 def safe(j):
     try: return job(j)
     except Exception as e: return f"{j} FAIL {type(e).__name__} {str(e)[-150:]}"

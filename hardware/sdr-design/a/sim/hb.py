@@ -13,7 +13,7 @@ PARTS = {}
 for r in ROWS: PARTS.setdefault(r["ref"], []).append(r)
 FS = 500e3; BASEJ = {6.765e6: 2, 6.78e6: 2, 13.56e6: 0, 27.12e6: 1, 29.7e6: 1}
 def lo_of(fc):
-    n = min(int(870e6 // fc) // 2 * 2, 126); a = n * fc / 25e6; b = round((a - int(a)) * 1048575)
+    n = min(int(870e6 // fc) // 2 * 2, 118); a = n * fc / 25e6; b = round((a - int(a)) * 1048575)
     return 25e6 * (int(a) + b / 1048575) / n
 
 def ev(s, P):

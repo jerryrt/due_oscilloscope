@@ -9,6 +9,19 @@ CTL = ["RXEN","TXEN","GAINL","SCLN","SDAN","PWR_OFF"]
 def pwl(a): return "PWL(" + " ".join(f"{t:.9g} {v}" for t, v in a) + ")"
 def up(v, d, r): return pwl([(0,0),(d+1e-9,0),(d+r,v)])
 def dn(v, d, r): return pwl([(0,0),(50e-6,v),(d,v),(d+r,0)])     # up first: no operating point at power
+def peak(x, t, hi):
+    """the extreme of a sampled waveform, refined by the parabola through the extreme sample and its two neighbours
+    (a peak between two samples is higher than either): never less extreme than the raw sample"""
+    x = np.asarray(x, float); k = int(x.argmax() if hi else x.argmin()); raw = x[k]
+    if 0 < k < len(x) - 1:
+        h0, h2 = t[k-1] - t[k], t[k+1] - t[k]; d0, d2 = x[k-1] - raw, x[k+1] - raw
+        det = h0 * h2 * (h2 - h0)
+        if det != 0:
+            a_ = (d2 * h0 - d0 * h2) / det; b_ = (d0 * h2 * h2 - d2 * h0 * h0) / det
+            if a_ != 0 and (a_ < 0) == hi and abs(b_ / (2 * a_)) <= max(abs(h0), abs(h2)):
+                v = raw - b_ * b_ / (4 * a_)
+                return float(max(v, raw) if hi else min(v, raw))
+    return float(raw)
 def case(name, v5, due, mode, rf=0, fc=13.56e6, tstop=4e-3, step=1e-6, diodes=True, params={}, en=None, loose=()):
     lv = {"PWR_EN":1,"PWR_OFF":0,"RXEN":1 if mode.startswith("rx") else 0,"TXEN":1 if mode=="tx" else 0,
           "GAINL":1 if mode=="rxlo" else 0,"SCLN":0,"SDAN":0}
@@ -49,10 +62,16 @@ def case(name, v5, due, mode, rf=0, fc=13.56e6, tstop=4e-3, step=1e-6, diodes=Tr
     if t[-1] < tstop*0.99: return f"{name}: NOT RUN (stopped at {t[-1]:.3g} s)"
     if os.path.exists(f"sim/_{tag}.cir"): os.remove(f"sim/_{tag}.cir")
     a = c[:4]; filt = c[5]; swg = c[6]; dfm = c[8]; ctl = c[9:10+len(CTL)]
-    s = (f"{name}: min A0/A1/DAC0/DAC1 " + "/".join(f"{x.min():.3f}" for x in a) + f", max {a.max():.3f} V, A2 {c[4].min():.3f}..{c[4].max():.3f}, "
-         f"FILT {filt.min():.3f}..{filt.max():.3f} V, FILT clamp {np.abs(dfm).max()*1e3:.2f} mA pk, gate node max {swg.max():.3f} V, D2 max {c[9].max():.2f} V, controls min {ctl.min():.3f} V, rail max {c[7].max():.2f} V")
+    mn = lambda v: peak(v, t, False); mx = lambda v: peak(v, t, True)
+    pk = [mn(v) for v in ctl]; ck = [mx(v) for v in ctl]; names = ["PWR_EN"] + CTL
+    s = (f"{name}: min A0/A1/DAC0/DAC1 " + "/".join(f"{mn(x):.3f}" for x in a) + f", max {max(mx(x) for x in a):.3f} V, A2 {mn(c[4]):.3f}..{mx(c[4]):.3f}, "
+         f"FILT {mn(filt):.3f}..{mx(filt):.3f} V, FILT clamp {np.abs(dfm).max()*1e3:.2f} mA pk, gate node max {swg.max():.3f} V, D2 max {mx(c[9]):.2f} V, "
+         f"controls min {min(pk):.3f} V ({names[pk.index(min(pk))]}), controls max {max(ck):.3f} V ({names[ck.index(max(ck))]}), rail max {c[7].max():.2f} V")
     if diodes:
         I = np.abs(c[10+len(CTL):]).sum(0)
+        if os.environ.get("PINDBG"):
+            for j, nm_ in enumerate([q_+d_ for q_ in ['PWR_EN']+CTL+['A0','A1','A2','DAC0','DAC1'] for d_ in ('_u','_l')][:0]): pass
+            pk_ = np.abs(c[10+len(CTL):]).max(1); print(name, 'per-source peak uA', ' '.join(f'{v*1e6:.0f}' for v in pk_), 'order', ' '.join(p_+d_ for p_ in OUT+IN for d_ in ('u','l')), flush=True)
         q = np.concatenate(([0], np.cumsum(0.5*(I[1:]+I[:-1])*np.diff(t))))
         w = min(100e-6, t[-1])
         starts = np.concatenate((t, t - w)); starts = starts[(starts >= 0) & (starts <= t[-1]-w)]

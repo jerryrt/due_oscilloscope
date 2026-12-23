@@ -1,0 +1,6 @@
+6.765 MHz: -2.09..-0.41 dB (2048 cases)
+13.56 MHz: -0.75..+1.36 dB (2048 cases)
+29.7 MHz: -1.66..+1.87 dB (2048 cases)
+codes 19 37 at an end 160 write check failed 0 worst |I/Q| left 1.94
+corner lo was 19 now (19, True)
+corner hi was 37 now (37, True)

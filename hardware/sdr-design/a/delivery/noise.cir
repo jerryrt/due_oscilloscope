@@ -265,25 +265,32 @@
 .param r_rpo=1000000
 .param r_rce=10000
 .param r_rnx=100000
-.param r_rpurxen=10000
-.param r_rputxen=10000
-.param r_rpugainl=10000
-.param r_rpuscln=10000
-.param r_rpusdan=10000
-.param r_rsda=4700
-.param r_rpdrxen=47000
-.param r_rpdtxen=47000
-.param r_rpdgainl=47000
-.param r_rpdscln=47000
-.param r_rpdsdan=47000
+.param r_rsrxen=4700
+.param r_rstxen=4700
+.param r_rsgainl=4700
+.param r_rrxn=4700
+.param r_rtxn=4700
+.param r_rgs=1000
+.param r_rpuscln=1200
+.param r_rpusdan=1200
+.param r_rpdrxen=4700
+.param r_rpdtxen=4700
+.param r_rpdgainl=4700
+.param r_rpdscln=4700
+.param r_rpdsdan=4700
 .param r_rpg=1500
 .param r_rgf=680
 .param r_rgg=680
 .param r_rswg=100000
+.param c_cpo=1e-10
+.param c_cpop=1e-10
 .param c_csw=2.2e-10
 .param c_cswp=2.2e-10
 .param c_cswq=3e-11
 .param c_crl=4.7e-06
+.param c_crxs=2.2e-10
+.param c_ctxs=2.2e-10
+.param c_cgns=2.2e-11
 .param gbw1=10000000
 .param sr1=6500000
 .param vos_tiaia=0
@@ -342,7 +349,10 @@
 .param vldo=3.3
 .param en_th=0.7
 .param i_fixed=0.055
-.param vth_q=1.6
+.param vth_q=0.75
+.param vt_r=1.5
+.param vt_t=1.5
+.param vt_g=1.5
 .param c_cdc=1e-07
 .param esl=0.8n
 .param is_bat=4.5e-8 is_pnp=2e-14
@@ -984,17 +994,27 @@ Rnx V5 nx {r_rnx}
 Xq1 nx PWR_EN 0 nfet
 Xq2 ce nx 0 nfet
 Xq3 ce PWR_OFF 0 nfet
-XqRXEN rxen_n_s RXEN 0 nfet
-RpuRXEN vr rxen_n_s {r_rpurxen}
-XqTXEN txen_n_s TXEN 0 nfet
-RpuTXEN vr txen_n_s {r_rputxen}
-XqGAINL gain_s GAINL 0 nfet
-RpuGAINL vr gain_s {r_rpugainl}
+RsRXEN RXEN inrxen {r_rsrxen}
+RsTXEN TXEN intxen {r_rstxen}
+RsGAINL GAINL ingainl {r_rsgainl}
+Xlogr1 inrxen rxb vr inv vt={vt_r}
+Xlogr2 rxb rbuf vr inv vt=1.5
+Xlogt1 intxen txb vr inv vt={vt_t}
+Xlogt2 txb tbuf vr inv vt=1.5
+Xlogg1 ingainl gdrv vr inv vt={vt_g}
+Drxa rxb rxen_n_s dbat
+Drxb tbuf rxen_n_s dbat
+Dtxa txb txen_n_s dbat
+Dtxb rbuf txen_n_s dbat
+Rrxn rxen_n_s 0 {r_rrxn}
+Rtxn txen_n_s 0 {r_rtxn}
+Rgs gdrv gain_s {r_rgs}
 XqSCLN scl_s SCLN 0 nfet
+XqSDAN sda_s SDAN 0 nfet
 RpuSCLN vr scl_s {r_rpuscln}
-XqSDAN sda_s sdag 0 nfet
 RpuSDAN vr sda_s {r_rpusdan}
-Rsda SDAN sdag {r_rsda}
+Cbus1 scl_s 0 100p
+Cbus2 sda_s 0 100p
 RpdRXEN RXEN 0 {r_rpdrxen}
 RpdTXEN TXEN 0 {r_rpdtxen}
 RpdGAINL GAINL 0 {r_rpdgainl}
@@ -1008,10 +1028,15 @@ Dk1 cl ke dbat
 Qk 0 PWR_EN ke qpnp
 Rgg cl swg {r_rgg}
 Rswg cl 0 {r_rswg}
+Cpo PWR_OFF 0 {c_cpo}
+Cpop PWR_OFF 0 {c_cpop}
 Csw swg 0 {c_csw}
 Cswp swg 0 {c_cswp}
 Cswq swg 0 {c_cswq}
 Crl vr 0 {c_crl}
+Crxs rxen_n_s 0 {c_crxs}
+Ctxs txen_n_s 0 {c_ctxs}
+Cgns gain_s 0 {c_cgns}
 Ben enx 0 V = 0.5*(1+tanh((V(ce)-{en_th})/0.03))
 Braw raw 0 V = V(enx)*min(max(V(V5)-0.15,0),{vldo})
 Bldo 0 vr I = max(V(raw)-V(vr),0)/2
@@ -1028,6 +1053,7 @@ Cdc7 vr 0 {c_cdc}
 Cdc8 vr 0 {c_cdc}
 Cdc9 vr 0 {c_cdc}
 Cdc10 vr 0 {c_cdc}
+Cdc11 vr 0 {c_cdc}
 .model dbat D(IS={is_bat} N=1.05 RS=2 CJO=10p)
 .model qpnp PNP(IS={is_pnp} BF=100 CJE=20p CJC=10p)
 .model d4148 D(IS=4n N=1.9 RS=0.6 CJO=2p TT=4n BV=100)
@@ -1048,11 +1074,22 @@ Ro y out 100
 .subckt nfet d g s
 M1 d g s s mfet L=1u W=1u
 Db s d dbody
-Cg g s 30p
-Cgd g d 5p
+Cg g s 55p
+Cgd g d 5.4p
+Blk d s I = 100n*tanh(V(d,s)/0.1)
 .ends nfet
-.model mfet NMOS(LEVEL=1 VTO={vth_q} KP=0.3 RD=0.5)
+.model mfet NMOS(LEVEL=1 VTO={vth_q} KP=1 RD=0.3)
 .model dbody D(IS=1n N=1.5 RS=0.5 CJO=10p)
+* one 74HC14 inverter: Schmitt input (one threshold here, the sheet's band is the parameter), 100 ohm output,
+* input clamps to both rails
+.subckt inv a y vcc vt=1.5
+Ci a 0 3.5p
+Dh a vcc dhc
+Dl 0 a dhc
+Bo o 0 V = V(vcc)*0.5*(1-tanh((V(a)-{vt})/0.02))
+Ro o y 100
+.ends inv
+.model dhc D(IS=1e-12 RS=10)
 * DMG1012T (Diodes DS31783): Vth 0.5..1.0 V, Ciss 61 pF, Coss 9.7 pF, Crss 5.4 pF, IDSS 100 nA max
 .subckt nsw d g s
 M1 d g s s mnsw L=1u W=1u

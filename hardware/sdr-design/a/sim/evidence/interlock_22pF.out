@@ -1,0 +1,42 @@
+A static: 1152 points over all sixteen stage states, 288 reachable, 0 of them (ro up to 660 ohm) with a second stage not following its first; 0 failures; lowest OFF level (ro up to 660 ohm) 1.733 V, highest ON level 0.000 V
+  rail 2.3 V (VIH 1.7): the OFF enables stay at or above VIH up to an output resistance of 764 ohm at the worst state (0, 0) (one source per enable; states: (0, 0): 764, (0, 1): 1635, (1, 0): 1635, (1, 1): 764)
+  rail 2.7 V (VIH 2.0): the OFF enables stay at or above VIH up to an output resistance of 873 ohm at the worst state (0, 0) (one source per enable; states: (0, 0): 873, (0, 1): 1839, (1, 0): 1839, (1, 1): 873)
+  rail 3.3 V (VIH 2.0): the OFF enables stay at or above VIH up to an output resistance of 2284 ohm at the worst state (0, 0) (one source per enable; states: (0, 0): 2284, (0, 1): 4658, (1, 0): 4658, (1, 1): 2284)
+B: 8 swap runs, 4 hold runs
+B swaps, longest time both enables are below VIH (ns), by input slew and skew (+: second edge later; 10 us = firmware order):
+  slew 10 ns: +0: 0, +100: 0, -100: 0, +300: 0, -300: 0, +10000: 0
+  slew 1000 ns: +0: 2, +300: 0, -300: 0, +10000: 0
+  slew 100000 ns: +0: 0, +10000: 0
+B holds: 128 cases (both inputs at one level, 4 histories), both on after 6 us: 0
+C reset from rx: both on 0 ns; final enables 2.91 / 2.91 V (both off needs VIH 2.0 or more)
+C reset from tx: both on 0 ns; final enables 2.91 / 2.91 V (both off needs VIH 2.0 or more)
+C rail 3.3 -> 0 in 50 us, controls rx: both enables below VIH from rail 2.00 V down
+C rail 3.3 -> 0 in 50 us, controls tx: both enables below VIH from rail 2.00 V down
+C rail 3.3 -> 0 in 50 us, controls idle: both enables below VIH from rail 2.04 V down
+C rail 3.3 -> 0 in 50 us, controls released: both enables below VIH from rail 2.04 V down
+C rail 3.3 -> 0 in 2000 us, controls rx: both enables below VIH from rail 2.00 V down
+C rail 3.3 -> 0 in 2000 us, controls tx: both enables below VIH from rail 2.00 V down
+C rail 3.3 -> 0 in 2000 us, controls idle: both enables below VIH from rail 2.04 V down
+C rail 3.3 -> 0 in 2000 us, controls released: both enables below VIH from rail 2.04 V down
+C2 rail 0 -> 3.3 in 50 us, controls rx: both enables below VIH up to rail 2.00 V
+C2 rail 0 -> 3.3 in 50 us, controls tx: both enables below VIH up to rail 2.00 V
+C2 rail 0 -> 3.3 in 50 us, controls idle: both enables below VIH up to rail 2.04 V
+C2 rail 0 -> 3.3 in 50 us, controls released: both enables below VIH up to rail 2.04 V
+C2 rail 0 -> 3.3 in 2000 us, controls rx: both enables below VIH up to rail 2.00 V
+C2 rail 0 -> 3.3 in 2000 us, controls tx: both enables below VIH up to rail 2.00 V
+C2 rail 0 -> 3.3 in 2000 us, controls idle: both enables below VIH up to rail 2.04 V
+C2 rail 0 -> 3.3 in 2000 us, controls released: both enables below VIH up to rail 2.04 V
+D simultaneous swap, 10 ns edges, all four stages at the high thresholds, delays 3 or 155 ns on each stage, pull-downs 4653 ohm: longest time both enables are below VIH (ns)
+  rail V:                          2.45     2.7       3   3.234     3.3   3.366
+  209p load none   ro 330 ohm:         0       0       0       0       0       0
+  209p load none   ro 660 ohm:         0       0       0       0       0       0
+  209p load rx300  ro 330 ohm:         0       0       0       0       0       0
+  209p load rx300  ro 660 ohm:         0       0       0       0       0       0
+  209p load tx300  ro 330 ohm:         0       0       0       0       0       0
+  209p load tx300  ro 660 ohm:         0       0       0       0       0       0
+  176p load none   ro 330 ohm:         0       0       0       0       0       0
+  176p load none   ro 660 ohm:         0       0       0       0       0       0
+D residual below the regulated rail: up to 0 ns (209 pF) in the simulated range; none at 3.234 V and above
+simultaneous edges at 3.3 V, ro 130 ohm: longest both on 2 ns (the firmware leaves 10 us with both low; the mixer's own disable adds up to 5.4 ns)
+   simultaneous swap overlap 2 ns at rail 3.3 V
+interlock: FAIL

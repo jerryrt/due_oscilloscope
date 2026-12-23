@@ -1,0 +1,42 @@
+reversed: code 31: step to a neighbour outside (0.3, 0.9) dB or reversed
+writes ignored: code 28: step to a neighbour outside (0.3, 0.9) dB or reversed
+weak: code 28: 3 captures rejected on this board (clipped, weak or malformed)
+clipped: tone off: 3 captures rejected on this board (clipped, weak or malformed)
+spur with tone off: 10 kHz line with the tone off: 8.0 mV and 8.0 mV
+noisy: 10 kHz line with the tone off: 8.0 mV and 4.0 mV
+test_calib: pass {'n': 28, 'code': 23, 't_s': -1.5031265031265033e-09, 'iq_db': 0.0007427460561508318, 'iq_db_at_n': 3.0019847501702857, 'ppm': -4.000000000004}
+wandering: code 28: readings do not settle
+off, tone off all zeros -> tone off: 3 captures rejected on this board (clipped, weak or malformed)
+on,  tone off all zeros -> code 28: 3 captures rejected on this board (clipped, weak or malformed)
+off, two 10-sample DC arrays -> tone off: 3 captures rejected on this board (clipped, weak or malformed)
+on,  two 10-sample DC arrays -> code 28: 3 captures rejected on this board (clipped, weak or malformed)
+off, NaN A1 with 100 mV on A0 -> tone off: 3 captures rejected on this board (clipped, weak or malformed)
+on,  NaN A1 with 100 mV on A0 -> code 28: 3 captures rejected on this board (clipped, weak or malformed)
+off, unequal lengths -> tone off: 3 captures rejected on this board (clipped, weak or malformed)
+on,  unequal lengths -> code 28: 3 captures rejected on this board (clipped, weak or malformed)
+off, one vector -> tone off: 3 captures rejected on this board (clipped, weak or malformed)
+on,  one vector -> code 28: 3 captures rejected on this board (clipped, weak or malformed)
+off, inf -> tone off: 3 captures rejected on this board (clipped, weak or malformed)
+on,  inf -> code 28: 3 captures rejected on this board (clipped, weak or malformed)
+one weak per write -> code 25: 3 captures rejected on this board (clipped, weak or malformed)
+off, masked -> tone off: 3 captures rejected on this board (clipped, weak or malformed)
+on,  masked -> code 28: 3 captures rejected on this board (clipped, weak or malformed)
+off, all masked -> tone off: 3 captures rejected on this board (clipped, weak or malformed)
+on,  all masked -> code 28: 3 captures rejected on this board (clipped, weak or malformed)
+off, complex -> tone off: 3 captures rejected on this board (clipped, weak or malformed)
+on,  complex -> code 28: 3 captures rejected on this board (clipped, weak or malformed)
+off, None -> tone off: 3 captures rejected on this board (clipped, weak or malformed)
+on,  None -> code 28: 3 captures rejected on this board (clipped, weak or malformed)
+off, pair of None -> tone off: 3 captures rejected on this board (clipped, weak or malformed)
+on,  pair of None -> code 28: 3 captures rejected on this board (clipped, weak or malformed)
+off, huge ints -> tone off: 3 captures rejected on this board (clipped, weak or malformed)
+on,  huge ints -> code 28: 3 captures rejected on this board (clipped, weak or malformed)
+off, object array -> tone off: 3 captures rejected on this board (clipped, weak or malformed)
+on,  object array -> code 28: 3 captures rejected on this board (clipped, weak or malformed)
+off, lists -> tone off: 3 captures rejected on this board (clipped, weak or malformed)
+on,  lists -> code 28: 3 captures rejected on this board (clipped, weak or malformed)
+off, number -> tone off: 3 captures rejected on this board (clipped, weak or malformed)
+on,  number -> code 28: 3 captures rejected on this board (clipped, weak or malformed)
+off, strings -> tone off: 3 captures rejected on this board (clipped, weak or malformed)
+on,  strings -> code 28: 3 captures rejected on this board (clipped, weak or malformed)
+test_calib: all pass

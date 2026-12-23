@@ -1,9 +1,10 @@
+FS = 1.1       # full scale at an ADC pin, peak about 1.65 V (SD-42; 1.35 under SD-41, 1.6 before)
 # RX-7 on the linear-mixer receive chain (noise.cir run as a transient: the port voltage is the signal
 # already at its baseband offset, so 10 ms is cheap). Op amps keep their clipping and slew.
 import subprocess, cmath, math, bisect
 PORTS="RF_RX A1 A0 V5 GND PWR_EN RXEN TXEN GAINL SCLN SDAN PWR_OFF DET"
 def run(fc,j,burst,tag):
-    small=2*0.1*1.6/1000
+    small=2*0.1*FS/1000
     n=f"""* rx7
 .include ../delivery/noise.cir
 .param jumper={j} carrier={fc}

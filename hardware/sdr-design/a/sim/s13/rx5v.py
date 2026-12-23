@@ -1,5 +1,6 @@
 # RX-5 full scale by transient on a gate-clamp variant. usage: rx5.py NPROC JOB...
 # JOB = variant:carrier:gain:vth_sw:trim   (variant new, mix, one, old; trim = CLK1 code or n)
+FS = 1.1       # full scale at an ADC pin, peak about 1.65 V (SD-42; 1.35 under SD-41, 1.6 before)
 import sys, math, re, subprocess, numpy as np
 from multiprocessing import Pool
 src = open("sim/run.py").read().replace('"circuit_rx.cir" if rxonly', 'CIRNAME if rxonly')
@@ -28,8 +29,8 @@ def one(j):
         (ts, a1, a0, sw), _ = run(tag, "rx", fc, ex, ["v(a1)", "v(a0)", "v(x1.swg)"], T, 5e-9, gain=gain, rxonly=True, params={"vth_sw": float(vth)}, v5=f"V5 V5 0 {v5}")
         return np.array(ts), np.array(a1), np.array(a0), np.array(sw)
     try:
-        t, a1, a0, sw = sim(0.1 * 1.6 / G, tag + "s")
-        Gm = [fit(t, y, off, 100e-6, T)[0] / (0.1 * 1.6 / G) for y in (a1, a0)]; Vm = 1.6 / max(Gm)
+        t, a1, a0, sw = sim(0.1 * FS / G, tag + "s")
+        Gm = [fit(t, y, off, 100e-6, T)[0] / (0.1 * FS / G) for y in (a1, a0)]; Vm = FS / max(Gm)
         t, a1, a0, sw = sim(Vm, tag)
     except Exception as e:
         return f"{j}: NOT RUN ({type(e).__name__})"

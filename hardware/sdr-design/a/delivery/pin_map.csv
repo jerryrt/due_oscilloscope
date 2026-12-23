@@ -37,7 +37,7 @@ H5,PWMH,3,D10,,pass-through
 H5,PWMH,4,D11,,pass-through
 H5,PWMH,5,D12,,pass-through
 H5,PWMH,6,D13,,pass-through
-H5,PWMH,7,GND,,pass-through
+H5,PWMH,7,GND,GND,used
 H5,PWMH,8,AREF,,pass-through
 H5,PWMH,9,SDA1,,pass-through
 H5,PWMH,10,SCL1,,pass-through
@@ -83,11 +83,11 @@ H7,XIO,31,D50,,pass-through
 H7,XIO,32,D51,,pass-through
 H7,XIO,33,D52,,pass-through
 H7,XIO,34,D53,,pass-through
-H7,XIO,35,GND,,pass-through
-H7,XIO,36,GND,,pass-through
-H8,SPI,1,MISO,,pass-through
-H8,SPI,2,5V,,pass-through
-H8,SPI,3,SCK,,pass-through
-H8,SPI,4,MOSI,,pass-through
-H8,SPI,5,RESET,,pass-through
-H8,SPI,6,GND,,pass-through
+H7,XIO,35,GND,GND,used
+H7,XIO,36,GND,GND,used
+H8,SPI,1,MISO,,not connected
+H8,SPI,2,5V,,not connected
+H8,SPI,3,SCK,,not connected
+H8,SPI,4,MOSI,,not connected
+H8,SPI,5,RESET,,not connected
+H8,SPI,6,GND,,not connected

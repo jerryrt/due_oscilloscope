@@ -1,0 +1,9 @@
+6.765 MHz: -3.79..+0.57 dB (16384 cases)
+13.56 MHz: -2.78..+2.35 dB (16384 cases)
+29.7 MHz: -3.41..+2.87 dB (16384 cases)
+clock chip alone, 6.765 MHz: -2.15..-0.05 dB (8 cases)
+clock chip alone, 13.56 MHz: -0.33..+1.27 dB (8 cases)
+clock chip alone, 29.7 MHz: +0.66..+0.87 dB (8 cases)
+codes 19 37 write check failed 0 worst |I/Q| left 5.74
+shortest select state 1.84 ns (code 19, duty 0.55/0.45, skew -0.5 ns); nominal at code 28 8.42, at code 19 5.71
+a channel's closed time in that state = state + tdis - ten: -1.16..6.34 ns

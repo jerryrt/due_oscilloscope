@@ -7,7 +7,7 @@ def sub(a, b):
     global h; assert a in h, a; h = h.replace(a, b)
 sub('timeout=500', 'timeout=4800')
 sub('Vclk0 clk0 0 0\\nVclk1 clk1 0 0\\n', '{CLK}\\n')
-sub('method=gear\\n', 'method=gear klu interp\\n')
+sub('method=gear\\n', 'method=gear klu\\n')
 # transmit: the DACs swing by the stated amplitude (0.9 V peak, quadrature, 10 kHz) about 1.65 V
 sub('n += f"Bs{p} s{p} 0 V=V(due)*{level:.4f}\\n', 'wave = f"+{0.9/3.3:.4f}*sin(62831.853*time+{1.5707963 if p == \'DAC1\' else 0})" if mode == "tx" and p.startswith("DAC") else ""; base_ = 0.5 if wave else level; n += f"Bs{p} s{p} 0 V=V(due)*({base_:.4f}{wave})\\n')
 exec(h)
@@ -27,7 +27,7 @@ for m in ("off", "reset", "rxlo", "rxhi", "tx"):
 def job(n):
     global CLK
     CLK = OFFCLK if n.split("_")[1] in ("off", "reset") else RUNCLK
-    return re.sub(r"FILT clamp.*?controls", "controls", case("r14_" + n, rf=2.0, step=5e-9, **C[n]))
+    return case("r14_" + n, rf=2.0, step=5e-9, **C[n])   # FILT clamp current included
 if __name__ == "__main__":
     out = open(sys.argv[2], "a")
     with Pool(int(sys.argv[1])) as p:

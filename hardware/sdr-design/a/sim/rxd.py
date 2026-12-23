@@ -1,11 +1,12 @@
+FS = 1.1       # full scale at an ADC pin, peak about 1.65 V (SD-42; 1.35 under SD-41, 1.6 before)
 exec(open("sim/rx1.py").read().split('if __name__')[0])
 from multiprocessing import Pool
 def fit(ts,y,f,t0,t1): return abs(line(ts,y,f,t0,t1))
 def rx5(fc,gain,tag):
     # small-signal gain at 100 kHz, then a 100 kHz tone at the level that gain says reaches full scale
     off=100e3; T=160e-6
-    g=rx(fc,gain,off=off,level=0.1*1.6/(31.6 if gain=="low" else 1000),T=T,tag=tag+"s")
-    G=g[0]; Vm=1.6/G
+    g=rx(fc,gain,off=off,level=0.1*FS/(31.6 if gain=="low" else 1000),T=T,tag=tag+"s")
+    G=g[0]; Vm=FS/G
     o,lo=drive("rx",fc,gain)
     extra=f"Vrf s 0 SIN(0 {2*Vm} {lo+off})\nRrf s RF_RX 50\nVd0 DAC0 0 1.65\nVd1 DAC1 0 1.65"
     (ts,a1),_=run(tag,"rx",fc,extra,["v(a1)"],T,4e-9,gain=gain)
@@ -17,7 +18,7 @@ def rx5(fc,gain,tag):
 def rx7(fc,tag):
     # 0 dBm tone (0.316 V peak matched) for 300 us then off; 30 kHz tone 20 dB below full scale
     o,lo=drive("rx",fc,"high")
-    small=0.1*1.6/1000
+    small=0.1*FS/1000
     out={}
     for name,burst in (("with",0.316),("without",0.0)):
         extra=f"""Vb s s1 SIN(0 {2*burst} {lo+20e3})

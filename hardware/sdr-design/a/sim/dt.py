@@ -9,7 +9,7 @@ def one(over):
     P = dict(NOM); P.update(over); code = trim(P)[0]; dt = (code - 28) * STEP
     out = []
     for f in (6.765e6, 13.56e6):
-        n = min(int(870e6 // f) // 2 * 2, 126); step = 1 / (4 * n * lo_of(f))
+        n = min(int(870e6 // f) // 2 * 2, 118); step = 1 / (4 * n * lo_of(f))
         Q = dict(P); Q["skew"] = P["skew"] + max(-9, min(9, round(dt / step))) * step
         out.append(gains(Q, f))
     return out

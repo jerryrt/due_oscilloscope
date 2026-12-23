@@ -7,7 +7,7 @@ the designer's own, from simplified models; nothing is built.
 
 | Directory | Is | Now |
 |---|---|---|
-| `a/` | switch-chip mixer, three filters; circuit in `a/delivery/`, figures in `a/results.md` | circuit passed a last review on sampled checks; not yet run on the acceptance suite; no layout |
+| `a/` | switch-chip mixer, three filters; circuit in `a/delivery/`, figures in `a/results.md` | circuit passed independent review for PCB layout on 2026-12-23, on sampled simulations; not yet run on the acceptance suites; no layout. Open bench and software work is in `a/bench-and-software-todo.md` |
 | `b/` | four bought mixer chips | stopped and archived |
 | `reviews/` | the independent reviews of step 5 | |
 

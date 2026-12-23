@@ -13,15 +13,15 @@ for ref, k in (("Xqsi oi swg A1", "si"), ("Xqsq oq swg A0", "sq"), ("Xqdet od sw
 sub("* AO3401A", extra + "* AO3401A")
 a, b = t.index(".subckt nfet"), t.index("* DMG1012T")
 nf = t[a:b]; extra = ""
-for ref, k in (("Xq1 nx PWR_EN 0", "q1"), ("Xq2 ce nx 0", "q2"), ("Xq3 ce PWR_OFF 0", "q3")):
+for ref, k in (("Xq1 nx PWR_EN 0", "q1"), ("Xq2 ce nx 0", "q2"), ("Xq3 ce PWR_OFF 0", "q3"), ("XqSCLN scl_s SCLN 0", "qs"), ("XqSDAN sda_s SDAN 0", "qd")):
     sub(ref + " nfet", ref + " nfet" + k)
     extra += nf.replace(".subckt nfet", ".subckt nfet" + k).replace(".ends nfet", ".ends nfet" + k).replace("mfet", "mfet" + k).replace("{vth_q}", "{vth_" + k + "}").replace(".model dbody D(IS=1n N=1.5 RS=0.5 CJO=10p)\n", "")
 sub("* DMG1012T", extra + "* DMG1012T")
-for k in ("si", "sq", "dt", "dr", "q1", "q2", "q3"): sub(".param vth_sw=", f".param vth_{k}={0.75 if k[0] != 'q' else 1.6}\n.param vth_sw=")
+for k in ("si", "sq", "dt", "dr", "q1", "q2", "q3", "qs", "qd"): sub(".param vth_sw=", f".param vth_{k}={0.75}\n.param vth_sw=")
 open("sim/_s13.cir", "w").write(t)
-ENDS = dict(vth_si=(0.5,1.0), vth_sq=(0.5,1.0), vth_dt=(0.5,1.0), vth_dr=(0.5,1.0), vth_p=(0.5,1.3), vth_q1=(1.0,2.5), vth_q2=(1.0,2.5), vth_q3=(1.0,2.5), vth_q=(1.0,2.5), en_th=(0.3,1.0))
+ENDS = dict(vth_si=(0.5,1.0), vth_sq=(0.5,1.0), vth_dt=(0.5,1.0), vth_dr=(0.5,1.0), vth_p=(0.5,1.3), vth_q1=(0.5,1.0), vth_q2=(0.5,1.0), vth_q3=(0.5,1.0), vth_qs=(0.5,1.0), vth_qd=(0.5,1.0), en_th=(0.3,1.0))
 def corner(i):
-    """0 all low, 1 all high, 2/3 pass low with driver and PMOS high and the reverse, then random ends"""
+    """every FET has its own threshold (step 27: the two I2C gates Q7 and Q8 were one parameter before). 0 all low, 1 all high, 2/3 pass low with driver and PMOS high and the reverse, then random ends"""
     if i < 2: return {k: v[i] for k, v in ENDS.items()}
     if i < 4: return {k: v[(i == 2) == (k[-2:] not in ("si","sq","dt"))] for k, v in ENDS.items()}
     r = random.Random(i); return {k: r.choice(v) for k, v in ENDS.items()}

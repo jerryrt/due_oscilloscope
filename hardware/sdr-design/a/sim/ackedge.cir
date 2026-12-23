@@ -1,0 +1,27 @@
+* step 9: Si5351 ACK pulls SDA low while the Due holds SDAN low: coupling into the D7 pin
+V33 vr 0 3.3
+Rp vr sda 10k
+* the Si5351 as a switch closing in 2 ns / 10 ns
+Vg g 0 PULSE(0 1 100n {tr} {tr} 400n 1u)
+S1 sda 0 g 0 sw
+.model sw SW(VT=0.5 VH=0.4 RON=50 ROFF=1g)
+Bsl ramp 0 V=3.3*(1-V(g))
+Ea sdaf 0 ramp 0 1
+Rd due 0 {ro}
+Rs due pin {rs}
+Cg pin 0 30p
+Cgd sdaf pin 5p
+.control
+foreach tr 2n 10n
+ foreach rs 1m 4.7k
+  alterparam tr=$tr
+  alterparam rs=$rs
+  reset
+  tran 0.1n 1u
+  meas tran dmin MIN v(due)
+  echo "edge $tr series $rs"
+ end
+end
+.endc
+.param tr=10n ro=133 rs=1m
+.end

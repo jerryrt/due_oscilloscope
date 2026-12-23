@@ -1,15 +1,31 @@
 net,ref,freq_hz,rated_min_hz,rated_max_hz,source
-CLK0,U_MIX.S0,29700000,0,90900000,SN74CBTLV3253 SCDS039K p.6 ten/tdis (S) 4/5.5 ns: 1/(2 x 5.5 ns)
-CLK1,U_MIX.S1,29700000,0,90900000,SN74CBTLV3253 SCDS039K p.6 ten/tdis (S) 4/5.5 ns: 1/(2 x 5.5 ns)
-XTAL,U_CLK.XA,25000000,25000000,27000000,Si5351A/B/C-B rev 1.3 Table 6
-RXEN,Q_RXEN.gate (U_MIX.1OE),0,0,1000000,2N7002 (check)
-TXEN,Q_TXEN.gate (U_MIX.2OE),0,0,1000000,2N7002 (check)
-GAINL,Q_GAIN.gate (U_SW2.S),0,0,1000000,2N7002 (check)
-PWR_EN,Qsw4.gate (switch driver),0,0,1000,DMG1012T DS31783 (check: no frequency rating)
-SWG,Qsw1-3.gate,0,0,1000,DMG1012T DS31783 (check: no frequency rating)
-PWR_EN,Qk.base (gate clamp),0,0,1000000,SS8550: static level (check: no rating read)
-PWR_EN,Qset.gate,0,0,1000000,2N7002 (check)
-PWR_OFF,Q3.gate,0,0,1000000,2N7002 (check)
-CE,U_LDO.CE,0,0,1000,ME6211 datasheet (check)
-SCLN,Q_SCL.gate (U_CLK.SCL),100000,0,400000,Si5351A/B/C-B rev 1.3 I2C timing; FET (check)
-SDAN,Q_SDA.gate (U_CLK.SDA),100000,0,400000,Si5351A/B/C-B rev 1.3 I2C timing; FET (check)
+clk0,U_MIX.S0,29700000.1703,0,81800000,"SN74CBTLV3253 SCDS039K sec 5.7 p6: select enable/disable ten/tdis (S) maxima 4/5.5 ns, so a 45-55 % duty needs 0.45 x period at least 5.5 ns = 81.8 MHz per pin; DC is allowed (the pin is DC in idle and in reset, 0 Hz, whatever lo_hz says); 29,700,000.1703 Hz is the active frequency at the 29.7 MHz carrier (receive and transmit); the sheet gives the output edge only at 5 pF (1.5 ns 20-80 %, Si5351 Table 7 p10) and the simulation uses 1.7 ns 0-100 %; CK-1 rests on the sheet maxima (select time 5.5 ns against a 15.15 ns shortest phase; Si5351 2.5 kHz to 200 MHz, 15 pF load maximum) and not on the load or the edge; the layout budget (10 pF per CLK0 or CLK1 net, 6 pF of it an assumed select-pin Ci, twice the TI typical 3 pF; Ci over 11 pF would exceed the 15 pF) is an engineering margin outside CK-1"
+clk1,U_MIX.S1,29700000.1703,0,81800000,"SN74CBTLV3253 SCDS039K sec 5.7 p6: select enable/disable ten/tdis (S) maxima 4/5.5 ns, so a 45-55 % duty needs 0.45 x period at least 5.5 ns = 81.8 MHz per pin; DC is allowed (the pin is DC in idle and in reset, 0 Hz, whatever lo_hz says); 29,700,000.1703 Hz is the active frequency at the 29.7 MHz carrier (receive and transmit); the sheet gives the output edge only at 5 pF (1.5 ns 20-80 %, Si5351 Table 7 p10) and the simulation uses 1.7 ns 0-100 %; CK-1 rests on the sheet maxima (select time 5.5 ns against a 15.15 ns shortest phase; Si5351 2.5 kHz to 200 MHz, 15 pF load maximum) and not on the load or the edge; the layout budget (10 pF per CLK0 or CLK1 net, 6 pF of it an assumed select-pin Ci, twice the TI typical 3 pF; Ci over 11 pF would exceed the 15 pF) is an engineering margin outside CK-1"
+XA/XB,U_CLK.XA/XB,25000000,25000000,27000000,"crystal Y1; Si5351 rev 1.3 Table 8 p11: 25 or 27 MHz (two choices, not a range); crystal load and ESR also Table 8; the crystal is 25 MHz nominal while the chip is powered (0 Hz unpowered), a discrete 25 or 27 MHz part, and its error is the trim of RX-9"
+scl_s,U_CLK.SCL,50000,0,100000,"Si5351 rev 1.3 Table 9 p11 standard mode 100 kbps: 0-100 kHz; used 50 kHz at most, only while configuring; open-drain Q7 with a 1.2 k pull-up (Table 20 asks 1 k or more); bus 100 pF design, 250 pF at most (see results.md)"
+sda_s,U_CLK.SDA,25000,0,50000,"Si5351 rev 1.3 Table 9 p11 standard mode 100 kbps = 50 kHz alternating data at most; used 25 kHz (50 kbit/s) at most, only while configuring; open-drain Q8 with a 1.2 k pull-up; the device pulls it low for the ACK"
+clktone,"Rtt.1 (U_CLK.CLK2 through 47 k, passive load)",29710000.136,0,200000000,"Si5351 rev 1.3 Tables 6-9 and 20: CLK2 active 2.5 kHz to 200 MHz; the output is DC (off) in normal operation and drives only passives (47 k Rtt); it is on at 29,710,000.136 Hz in calibration (LO + 10 kHz at 29.7 MHz, ppm 0), 29,730,000.068 Hz in the start-up check (LO + 30 kHz) and at LO + 31 to 37 kHz in the tune check (29,731,000 to 29,737,000 Hz at 29.7 MHz; at 6.765 and 13.56 MHz the same offsets with the divider of calib.tone_div, and the frequency at the carrier own LO); load 15 pF maximum, Table 7 p10; layout budget at most 5 pF on the chip side of Rtt (an engineering margin, CK-1 does not depend on it) with the 47 k path continuing through Ctt to the antenna node; page numbers for Table 20 were not recorded (check)"
+SCLN,Q7.G,50000,0,0,"DMG1012T (DS31783 p2: VGS +-6 V); the FET has no frequency rating on the sheet (a gate; no switching-time row used here): 0 in the sheet means unrated, and the figures here are those of the bus, not of the FET: Si5351 Table 9 standard mode 100 kHz, used 50 kHz at most, derived timing limits (rise, fall, setup, hold, data valid) in results.md from sim/i2c.py"
+SDAN,Q8.G,25000,0,0,"DMG1012T (DS31783 p2: VGS +-6 V); as SCLN, unrated FET, 25 kHz alternating data at most (50 kHz alternating is no independent SDA rating, Table 9 gives 100 kbit/s)"
+rxen_n_s,U_MIX.1OE,0,0,0,"SCDS039K p4 logic input; static: changes only at a mode change; BAT54C-driven high through the inverter in tens of ns, 4.7 k low: falls under 0.8 V in 2.02 us by the discharge alone (4.7 k +1 %, 300 pF at most, from 3.3 V) and 2.4 us with the two logic stages; the firmware leaves both commands low for 10 us"
+txen_n_s,U_MIX.2OE,0,0,0,"SCDS039K p4 logic input; static: changes only at a mode change; BAT54C-driven high through the inverter in tens of ns, 4.7 k low: falls under 0.8 V in 2.02 us by the discharge alone (4.7 k +1 %, 300 pF at most, from 3.3 V) and 2.4 us with the two logic stages; the firmware leaves both commands low for 10 us"
+gain_s,U_SW2.S1,0,0,0,"74HC4053 sheet p6; static: changes only at a mode change; gate-drive edge at 3.234 V: (1.01 k + 0.66 k, the 74HC14 output at 3.3 V) x 100 pF x 2.197 / (0.8 x 3.234 V) = 0.142 us/V, which is above the sheet figure of 0.139 us/V at 4.5 V (the tightest row); the sheet has no row at 3.3 V (check: its limit at a lower supply is looser, but that is not established here), so the 100 pF is a layout ceiling and the extracted gain_s (pins included) must be lower where it can be made so, and both edges are read at the pin in bench 8; the signal path is then given 10 ms"
+gain_s,U_SW2.S2,0,0,0,74HC4053 sheet p6; static: changes only at a mode change; as S1
+GND,U_SW2.S3,0,0,0,tied to GND
+GND,U_SW2.E,0,0,0,tied to GND
+inrxen,U_LOG.1A,0,0,0,"74HC14 sheet (C5605); Schmitt input, no edge limit; static: changes only at a mode change"
+rxb,U_LOG.2A,0,0,0,74HC14; static: changes only at a mode change
+intxen,U_LOG.3A,0,0,0,74HC14; static: changes only at a mode change
+txb,U_LOG.4A,0,0,0,74HC14; static: changes only at a mode change
+ingainl,U_LOG.5A,0,0,0,74HC14; static: changes only at a mode change
+GND,U_LOG.6A,0,0,0,tied to GND
+PWR_OFF,Q3.G,0,0,0,"DMG1012T (DS31783 p2: VGS +-6 V; on-resistance stated at 1.8 and 2.5 V); static: changes only at a mode change; driven 1 us; released (Due pin high-Z): 1 M x (200 pF Cpo + about 60 pF) falls from 3.3 V to 0.5 V in 0.49 ms, the rail staying off that much longer; no pull-down on the other side of the release"
+PWR_EN,Qset.G,0,0,0,DMG1012T (DS31783 p2: VGS +-6 V; on-resistance stated at 1.8 and 2.5 V); static: changes only at a mode change; Due output: at level in 1 us
+PWR_EN,Qsw4.G,0,0,0,DMG1012T (DS31783 p2: VGS +-6 V); static: changes only at a mode change; Due output: at level in 1 us
+PWR_EN,Qk.B,0,0,0,SS8550 (C8542 sheet p1: VEBO -5 V); static: changes only at a mode change; Due output: at level in 1 us
+nx,Q2.G,0,0,0,DMG1012T (DS31783 p2: VGS +-6 V; on-resistance stated at 1.8 and 2.5 V); static: changes only at a mode change; 100 k x 80 pF: below 0.5 V in 20 us
+swg,Qsw1.G,0,0,0,DMG1012T (DS31783 p2: VGS +-6 V); static: changes only at a mode change; off below 0.5 V in 0.4 ms (100 k x 0.66 nF); on in 5 us
+swg,Qsw2.G,0,0,0,DMG1012T (DS31783 p2: VGS +-6 V); static: changes only at a mode change; off below 0.5 V in 0.4 ms (100 k x 0.66 nF); on in 5 us
+swg,Qsw3.G,0,0,0,DMG1012T (DS31783 p2: VGS +-6 V); static: changes only at a mode change; off below 0.5 V in 0.4 ms (100 k x 0.66 nF); on in 5 us
+pg,Qp.G,0,0,0,AO3401A (C15127 sheet p1: VGS +-12 V); static: changes only at a mode change; 1.5 k x 0.66 nF: at level in 5 us
+ce,U_LDO.CE,0,0,0,ME6211 (C82942 sheet p5: -0.3 V to VIN+0.3; high 1.0 V; low 0.5 V); static: changes only at a mode change; 10 k x 55 pF: past its threshold in 2 us

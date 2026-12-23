@@ -5,9 +5,7 @@ def eng(v, unit):
     for f, p in ((1e6, "M"), (1e3, "k"), (1, ""), (1e-6, "uF"), (1e-9, "nF"), (1e-12, "pF")):
         if unit == "Ω" and f >= 1 and v >= f: return f"{v/f:g}{p}Ω"
         if unit == "F" and f < 1 and v >= f * 0.999: return f"{v/f:g}{p}"
-FIX = {**{f"Cdc{i}": 1e-7 for i in range(1, 11)}}
-CODE = {"Dk1": "C37704", "Qk": "C8542", "U_OP": "C388176", "U_MIX": "C543079", "U_CLK": "C504891", "Qsw": "C20512", "Qp": "C15127", "U_SW2": "C5647",
-        "U_LDO": "C82942", "Qset": "C8545", "Dcl": "C81598", "Ddet": "C81598", "Y1": "C20612972", "L": "C139264"}
+FIX = {**{f"Cdc{i}": 1e-7 for i in range(1, 12)}}
 rows = list(csv.DictReader(open("delivery/parts.csv")))
 refs = {}
 for r in rows:

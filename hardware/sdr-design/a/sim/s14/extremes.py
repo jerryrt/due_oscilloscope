@@ -25,7 +25,7 @@ for T in (50e-6, 1e-3):
 for m in ("rxhi","rxlo","tx"):
     for d, tag in ((True,"i"),(False,"v")):
         for v5 in (4.5, 5.25):
-            p = dict(corner(0), vth_q=1.0, vth_q1=1.0, vth_q2=2.5, vldo=3.366, **rc(True))
+            p = dict(corner(0), vth_qs=0.5, vth_qd=0.5, vth_q1=0.5, vth_q2=1.0, vldo=3.366, **rc(True))
             C[f"ctl_{tag}_{m}_v{int(v5*100)}"] = ("typleak", dict(v5=up(v5,0,20e-6), due=down(3.3,100e-6,50e-6), mode=m, tstop=270e-6, step=25e-9, params=p, diodes=d))
 for c in (0, 1):
     p = dict(corner(c), en_th=10, **rc(c == 0))
@@ -37,5 +37,7 @@ def job(n):
 if __name__ == "__main__":
     out = open(sys.argv[2], "w")
     names = sorted(C, key=lambda n: (not n.startswith("ctl"), "1000us" in n))
+    import os
+    if os.environ.get("EXT_ONLY"): names = [n for n in names if re.search(os.environ["EXT_ONLY"], n)]      # a screening filter; the complete run sets nothing
     with Pool(int(sys.argv[1])) as p:
         for o in p.imap_unordered(job, names): out.write(o + "\n"); out.flush()

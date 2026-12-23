@@ -1,7 +1,7 @@
 item,usd_board_5,usd_board_20,source
-parts,9.089,7.798,"sum of parts.csv unit prices (JLCPCB parts search 2026-12-19, delivery/bom_jlc.csv)"
+parts,9.558,8.127,"sum of parts.csv unit prices (JLCPCB parts search 2026-12-21, delivery/bom_jlc.csv)"
 part_type_fees,7.982,1.995,13 extended types x 3.07 per order (jlcpcb.com/help/article/pcb-assembly-price); basic and preferred types free (check for preferred)
-assembly,1.940,1.307,"696 joints x 0.0016 for 290 placements, plus the factory's attrition and minimum quantities above the parts used"
+assembly,1.960,1.340,"723 joints x 0.0016 for 298 placements, plus the factory's attrition and minimum quantities above the parts used"
 setup,1.942,0.485,Economic PCBA setup 8.18 + stencil 1.53 per order (same page)
 bare_board,0.400,0.300,JLC 5 boards to 100x100 mm 2 USD (check)
-connectors,7.500,7.024,"hand soldered, not from the board factory; per board, quantity x unit price (5 boards / 20 boards), prices read 2026-12-20, LCSC at minimum buy: SMA LCSC C496551: 1 x 0.5242 / 0.5242; 2x3 pin header LCSC C42431837 (20 bought; 2 fitted): 4 x 0.0329 / 0.01645; shunt LCSC C100114 (50 bought; 2 fitted): 10 x 0.0094 / 0.0024; Adafruit 85 stacking set (10, 8, 8, 2x3): 1 x 1.95 / 1.76; SparkFun PRT-09279 8-way stacking: 3 x 0.95 / 0.9; 2x18 11 mm stacking, shop.tavir.hu 215 HUF, charged SparkFun's 2x18 list: 1 x 1.95 / 1.95"
+connectors,7.805,7.215,"hand soldered, not from the board factory; per board, quantity x unit price (5 boards / 20 boards), prices read 2026-12-21, LCSC at minimum buy: SMA LCSC C496551: 1 x 0.5242 / 0.5242; 2x3 pin header LCSC C42431837 (20 bought; 2 fitted): 4 x 0.0331 / 0.01655; shunt LCSC C100114 (50 bought; 2 fitted): 10 x 0.0098 / 0.00245; Adafruit 85 stacking set (10, 8, 8, 2x3): 1 x 1.95 / 1.76; SparkFun PRT-09279 8-way stacking: 3 x 0.95 / 0.9; 2x18 11 mm stacking, shop.tavir.hu (215 HUF on 2026-12-20, not found again), charged 2.25, SparkFun PRT-16581 list, straight; a stacking 2x18 is listed by opencircuit.shop at 1.50 EUR for two, tail length not stated: 1 x 2.25 / 2.14"

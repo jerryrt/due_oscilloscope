@@ -1,0 +1,12 @@
+13.56:high:nom:1.0:4.5 code 64: small-signal 58.80/58.82 dB
+13.56:high:nom:1.0:4.5 code 64: small-signal10 60.42/60.44 dB
+13.56:high:nom:1.0:4.5 code 64: gain re small +0.01/-0.00 dB, residue -51.6 dBc, pins 0.54..2.74 V
+29.7:high:hi:0.75:4.5 code 37: small-signal 57.95/58.35 dB
+29.7:high:hi:0.75:4.5 code 37: small-signal10 59.72/59.93 dB
+29.7:high:hi:0.75:4.5 code 37: gain re small +0.20/+0.02 dB, residue -47.2 dBc, pins 0.53..2.75 V
+29.7:low:lo:0.75:4.5 code 19: small-signal 29.75/29.31 dB
+29.7:low:lo:0.75:4.5 code 19: small-signal10 31.16/30.61 dB
+29.7:low:lo:0.75:4.5 code 19: gain re small +0.11/+0.09 dB, residue -56.6 dBc, pins 0.53..2.76 V
+6.765:high:hi:0.75:5.25 code 127: small-signal 56.84/56.83 dB
+6.765:high:hi:0.75:5.25 code 127: small-signal10 58.41/58.41 dB
+6.765:high:hi:0.75:5.25 code 127: gain re small +0.02/+0.02 dB, residue -56.2 dBc, pins 0.54..2.75 V

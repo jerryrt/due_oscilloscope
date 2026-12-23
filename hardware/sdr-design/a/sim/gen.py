@@ -25,7 +25,7 @@ def part(ref, kind, key, nom, lo, hi, tc, first=True):
 
 # values the board factory only has as extended parts, made from basic ones (no per-type fee)
 RSPLIT = {13300: (10000, 3300), 16500: (15000, 1500), 43: (33, 10), 5230: (5100, 120)}          # in series
-CSPLIT = {160: (100, 30, 30), 240: (220, 20), 270: (100, 100, 68), 39: (27, 12), 91: (47, 22, 22),
+CSPLIT = {200: (100, 100), 160: (100, 30, 30), 240: (220, 20), 270: (100, 100, 68), 39: (27, 12), 91: (47, 22, 22),
           680: (330, 330, 20), 470: (220, 220, 30), 910: (330, 330, 220, 30)}                  # pF, in parallel
 def R(sec, ref, a, b, val, tol=0.01, tc=100):
     vals = RSPLIT.get(val, (val,)); node = a
@@ -132,7 +132,7 @@ X("mix", "Cio2 FILT 0 {cio_a}")
 R("mix", "Rfb", "FILT", "vb", 100000)
 
 # ---------------- filters -------------------------------------------------
-F = json.load(open("sim/filt2.json"))
+F = {"BASE": [3.2e-10, 1.12e-06, 2.52e-10, 4.7e-11, 1.12e-06, 1.16e-10, 5.72e-10, 1.12e-06, 4.3999999999999997e-11, 3.14e-10], "LOW": [2e-10, 1.12e-06, 3.4e-10, 1.6899999999999999e-10, 5.6e-07, 2.1999999999999998e-11, 3.2e-10, 2.8e-07, 1.41e-10, 2.47e-10], "HIGH": [3.4e-10, 5.6e-07, 3.3e-10, 6.7e-11, 2.8e-07, 3.2e-11, 1.6899999999999999e-10, 2.8e-07, 2.1999999999999998e-11, 1.1e-10]}   # from sim/filt2.py
 BASIC = [10, 22, 47, 100, 220, 330]   # 220 pF is the one extended value here
 COMBO = {}
 for n in (1, 2, 3):
@@ -190,32 +190,57 @@ R("tone", "Rtt", "clktone", "tt", 47000); C("tone", "Ctt", "tt", "ant", 100e-12)
 R("sup", "Rpe", "PWR_EN", "0", 4700); R("sup", "Rpo", "PWR_OFF", "0", 1000000)
 R("sup", "Rce", "V5", "ce", 10000); R("sup", "Rnx", "V5", "nx", 100000)
 X("sup", "Xq1 nx PWR_EN 0 nfet"); X("sup", "Xq2 ce nx 0 nfet"); X("sup", "Xq3 ce PWR_OFF 0 nfet")
-# digital controls: the Due drives a FET gate only (nothing on the shield can source current into a
-# control pin); the FET pulls the shield node low, so each of these controls is inverted
-for n_, node in (("RXEN", "rxen_n_s"), ("TXEN", "txen_n_s"), ("GAINL", "gain_s"), ("SCLN", "scl_s"), ("SDAN", "sda_s")):
-    X("sup", f"Xq{n_} {node} {'sdag' if n_ == 'SDAN' else n_} 0 nfet")
-    R("sup", "Rpu" + n_, "vr", node, 10000)
-# D7 is the one control whose FET drain another chip drives (Si5351A ACK): series resistor against the
-# Cgd spike into the pin
-R("sup", "Rsda", "SDAN", "sdag", 4700)
+# RX / TX / gain: U_LOG (74HC14, Schmitt inputs) reads each Due line once; everything after it is rail-valid. A mixer
+# enable (active low) is the diode-OR of two inverter outputs with a pull-down:
+#   rxen_n_s = not RX or TX      txen_n_s = not TX or RX
+# so for any voltage on D3 / D4 and any threshold at most one enable is low. 4.7 k in series bounds the current into
+# U_LOG's input clamp if a line is high while the rail is off
+for n_ in ("RXEN", "TXEN", "GAINL"): R("sup", "Rs" + n_, n_, "in" + n_.lower(), 4700)
+for n_, inp, out, vt in (("r1", "inrxen", "rxb", "{vt_r}"), ("r2", "rxb", "rbuf", "1.5"), ("t1", "intxen", "txb", "{vt_t}"),
+                         ("t2", "txb", "tbuf", "1.5"), ("g1", "ingainl", "gdrv", "{vt_g}")):
+    X("sup", f"Xlog{n_} {inp} {out} vr inv vt={vt}")
+for ref, a_, k_ in (("Drxa", "rxb", "rxen_n_s"), ("Drxb", "tbuf", "rxen_n_s"), ("Dtxa", "txb", "txen_n_s"),
+                    ("Dtxb", "rbuf", "txen_n_s")):     # each pair is one BAT54C
+    X("sup", f"{ref} {a_} {k_} dbat")
+R("sup", "Rrxn", "rxen_n_s", "0", 4700); R("sup", "Rtxn", "txen_n_s", "0", 4700)
+R("sup", "Rgs", "gdrv", "gain_s", 1000)
+# I2C, the standard open-drain bus (step 21): D6 and D7 drive the gates of two DMG1012T (Q7 SCL, Q8 SDA), whose drains are the clock
+# chip's SCL and SDA; each line has a 1.2 k pull-up to the switched rail vr (Si5351 Table 20: external pull-ups, 1 k or more). A high on the
+# Due pin pulls the line low, so D6 and D7 are inverted (low = line released). The Due never reads SDA; the device's ACK pulls it low
+# against 1.2 k (2.5 mA at most, inside the 3 mA of Table 9). The gates carry no current, so an unpowered shield costs the Due pins nothing.
+X("sup", "XqSCLN scl_s SCLN 0 nfet")
+X("sup", "XqSDAN sda_s SDAN 0 nfet")
+R("sup", "RpuSCLN", "vr", "scl_s", 1200)
+R("sup", "RpuSDAN", "vr", "sda_s", 1200)
+# bus capacitance at the clock chip's pins: 4 pF each (Si5351 Table 9) plus track and pad; 100 pF is the design figure
+X("sup", "Cbus1 scl_s 0 100p")
+X("sup", "Cbus2 sda_s 0 100p")
 # pull-downs at the Due pins: a released (floating) pin must not be driven below -0.3 V by the FETs' Cgd
 # while the drains fall at shutdown
-for n_ in ("RXEN", "TXEN", "GAINL", "SCLN", "SDAN"): R("sup", "Rpd" + n_, n_, "0", 47000)
+for n_ in ("RXEN", "TXEN", "GAINL", "SCLN", "SDAN"): R("sup", "Rpd" + n_, n_, "0", 4700)
 # Due-pin switch gate node swg: high side from V5, on only while PWR_EN is high. With PWR_EN at 0 V
 # (Due off) or below Vth(min) (reset) both FETs are off whatever V5 does, and Rswg holds the gates at 0 V.
 # SDA is not read back: the Si5351A is written only (no Due input is driven by a switching node).
 X("sup", "Xqdrv pg PWR_EN 0 nsw")
 R("sup", "Rpg", "V5", "pg", 1500)
 X("sup", "Xqp swd pg V5 psw")
-# gate clamp: node cl follows the Due's D2 level plus about 0.8 V (one PNP Veb and one Schottky drop), so
+# gate clamp: node cl follows the Due's D2 level plus about 0.8 V (one PNP Veb and one Schottky drop; a 1N4148W more was tried in step 21 and
+# withdrawn: the switches then conduct with D2 low and PR-1 fails), so
 # as the Due's 3.3 V falls no switch can hold a Due pin more than a diode drop above it. Rgg keeps the
 # clamp's fast pull from coupling through the switches into the pins
 R("sup", "Rgf", "swd", "cl", 680)
 X("sup", "Dk1 cl ke dbat"); X("sup", "Qk 0 PWR_EN ke qpnp")
 R("sup", "Rgg", "cl", "swg", 680)
 R("sup", "Rswg", "cl", "0", 100000)
+# PWR_OFF: the falling drain of Q3 (CE) couples through its gate-drain capacitance into the released pin; 200 pF keeps
+# that to about -0.1 V (the capacitive divider 5.4 : 55 + 200 pF) instead of -0.47 V
+C("sup", "Cpo", "PWR_OFF", "0", 200e-12)
 C("sup", "Csw", "swg", "0", 470e-12)     # holds the gates down against V5 edges
 C("sup", "Crl", "vr", "0", 4.7e-6)
+# LR-9: each static switch line has its RC at the switch pin (the 10 k pull-up and this capacitor)
+C("sup", "Crxs", "rxen_n_s", "0", 220e-12)
+C("sup", "Ctxs", "txen_n_s", "0", 220e-12)
+C("sup", "Cgns", "gain_s", "0", 22e-12)
 X("sup", "Ben enx 0 V = 0.5*(1+tanh((V(ce)-{en_th})/0.03))")
 X("sup", "Braw raw 0 V = V(enx)*min(max(V(V5)-0.15,0),{vldo})")
 # the regulator sources only: it never pulls the rail down (i_fixed, the load, does)
@@ -223,9 +248,9 @@ X("sup", "Bldo 0 vr I = max(V(raw)-V(vr),0)/2")
 X("sup", "Biv5 V5 0 I = max(V(raw)-V(vr),0)/2 + {i_fixed}*min(max(V(vr)/3.0,0),1) + 1e-6*V(V5)")
 X("sup", "Bgs gsel 0 V = (V(vr)>2 && V(gain_s)>0.5*V(vr)) ? 1 : 0")
 X("sup", "Dfm 0 FILT desd")
-# supply decoupling, one 100 nF per supply pin (parts Cdc1..10): Cdc1 at the regulator input
+# supply decoupling, one 100 nF per supply pin (parts Cdc1..12): Cdc1 at the regulator input
 X("sup", "Cdc1 V5 0 {c_cdc}")
-for i_ in range(2, 11): X("sup", f"Cdc{i_} vr 0 {{c_cdc}}")
+for i_ in range(2, 12): X("sup", f"Cdc{i_} vr 0 {{c_cdc}}")
 
 # ---------------- IC figures ----------------------------------------------
 for q, lst in quads.items():
@@ -246,15 +271,18 @@ ic("Qp", "C15127", 0.0795, 0.0795, 1211105, [("vth_p", 0.9, 0.5, 1.3, 0)])
 ic("U_SW2", "C5647", 0.21, 0.21, 8000, [("ron_g", 200, 100, 350, 3000)])
 ic("U_LDO", "C82942", 0.05, 0.05, 100000, [("vldo", 3.3, 3.234, 3.366, 100), ("en_th", 0.7, 0.3, 1.0, 0),
                                            ("i_fixed", 0.055, 0.04, 0.072, 0)])
-ic("Qset", "C8545", 0.013, 0.012, 100000, [("vth_q", 1.6, 1.0, 2.5, 0)])
-for i in range(2, 9):
-    ic(f"Q{i}", "C8545", 0.013, 0.012, 100000, [])
-ic("Dk1", "C37704", 0.0133, 0.0133, 275729, []); rows.append(["Qk", "C8542", "", "", "", "", "", 0.0144, 0.0144, 802783])
+ic("Qset", "C20512", 0.0785, 0.0785, 59760, [("vth_q", 0.75, 0.5, 1.0, 0)])
+for i in (2, 3, 7, 8):
+    ic(f"Q{i}", "C20512", 0.0785, 0.0785, 59760, [])
+# 74HC14 input thresholds at 3.3 V, interpolated between the sheet's 2.0 and 4.5 V rows: VT- min 0.61, VT+ max 2.36
+ic("U_LOG", "C5605", 0.074, 0.074, 300000, [("vt_r", 1.5, 0.61, 2.36, 0), ("vt_t", 1.5, 0.61, 2.36, 0), ("vt_g", 1.5, 0.61, 2.36, 0)])
+ic("Dk1", "C37704", 0.0133, 0.0133, 275669, []); rows.append(["Qk", "C8542", "", "", "", "", "", 0.0144, 0.0144, 802783])
+for d in ("Drx", "Dtx"):
+    ic(d, "C37704", 0.0133, 0.0133, 275729, [])
 for d in ("Dcl1", "Dcl2", "Ddet"):
     ic(d, "C81598", 0.01, 0.01, 100000, [])
-ic("Y1", "C20612972", 0.0662, 0.0662, 38578, [])   # 10 pF load: the Si5351A internal setting (register 183)
-# crystal load: the Si5351A's internal 10 pF (register 183); no external capacitors fitted
-for i in range(1, 11):       # supply decoupling, one per supply pin (not in the circuit model)
+ic("Y1", "C5241163", 0.1323, 0.1323, 7063, [])   # Hosonic 25 MHz, 10 pF, +-10 ppm, +-10 ppm -20..70 C
+for i in range(1, 12):       # supply decoupling, one per supply pin (not in the circuit model)
     ic(f"Cdc{i}", "unpicked-X7R0603", 0.005, 0.004, 100000, [])
 X_cnt = None
 
@@ -268,11 +296,22 @@ models = """.model swx SW(VT=0.5 VH=0 RON={ron} ROFF=20meg)
 NFET = """.subckt nfet d g s
 M1 d g s s mfet L=1u W=1u
 Db s d dbody
-Cg g s 30p
-Cgd g d 5p
+Cg g s 55p
+Cgd g d 5.4p
+Blk d s I = 100n*tanh(V(d,s)/0.1)
 .ends nfet
-.model mfet NMOS(LEVEL=1 VTO={vth_q} KP=0.3 RD=0.5)
+.model mfet NMOS(LEVEL=1 VTO={vth_q} KP=1 RD=0.3)
 .model dbody D(IS=1n N=1.5 RS=0.5 CJO=10p)
+* one 74HC14 inverter: Schmitt input (one threshold here, the sheet's band is the parameter), 100 ohm output,
+* input clamps to both rails
+.subckt inv a y vcc vt=1.5
+Ci a 0 3.5p
+Dh a vcc dhc
+Dl 0 a dhc
+Bo o 0 V = V(vcc)*0.5*(1-tanh((V(a)-{vt})/0.02))
+Ro o y 100
+.ends inv
+.model dhc D(IS=1e-12 RS=10)
 * DMG1012T (Diodes DS31783): Vth 0.5..1.0 V, Ciss 61 pF, Coss 9.7 pF, Crss 5.4 pF, IDSS 100 nA max
 .subckt nsw d g s
 M1 d g s s mnsw L=1u W=1u
@@ -432,21 +471,41 @@ open(D + "/header.csv", "w").write("net,due_pin,header_pad,direction\n" + "".joi
     ",".join((n,) + PINS[n]) + "\n" for n in CTRL))     # same order as the netlist ports
 json.dump({"tx_amplitude_v": 0.9, "antenna_ports": 1, "filter_13p56": "LOW", "filter_6p765": "BASE"},
           open(D + "/design.json", "w"))
-q = "SN74CBTLV3253 SCDS039K p.6 ten/tdis (S) 4/5.5 ns: 1/(2 x 5.5 ns)"
-open(D + "/clocks.csv", "w").write("net,ref,freq_hz,rated_min_hz,rated_max_hz,source\n" + "".join(f"{a},{b},{c},{d},{e},{g}\n" for a,b,c,d,e,g in (
- ("CLK0","U_MIX.S0",29700000,0,90900000,q), ("CLK1","U_MIX.S1",29700000,0,90900000,q),
- ("XTAL","U_CLK.XA",25000000,25000000,27000000,"Si5351A/B/C-B rev 1.3 Table 6"),
- ("RXEN","Q_RXEN.gate (U_MIX.1OE)",0,0,1000000,"2N7002 (check)"),
- ("TXEN","Q_TXEN.gate (U_MIX.2OE)",0,0,1000000,"2N7002 (check)"),
- ("GAINL","Q_GAIN.gate (U_SW2.S)",0,0,1000000,"2N7002 (check)"),
- ("PWR_EN","Qsw4.gate (switch driver)",0,0,1000,"DMG1012T DS31783 (check: no frequency rating)"),
- ("SWG","Qsw1-3.gate",0,0,1000,"DMG1012T DS31783 (check: no frequency rating)"),
- ("PWR_EN","Qk.base (gate clamp)",0,0,1000000,"SS8550: static level (check: no rating read)"),
- ("PWR_EN","Qset.gate",0,0,1000000,"2N7002 (check)"),
- ("PWR_OFF","Q3.gate",0,0,1000000,"2N7002 (check)"),
- ("CE","U_LDO.CE",0,0,1000,"ME6211 datasheet (check)"),
- ("SCLN","Q_SCL.gate (U_CLK.SCL)",100000,0,400000,"Si5351A/B/C-B rev 1.3 I2C timing; FET (check)"),
- ("SDAN","Q_SDA.gate (U_CLK.SDA)",100000,0,400000,"Si5351A/B/C-B rev 1.3 I2C timing; FET (check)"))))
+CLOCK_ROWS = [
+    ('clk0', 'U_MIX.S0', 29700000.1703, 0, 81800000, 'SN74CBTLV3253 SCDS039K sec 5.7 p6: select enable/disable ten/tdis (S) maxima 4/5.5 ns, so a 45-55 % duty needs 0.45 x period at least 5.5 ns = 81.8 MHz per pin; DC is allowed (the pin is DC in idle and in reset, 0 Hz, whatever lo_hz says); 29,700,000.1703 Hz is the active frequency at the 29.7 MHz carrier (receive and transmit); the sheet gives the output edge only at 5 pF (1.5 ns 20-80 %, Si5351 Table 7 p10) and the simulation uses 1.7 ns 0-100 %; CK-1 rests on the sheet maxima (select time 5.5 ns against a 15.15 ns shortest phase; Si5351 2.5 kHz to 200 MHz, 15 pF load maximum) and not on the load or the edge; the layout budget (10 pF per CLK0 or CLK1 net, 6 pF of it an assumed select-pin Ci, twice the TI typical 3 pF; Ci over 11 pF would exceed the 15 pF) is an engineering margin outside CK-1'),
+    ('clk1', 'U_MIX.S1', 29700000.1703, 0, 81800000, 'SN74CBTLV3253 SCDS039K sec 5.7 p6: select enable/disable ten/tdis (S) maxima 4/5.5 ns, so a 45-55 % duty needs 0.45 x period at least 5.5 ns = 81.8 MHz per pin; DC is allowed (the pin is DC in idle and in reset, 0 Hz, whatever lo_hz says); 29,700,000.1703 Hz is the active frequency at the 29.7 MHz carrier (receive and transmit); the sheet gives the output edge only at 5 pF (1.5 ns 20-80 %, Si5351 Table 7 p10) and the simulation uses 1.7 ns 0-100 %; CK-1 rests on the sheet maxima (select time 5.5 ns against a 15.15 ns shortest phase; Si5351 2.5 kHz to 200 MHz, 15 pF load maximum) and not on the load or the edge; the layout budget (10 pF per CLK0 or CLK1 net, 6 pF of it an assumed select-pin Ci, twice the TI typical 3 pF; Ci over 11 pF would exceed the 15 pF) is an engineering margin outside CK-1'),
+    ('XA/XB', 'U_CLK.XA/XB', 25000000, 25000000, 27000000, 'crystal Y1; Si5351 rev 1.3 Table 8 p11: 25 or 27 MHz (two choices, not a range); crystal load and ESR also Table 8; the crystal is 25 MHz nominal while the chip is powered (0 Hz unpowered), a discrete 25 or 27 MHz part, and its error is the trim of RX-9'),
+    ('scl_s', 'U_CLK.SCL', 50000, 0, 100000, 'Si5351 rev 1.3 Table 9 p11 standard mode 100 kbps: 0-100 kHz; used 50 kHz at most, only while configuring; open-drain Q7 with a 1.2 k pull-up (Table 20 asks 1 k or more); bus 100 pF design, 250 pF at most (see results.md)'),
+    ('sda_s', 'U_CLK.SDA', 25000, 0, 50000, 'Si5351 rev 1.3 Table 9 p11 standard mode 100 kbps = 50 kHz alternating data at most; used 25 kHz (50 kbit/s) at most, only while configuring; open-drain Q8 with a 1.2 k pull-up; the device pulls it low for the ACK'),
+    ('clktone', 'Rtt.1 (U_CLK.CLK2 through 47 k, passive load)', 29710000.136, 0, 200000000, 'Si5351 rev 1.3 Tables 6-9 and 20: CLK2 active 2.5 kHz to 200 MHz; the output is DC (off) in normal operation and drives only passives (47 k Rtt); it is on at 29,710,000.136 Hz in calibration (LO + 10 kHz at 29.7 MHz, ppm 0), 29,730,000.068 Hz in the start-up check (LO + 30 kHz) and at LO + 31 to 37 kHz in the tune check (29,731,000 to 29,737,000 Hz at 29.7 MHz; at 6.765 and 13.56 MHz the same offsets with the divider of calib.tone_div, and the frequency at the carrier own LO); load 15 pF maximum, Table 7 p10; layout budget at most 5 pF on the chip side of Rtt (an engineering margin, CK-1 does not depend on it) with the 47 k path continuing through Ctt to the antenna node; page numbers for Table 20 were not recorded (check)'),
+    ('SCLN', 'Q7.G', 50000, 0, 0, 'DMG1012T (DS31783 p2: VGS +-6 V); the FET has no frequency rating on the sheet (a gate; no switching-time row used here): 0 in the sheet means unrated, and the figures here are those of the bus, not of the FET: Si5351 Table 9 standard mode 100 kHz, used 50 kHz at most, derived timing limits (rise, fall, setup, hold, data valid) in results.md from sim/i2c.py'),
+    ('SDAN', 'Q8.G', 25000, 0, 0, 'DMG1012T (DS31783 p2: VGS +-6 V); as SCLN, unrated FET, 25 kHz alternating data at most (50 kHz alternating is no independent SDA rating, Table 9 gives 100 kbit/s)'),
+    ('rxen_n_s', 'U_MIX.1OE', 0, 0, 0, 'SCDS039K p4 logic input; static: changes only at a mode change; BAT54C-driven high through the inverter in tens of ns, 4.7 k low: falls under 0.8 V in 2.02 us by the discharge alone (4.7 k +1 %, 300 pF at most, from 3.3 V) and 2.4 us with the two logic stages; the firmware leaves both commands low for 10 us'),
+    ('txen_n_s', 'U_MIX.2OE', 0, 0, 0, 'SCDS039K p4 logic input; static: changes only at a mode change; BAT54C-driven high through the inverter in tens of ns, 4.7 k low: falls under 0.8 V in 2.02 us by the discharge alone (4.7 k +1 %, 300 pF at most, from 3.3 V) and 2.4 us with the two logic stages; the firmware leaves both commands low for 10 us'),
+    ('gain_s', 'U_SW2.S1', 0, 0, 0, '74HC4053 sheet p6; static: changes only at a mode change; gate-drive edge at 3.234 V: (1.01 k + 0.66 k, the 74HC14 output at 3.3 V) x 100 pF x 2.197 / (0.8 x 3.234 V) = 0.142 us/V, which is above the sheet figure of 0.139 us/V at 4.5 V (the tightest row); the sheet has no row at 3.3 V (check: its limit at a lower supply is looser, but that is not established here), so the 100 pF is a layout ceiling and the extracted gain_s (pins included) must be lower where it can be made so, and both edges are read at the pin in bench 8; the signal path is then given 10 ms'),
+    ('gain_s', 'U_SW2.S2', 0, 0, 0, '74HC4053 sheet p6; static: changes only at a mode change; as S1'),
+    ('GND', 'U_SW2.S3', 0, 0, 0, 'tied to GND'),
+    ('GND', 'U_SW2.E', 0, 0, 0, 'tied to GND'),
+    ('inrxen', 'U_LOG.1A', 0, 0, 0, '74HC14 sheet (C5605); Schmitt input, no edge limit; static: changes only at a mode change'),
+    ('rxb', 'U_LOG.2A', 0, 0, 0, '74HC14; static: changes only at a mode change'),
+    ('intxen', 'U_LOG.3A', 0, 0, 0, '74HC14; static: changes only at a mode change'),
+    ('txb', 'U_LOG.4A', 0, 0, 0, '74HC14; static: changes only at a mode change'),
+    ('ingainl', 'U_LOG.5A', 0, 0, 0, '74HC14; static: changes only at a mode change'),
+    ('GND', 'U_LOG.6A', 0, 0, 0, 'tied to GND'),
+    ('PWR_OFF', 'Q3.G', 0, 0, 0, 'DMG1012T (DS31783 p2: VGS +-6 V; on-resistance stated at 1.8 and 2.5 V); static: changes only at a mode change; driven 1 us; released (Due pin high-Z): 1 M x (200 pF Cpo + about 60 pF) falls from 3.3 V to 0.5 V in 0.49 ms, the rail staying off that much longer; no pull-down on the other side of the release'),
+    ('PWR_EN', 'Qset.G', 0, 0, 0, 'DMG1012T (DS31783 p2: VGS +-6 V; on-resistance stated at 1.8 and 2.5 V); static: changes only at a mode change; Due output: at level in 1 us'),
+    ('PWR_EN', 'Qsw4.G', 0, 0, 0, 'DMG1012T (DS31783 p2: VGS +-6 V); static: changes only at a mode change; Due output: at level in 1 us'),
+    ('PWR_EN', 'Qk.B', 0, 0, 0, 'SS8550 (C8542 sheet p1: VEBO -5 V); static: changes only at a mode change; Due output: at level in 1 us'),
+    ('nx', 'Q2.G', 0, 0, 0, 'DMG1012T (DS31783 p2: VGS +-6 V; on-resistance stated at 1.8 and 2.5 V); static: changes only at a mode change; 100 k x 80 pF: below 0.5 V in 20 us'),
+    ('swg', 'Qsw1.G', 0, 0, 0, 'DMG1012T (DS31783 p2: VGS +-6 V); static: changes only at a mode change; off below 0.5 V in 0.4 ms (100 k x 0.66 nF); on in 5 us'),
+    ('swg', 'Qsw2.G', 0, 0, 0, 'DMG1012T (DS31783 p2: VGS +-6 V); static: changes only at a mode change; off below 0.5 V in 0.4 ms (100 k x 0.66 nF); on in 5 us'),
+    ('swg', 'Qsw3.G', 0, 0, 0, 'DMG1012T (DS31783 p2: VGS +-6 V); static: changes only at a mode change; off below 0.5 V in 0.4 ms (100 k x 0.66 nF); on in 5 us'),
+    ('pg', 'Qp.G', 0, 0, 0, 'AO3401A (C15127 sheet p1: VGS +-12 V); static: changes only at a mode change; 1.5 k x 0.66 nF: at level in 5 us'),
+    ('ce', 'U_LDO.CE', 0, 0, 0, 'ME6211 (C82942 sheet p5: -0.3 V to VIN+0.3; high 1.0 V; low 0.5 V); static: changes only at a mode change; 10 k x 55 pF: past its threshold in 2 us'),
+    ]
+import csv as _csv
+with open(D + "/clocks.csv", "w", newline="") as _f:      # the sources contain commas: every field is quoted as csv needs (a plain join gave 7 to 14 fields on 12 rows)
+    _w = _csv.writer(_f, lineterminator="\n"); _w.writerow(("net", "ref", "freq_hz", "rated_min_hz", "rated_max_hz", "source")); _w.writerows(CLOCK_ROWS)
 total = sum(float(r[7]) for r in rows if r[7] != "")
 total20 = sum(float(r[8]) for r in rows if r[8] != "")
 n = sum(1 for r in rows if r[7] != "")
