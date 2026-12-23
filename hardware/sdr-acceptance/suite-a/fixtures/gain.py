@@ -9,6 +9,6 @@ for s in (1,2):
         u=unit(d,s=s,w=w)
         for f in (-10000,10000):
             t,i,q=wave(u,c,'low',f,0)
-            ref=2*np.mean(np.array([i,q])*np.exp(-2j*np.pi*f*t),axis=1)/(.16/10**1.5)
+            ref=2*np.mean(np.array([i,q])*np.exp(-2j*np.pi*f*t),axis=1)/(.135/10**1.5)
             measured=response(u,c,'low',f)
             print(10/s,w,f,'suite dB',20*np.log10(abs(measured)),'incremental dB',20*np.log10(abs(measured-ref)))

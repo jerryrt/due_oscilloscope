@@ -28,7 +28,7 @@ def clipping():
                                False,False,False,True,[])
     v=np.full(7,1.65)
     v[2]+=2e-11
-    v[3]=3.16
+    v[3]=3.01
     assert reduce(v)[0].clipped
     v[2]=1.7
     with pytest.raises(ValueError,match='conflicting'):

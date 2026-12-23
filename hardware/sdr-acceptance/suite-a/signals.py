@@ -100,7 +100,7 @@ def transient(d,drive,src,nodes,start=None,duration=200,step=2,corner=None,
         _worker.trace.cache_clear()
     data=windows[getattr(d,'window',0) if steady else 0]
     if not allow_clip and getattr(data,'clipped',False):
-        pytest.skip('ADC outside 0.05 to 3.15 V')
+        pytest.skip('ADC outside 0.05 to 3.0 V')
     return data
 
 
@@ -140,7 +140,7 @@ def windows(data,vectors,start,stop,duration,initial,step,verify,external,native
         for j,vector in enumerate(vectors,1):
             if vector in ('v(a0)','v(a1)'):
                 a,b=data[j,duplicate],data[j,duplicate+1]
-                if np.any(((a<.05)!=(b<.05))|((a>3.15)!=(b>3.15))):
+                if np.any(((a<.05)!=(b<.05))|((a>3.0)!=(b>3.0))):
                     raise ValueError('ambiguous clipping at duplicate time')
         data=np.delete(data,duplicate+1,axis=1)
         t=data[0]
@@ -183,15 +183,15 @@ def windows(data,vectors,start,stop,duration,initial,step,verify,external,native
             if vector in ('v(a0)','v(a1)'):
                 raw=row[left:right]
                 edge=np.interp([begin,end],t,row)
-                if (np.any(raw<.05) or np.any(raw>3.15) or edge.min()<.05 or edge.max()>3.15):
+                if (np.any(raw<.05) or np.any(raw>3.0) or edge.min()<.05 or edge.max()>3.0):
                     window.clipped=True
         out.append(window)
     return out
 
 
 def unclipped(pins):
-    if pins.min()<.05 or pins.max()>3.15:
-        pytest.skip('ADC outside 0.05 to 3.15 V')
+    if pins.min()<.05 or pins.max()>3.0:
+        pytest.skip('ADC outside 0.05 to 3.0 V')
 
 
 def dac(a,f,stop=1400,phase=0,scale=1,bias=(0,0)):

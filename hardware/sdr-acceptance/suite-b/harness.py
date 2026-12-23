@@ -4,7 +4,7 @@ import numpy as np
 CARRIERS = (6.765e6, 13.56e6, 29.7e6)
 TEMPS = (15, 25, 35)
 GAINS = {"low": 30.0, "high": 60.0}
-FS = 1.6                      # V peak about 1.65 V (interface)
+FS = 1.35                     # V peak about 1.65 V (interface)
 TS, SKEW = 2e-6, 0.95e-6
 SIM_CAP = float(os.environ.get("SDR_SIM_CAP", 90))
 
@@ -104,7 +104,7 @@ def unclipped(t, v, t0, t1):
     """A0 and A1, continuous, in the measuring window."""
     for n in ("A1", "A0"):
         x = v[n][(t >= t0) & (t <= t1)]
-        if x.min() < .05 or x.max() > 3.15: raise NotRun("A0 or A1 clips")
+        if x.min() < .05 or x.max() > 3.0: raise NotRun("A0 or A1 clips")
 def rx_tone(d, c, gain, off, amp, check_clip=True):
     """sampled phasors at A1 and A0 (Q referred to I's instant). c = case."""
     f = d.lo("rx", c.fc, gain) + off
@@ -132,7 +132,7 @@ def rx_multi(d, c, gain, offs, amp):
         both = []
         for w in (0, 1):
             t0 = SETTLE+w*WIN; k = t0+TS*np.arange(int(round(WIN/TS)))
-            clip = any(v[x][(t >= t0) & (t <= t0+WIN)].min() < .05 or v[x][(t >= t0) & (t <= t0+WIN)].max() > 3.15 for x in ("A1", "A0"))
+            clip = any(v[x][(t >= t0) & (t <= t0+WIN)].min() < .05 or v[x][(t >= t0) & (t <= t0+WIN)].max() > 3.0 for x in ("A1", "A0"))
             M = np.c_[np.ones_like(k), *[fn(2*np.pi*abs(o)*k) for o in offs for fn in (np.cos, np.sin)]]
             row = []
             for x, dt in (("A1", 0), ("A0", SKEW)):

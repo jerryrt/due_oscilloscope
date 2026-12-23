@@ -29,7 +29,7 @@ def group(d,c,g,offsets,peak,broadcast):
     nodes=('v(filt) ' if broadcast else '')+'v(a1) v(a0)'
     src=source(frequencies,peak)+hold(drive)+'\n'+termination(d,'rx')
     data=transient(d,drive,src,nodes,duration=duration,step=rf_step(c))
-    if data[-2:].min()<.05 or data[-2:].max()>3.15:
+    if data[-2:].min()<.05 or data[-2:].max()>3.0:
         return None
     pins=data[1:2] if broadcast else data[1:]
     bins=np.abs(offsets)*duration//1000000

@@ -82,7 +82,7 @@ def rx7(d, c):
     T0 = 10e-3; fc = c.fc
     for g, sg in [(g, sg) for g in RUN_GAINS for sg in (1, -1)]:
         lo = d.lo("rx", fc, g)
-        amp = .16/(max(abs(x) for x in rx_tone(d, c, g, sg*30e3, small(g)))/small(g) or 1e-9)
+        amp = FS/10/(max(abs(x) for x in rx_tone(d, c, g, sg*30e3, small(g)))/small(g) or 1e-9)
         def run(big):
             st = (sup(c)+load(d, "RF_TX")+f"Brf src 0 V = time < {T0} ? {2*big}*sin({2*np.pi*(lo+sg*20e3)}*time) : "
                   f"{2*amp}*sin({2*np.pi*(lo+sg*30e3)}*time)\nRsrc src RF_RX 50\n")
@@ -92,7 +92,7 @@ def rx7(d, c):
                 lv = []
                 for j in range(15):
                     k = T0+1e-3+j*66.7e-6+np.linspace(0, 66.7e-6, 1334); x = np.interp(k, t, v[n])
-                    if x.min() < .05 or x.max() > 3.15: raise NotRun("A0 or A1 clips in a measuring window")
+                    if x.min() < .05 or x.max() > 3.0: raise NotRun("A0 or A1 clips in a measuring window")
                     lv.append(abs(phasor(k, x, 30e3)))
                 levels[n] = np.array(lv)
             return levels

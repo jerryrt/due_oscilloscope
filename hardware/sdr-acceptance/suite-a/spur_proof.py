@@ -20,7 +20,7 @@ def main():
     c = 6765000
     unit = core.instance(base,c,5,25,(),(),1)
     r = steady.Receiver(unit,c,'low')
-    pair = [r.sampled(f,.16/max(abs(r.response(f,0)[0]))) for f in (30000,-30000)]
+    pair = [r.sampled(f,.135/max(abs(r.response(f,0)[0]))) for f in (30000,-30000)]
     with patch.object(test_rx,'sampled',side_effect=lambda d,c,g,f:pair[int(f<0)]), \
          patch.object(test_rx,'rx_sense',return_value=test_rx.sense(*pair[0])):
         matrix=test_rx.calibration(unit,c,'low',30000)
