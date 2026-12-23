@@ -108,6 +108,8 @@ limit, and for PR-1 and SY-16 at room temperature, a value a datasheet does not
 bound is taken as its typical value; for TX-4 and CK-1 it may not be relied on,
 except that CK-1 may take the mixer's select pins as loading the clock outputs
 inside their rating, which the first boards measure (SD-43).
+CK-1 may also rate the gates of the two clock-chip bus transistors by the bus's
+own rated speed (SD-44).
 
 A warning is recorded with its own figure and case, apart from the verdict. A
 warning run that did not finish is listed as not run and leaves the verdict as

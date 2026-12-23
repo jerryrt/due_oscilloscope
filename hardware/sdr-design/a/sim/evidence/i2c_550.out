@@ -1,0 +1,22 @@
+all corners: 64 corner runs; times in us at the pins; limits are UM10204 standard mode
+  tr_scl     0.118 ..   0.323   limit <= 1   ok
+  tr_sda     0.115 ..   0.323   limit <= 1   ok
+  tf_scl     0.003 ..   0.009   limit <= 0.3   ok
+  tf_sda     0.003 ..   0.009   limit <= 0.3   ok
+  tlow      10.081 ..  10.254   limit >= 4.7   ok
+  thigh      9.414 ..   9.796   limit >= 4   ok
+  tsu_dat    6.773 ..  10.254   limit >= 0.25   ok
+  tsu_ack    7.092 ..  10.254   limit >= 0.25   ok
+  tvd_ack    0.000 ..   3.031   limit <= 3.45   ok
+  thd_dat    0.923 ..   3.081   limit >= 0.3   ok
+  tvd_dat    0.000 ..   3.404   limit <= 3.45   ok
+  thd_sta    9.991 ..   9.997   limit >= 4   ok
+  tsu_sto    9.677 ..   9.882   limit >= 4   ok
+  tbuf      14.414 ..  14.796   limit >= 4.7   ok
+  ack level 0.320 .. 0.339 V (VOL 0.4 V at 3 mA)
+  bus  50 pF: SDA rise 0.123 us, fall 0.008 us
+  bus 100 pF: SDA rise 0.171 us, fall 0.008 us
+  bus 150 pF: SDA rise 0.222 us, fall 0.009 us
+  bus 250 pF: SDA rise 0.323 us, fall 0.009 us
+i2c: pass
+rc550=0

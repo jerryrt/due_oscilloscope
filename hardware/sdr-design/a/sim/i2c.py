@@ -11,6 +11,8 @@ import os, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 text = open(os.path.abspath("delivery/circuit.cir")).read()
 NF = re.search(r"\.subckt nfet.*?\.ends nfet", text, re.S)[0]
+CG = float(os.environ.get("I2C_CG", 55))      # gate capacitance of Q7 and Q8 in pF (sheet: Ciss typical 60.67 pF, no maximum): a sweep control, the delivered value is 55
+if CG != 55: NF = NF.replace("Cg g s 55p", f"Cg g s {CG:g}p").replace("Cgd g d 5.4p", f"Cgd g d {5.4 * CG / 55:g}p")
 MODELS = "\n".join(l for l in text.splitlines() if l.startswith((".model mfet", ".model dbody")))
 TMP = tempfile.mkdtemp(prefix="i2c")
 def pwl(p): return "PWL(" + " ".join(f"{t:.7g} {v:.4g}" for t, v in p) + ")"

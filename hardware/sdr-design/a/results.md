@@ -35,6 +35,7 @@ All figures are simulations or price listings; no layout, no hardware. Long runs
 | TX-8, calibration tone and start-up tone | -48.8 dBm and -48.8 dBm (limit -40) |
 | 5 V, model and amplifiers | reset 0.51 + 0.00, idle 5.07 + 0.11, rx low 5.07 + 0.88, rx high 5.07 + 0.58, transmit 5.07 + 3.91, **calibration 5.07 + 0.11 mA (converged)** |
 | I2C, 64 corners | pass (table below) |
+| I2C gate-capacitance sweep (step 35, `sim/s35/i2c_*.out`) | the FET has no sheet maximum for Ciss or switching time (DS31783: typical 60.67 pF, typical delays), so `clocks.csv` rates SCLN and SDAN by the bus (Si5351 Table 9, 100 kHz) and shows the FET transparent: all limits pass at 10 times the model's 55 pF gate capacitance (`I2C_CG=550`), fail at 100 times (5,500 pF: data valid time) and 1,000 times; the rating assumes Ciss under 550 pF, an own assumption |
 | Interlock | pass (below) |
 | Controls (each must fail its check; `sim/s21/post/`, `post2/`, circuit unchanged in what they test) | old 4.7 k pull-up at 250 pF fails `i2c.py`; data 4 us after the fall fails it; 22 pF delay capacitor: 2 ns overlap, `interlock.py` exits 1; cross diodes removed: exits 1; summary and calib mutants fail their tests |
 
