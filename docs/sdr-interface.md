@@ -209,7 +209,7 @@ receiver software is the test writers', the same for every design.
 - It is run for each carrier and gain from a nominal unit to a nominal unit,
   with the gain, image, distortion and noise of the nominal runs. The receive
   figures at 6.78 and 27.12 MHz come from nominal receive runs made for it.
-- The level is set so that the larger of the peaks at A1 and A0 is 0.8 V.
+- The level is set so that the larger of the peaks at A1 and A0 is 0.675 V.
 - The distortion is a third-order term that reproduces the third harmonic of a
   30 kHz tone measured on `circuit.cir` at that level. The model's gain, image
   and distortion come from runs of `circuit.cir` at 30 kHz, and the test reports
